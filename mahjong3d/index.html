@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0C0906">
+<meta name="robots" content="noindex"><title>雀定三国 · 明牌交锋</title>
+<link rel="stylesheet" href="./src/ui/styles.css">
+<link rel="stylesheet" href="./src/ui/court.css">
+<link rel="stylesheet" href="./src/ui/chronicle.css">
+</head>
+<body>
+<div id="stage">
+<div class="scene-bg" id="scene-bg"></div>
+<div class="title-bg" id="title-bg"></div>
+<canvas id="world"></canvas><div id="shake-root">
+
+  <!-- ══════════ 标题 ══════════ -->
+  <section class="screen scr-title" id="screen-title">
+    <div class="title-art" id="title-art"></div>
+    <div id="inspect"></div>
+    <div id="roster"><button id="prev-general">‹</button><strong id="hero-name"></strong><button id="next-general">›</button><button id="showcase" aria-expanded="false" aria-controls="gestures">演武</button></div>
+    <div id="gestures" hidden>
+      <button id="act-0">静候</button><button id="act-1">出牌</button><button id="act-2">受击</button><button id="act-3">得意</button><button id="act-4">落败</button>
+    </div>
+    <div class="title-main">
+      <h1 class="game-title" data-i18n="game.title">雀定三國</h1>
+      <p class="game-sub" data-i18n="game.sub">明 牌 交 锋</p>
+    </div>
+    <!-- 难度：config 里三档一直都在，但从来没做进界面 —— 所有人都在打逐鹿档 -->
+    <div class="diff-row">
+      <span class="diff-label" data-i18n="title.diff">难度</span>
+      <div class="diff-picks" id="diff-picks"></div>
+      <p class="diff-desc" id="diff-desc"></p>
+    </div>
+    <label class="seed-row">
+      <span data-i18n="title.seed">牌局军令</span>
+      <input id="seed-input" type="text" placeholder="留空＝随机开局" data-i18n-ph="title.seedPlaceholder" maxlength="16">
+      <button type="button" class="seed-help" id="seed-help" title="说明">?</button>
+    </label>
+    <div class="title-btns"><button class="btn btn-red" id="war"></button>
+      <button class="btn" id="btn-start" data-i18n="btn.start">起　兵</button>
+      <button class="btn" id="btn-continue" hidden data-i18n="btn.continue">继续前局</button>
+      <button class="btn" id="btn-title-unlock" hidden data-i18n="pay.buy">解锁全局</button>
+      <button class="btn" id="btn-help" data-i18n="btn.cheat">阵法表</button>
+      <button class="btn btn-sm" id="btn-lang" title="Language">文 / A</button>
+      <button class="btn" id="options"></button><button class="btn btn-ghost btn-sm" id="btn-debug" data-i18n="btn.debug">调　试</button>
+    </div>
+    <label class="lang-pick title-lang" id="title-lang-list" hidden>
+      <span data-i18n="btn.lang">语言</span>
+      <select class="lang-sel" id="title-lang-sel"></select>
+    </label>
+  </section>
+
+  <!-- ══════════ 调试台（复现 bug 用，不影响正常流程） ══════════ -->
+  <section class="screen overlay" id="screen-debug" hidden>
+    <div class="frame panel panel-wide">
+      <h2 class="panel-title" data-i18n="dbg.title">调　试　台</h2>
+      <div class="dbg-grid">
+        <label>关卡<input id="dbg-round" type="number" min="1" max="60" value="1"></label>
+        <label>钱粮<input id="dbg-gold" type="number" min="0" max="999" value="20"></label>
+        <!-- 周目：1 = 三国诸侯，2 以上 = 无尽模式的古之名将（目标分按累计关数继续涨） -->
+        <label>周目<input id="dbg-cycle" type="number" min="1" max="9" value="1"></label>
+      </div>
+      <div class="dbg-bosses" id="dbg-bosses"></div>
+      <div class="dbg-h"><i data-i18n="dbg.hand">手牌</i><small>留空＝正常摸牌。写法：<code>5o 6o 8o 1w 中</code>（w万 t条 o筒 / 字牌直接写）</small></div>
+      <input id="dbg-hand" type="text" placeholder="5o 6o 8o">
+      <div class="dbg-h"><i data-i18n="dbg.items">幕僚</i><small>最多 6 位　<b id="dbg-item-n">0</b>/6</small></div>
+      <div class="dbg-pick" id="dbg-items"></div>
+      <div class="dbg-h"><i data-i18n="dbg.charms">锦囊</i><small>最多 3 个</small></div>
+      <div class="dbg-pick dbg-pick-sm" id="dbg-charms"></div>
+      <div class="menu-row">
+        <button class="btn btn-red btn-lg" id="btn-dbg-go" data-i18n="dbg.go">开　打</button>
+        <button class="btn" id="btn-dbg-close" data-i18n="dbg.back">返回</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 付费解锁（只在原生 App 里会弹；网页版整局免费） ══════════ -->
+  <section class="screen overlay" id="screen-paywall" hidden>
+    <div class="frame panel">
+      <h2 class="panel-title" data-i18n="pay.title">解　锁　全　局</h2>
+      <div class="pay-art" id="pay-art"><img src="./assets/portraits/title.jpg" alt=""></div>
+      <p class="pay-lead" id="pay-lead" data-i18n="pay.lead">试玩到此为止。往下还有二十七关、十位诸侯，和打完之后的无尽征程。</p>
+      <ul class="pay-list">
+        <li data-i18n="pay.perk1">全部 30 关 · 10 位诸侯的剧情与立绘</li>
+        <li data-i18n="pay.perk2">无尽模式 · 秦始皇、项羽、韩信等十位古之名将</li>
+        <li data-i18n="pay.perk3">一次买断，永久拥有，无广告、无二次付费</li>
+      </ul>
+      <button class="btn btn-red btn-lg" id="btn-pay-buy"><span data-i18n="pay.buy">解锁全局</span> <b id="pay-price"></b></button>
+      <div class="menu-row">
+        <button class="btn btn-sm" id="btn-pay-restore" data-i18n="pay.restore">恢复购买</button>
+        <button class="btn btn-ghost btn-sm" id="btn-pay-close" data-i18n="pay.later">以后再说</button>
+      </div>
+      <p class="pay-note" id="pay-note" data-i18n="pay.note">一次性内购，非订阅。恢复购买用于换设备或重装后取回。</p>
+    </div>
+  </section>
+
+  <!-- ══════════ 剧情 ══════════ -->
+  <section class="screen overlay scr-story" id="screen-story" hidden>
+    <div class="story-box">
+      <div class="story-chapter" id="story-chapter" hidden>
+        <span class="ch-no" id="ch-no">序</span>
+        <b id="ch-title"></b><span class="ch-sub" id="ch-sub"></span>
+      </div>
+      <div class="story-portrait" id="story-portrait" hidden></div>
+      <div class="frame story-text">
+        <div class="story-name" id="story-name" hidden></div>
+        <div class="story-body" id="story-body"></div>
+      </div>
+      <div class="story-foot">
+        <span class="story-count" id="story-count"></span>
+        <span class="blink" id="story-next" data-i18n="story.next">▼ 点击继续</span>
+        <button class="btn btn-sm" id="btn-story-skip" data-i18n="story.skip">跳过</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 牌桌 ══════════ -->
+  <section class="screen scr-table" id="screen-table" hidden>
+    <button id="skip-shot" hidden>跳过</button><div id="rival"></div>
+    <div class="top">
+      <div class="top-main">
+        <div class="frame hud">
+          <div class="hud-stage">
+            <b id="round-name">第一关</b>
+            <small id="round-sub">郡县</small>
+          </div>
+          <div class="hud-nums">
+            <div class="nm"><span data-i18n="hud.target">目标</span><b id="target-val">0</b></div>
+            <div class="nm"><span data-i18n="hud.score">已得</span><b id="score-val" class="v-score">0</b></div>
+            <div class="nm"><span data-i18n="dbg.gold">钱粮</span><b id="gold-val" class="v-gold">4</b></div>
+          </div>
+        </div>
+        <div class="hpbar"><i id="score-fill"></i><em id="score-pct">0%</em></div>
+        <div class="frame rule-strip" id="rule-strip">
+          <button class="btn" id="tech" hidden></button><div class="rule-tag" id="rule-tag" data-i18n="strip.rule">规矩</div>
+          <div class="rule-txt"><b id="boss-name"></b><span id="boss-rule"></span></div>
+        </div>
+      </div>
+      <div class="top-pic" id="top-pic">
+        <img id="top-pic-img" alt="">
+        <span class="top-pic-cap" id="top-pic-cap">郡县</span>
+      </div>
+    </div>
+
+    <div id="river" hidden></div>
+    <div class="frame retinue">
+      <div class="retinue-head"><span data-i18n="shop.jokers">幕　僚</span><b id="slots-cap">0/6</b></div>
+      <div class="retinue-body">
+        <div class="slots" id="items-row"></div>
+        <div class="charm-col">
+          <div class="cc-head" data-i18n="dbg.charms">锦囊</div>
+          <div class="charms-list" id="charms-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="armory" id="armory" hidden></div>
+
+    <div class="frame calc" id="preview">
+      <div class="calc-name" id="preview-name" data-i18n="calc.pick">选　牌</div>
+      <div class="calc-row">
+        <div class="blk blk-chip"><small data-i18n="calc.chips">筹码</small><b id="preview-chips">0</b></div>
+        <div class="op">×</div>
+        <div class="blk blk-mult"><small data-i18n="calc.mult">倍率</small><b id="preview-mult">0</b></div>
+        <div class="op">=</div>
+        <div class="calc-total" id="preview-total">0</div>
+      </div>
+      <div class="calc-parts" id="preview-parts"></div>
+      <div class="calc-hint" id="preview-hint"></div>
+      <button id="select-seals" type="button" class="btn btn-sm" hidden></button>
+    </div>
+
+    <div class="frame felt" id="felt">
+      <div class="felt-mark">雀</div>
+      <div class="played" id="played"></div>
+      <div class="wall-strip">
+        <span data-i18n="felt.wall">余牌</span><i class="wall-track"><b id="wall-fill"></b></i><span id="wall-num">0</span>
+      </div>
+      <div class="hand" id="hand"></div>
+    </div>
+
+    <div class="counts">
+      <span class="cnt"><i data-i18n="count.hands">出牌</i> <b id="hands-left">3</b></span>
+      <span class="cnt"><i data-i18n="count.discards">舍牌</i> <b id="discards-left">3</b></span>
+      <span class="cnt"><i data-i18n="count.hints">提示</i> <b id="hints-left">3</b></span>
+      <span class="cnt"><i data-i18n="count.reshuffle">重洗</i> <b id="reshuffle-left">1</b></span>
+      <span class="cnt cnt-mastery"><i data-i18n="count.mastery">精进</i> <b id="mastery-levels"></b></span>
+    </div>
+
+    <div class="btns">
+      <button class="btn btn-sm" id="btn-sort" data-i18n="btn.sort">理牌</button>
+      <button class="btn btn-red btn-play" id="btn-play" data-i18n="btn.play">出　牌</button>
+      <button class="btn btn-sm" id="btn-discard" data-i18n="btn.discard">舍牌</button>
+    </div>
+    <!-- 第一关教学：贴在牌桌上的指路气泡，不挡操作 -->
+    <div class="tut" id="tut" hidden>
+      <b class="tut-step" id="tut-step">1/9</b>
+      <span class="tut-text" id="tut-text"></span>
+      <button class="btn btn-ghost btn-sm" id="btn-tut-skip" data-i18n="tut.skip">跳过教学</button>
+    </div>
+
+    <div class="btns btns-sub">
+      <!-- 死局兜底：一手都打不出且重洗用完时才出现，花 1 次出牌机会换整手牌 -->
+      <button class="btn btn-red btn-sm" id="btn-forfeit" hidden><i data-i18n="btn.forfeit">换一手</i><i class="btn-n">1</i></button>
+      <button class="btn btn-ghost btn-sm" id="btn-discard-others" data-i18n="btn.keepSelected">只留选中</button>
+      <button class="btn btn-ghost btn-sm" id="btn-hint"><i data-i18n="btn.hint">提示</i><i class="btn-n">3</i></button>
+      <button class="btn btn-ghost btn-sm" id="btn-reshuffle"><i data-i18n="btn.reshuffle">重洗</i><i class="btn-n">1</i></button>
+      <button class="btn btn-ghost btn-sm" id="btn-cheat" data-i18n="btn.cheat">阵法表</button>
+      <button class="btn btn-ghost btn-sm" id="btn-menu" data-i18n="btn.menu">设置</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 诸侯登场 ══════════ -->
+  <section class="screen overlay scr-boss" id="screen-boss" hidden>
+    <div class="boss-card">
+      <div class="boss-big-pic" id="boss-portrait"></div>
+      <div class="boss-head">
+        <div class="boss-plate" id="boss-plate"></div>
+        <div>
+          <h2 id="boss-big-name"></h2>
+          <p class="boss-big-title" id="boss-big-title"></p>
+        </div>
+      </div>
+      <div class="frame boss-story" id="boss-big-story"></div>
+      <div class="boss-rule-box"><b data-i18n="strip.rule">规矩</b><span id="boss-big-rule"></span></div>
+      <button class="btn btn-red btn-lg" id="btn-boss-go" data-i18n="btn.bossGo">应　战</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 过关结算 ══════════ -->
+  <section class="screen overlay" id="screen-settle" hidden>
+    <div class="frame panel">
+      <h2 class="panel-title" id="settle-title" data-i18n="settle.win">得　胜</h2>
+      <div id="medal" hidden></div>
+      <div class="settle-art" id="settle-art" hidden>
+        <img id="settle-art-img" alt="">
+        <span class="settle-art-cap" id="settle-art-cap"></span>
+      </div>
+      <div class="hu-banner" id="hu-banner" hidden></div>
+      <div class="settle-rows" id="settle-rows"></div>
+      <div class="settle-total">共得 <b id="settle-total">0</b> 钱粮</div>
+      <aside id="dispatch" hidden></aside>
+      <button class="btn btn-red btn-lg" id="btn-to-shop" data-i18n="btn.toShop">入　市　集</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 市集 ══════════ -->
+  <section class="screen scr-shop" id="screen-shop" hidden>
+    <!-- 招贤馆头图：占满前两行，掌事的立绘就在画里，不再单摆一个小头像 -->
+    <div class="frame shop-hero">
+      <img class="shop-hero-img" src="./assets/victory/shop-hall.jpg" alt="招贤馆">
+      <div class="shop-hero-bar">
+        <div class="shop-hero-tt"><b data-i18n="shop.title">招 贤 馆</b><small id="shop-keeper-line">掌事：客官，随便看。</small></div>
+        <div class="nm"><span data-i18n="dbg.gold">钱粮</span><b id="shop-gold" class="v-gold">0</b></div>
+      </div>
+    </div>
+    <div class="frame retinue retinue-sm">
+      <div class="retinue-head">
+        <span data-i18n="shop.jokers">幕　僚</span>
+        <!-- 「连点两次辞退」是个藏起来的机制：不写出来，玩家满位时只会以为买不了 -->
+        <small class="retinue-hint" id="sell-hint" data-i18n="retinue.sellHint">连点两次辞退 · 退回半价</small>
+        <b id="shop-cap">0/6</b>
+      </div>
+      <div class="slots" id="shop-owned"></div>
+      <div class="charms" id="shop-charms-held" hidden>
+        <span class="charms-tag" data-i18n="dbg.charms">锦囊</span>
+        <div class="charms-list" id="shop-charms-list"></div>
+      </div>
+    </div>
+    <div class="shop-scroll" id="shop-scroll">
+      <h3 class="shop-h"><i data-i18n="shop.jokers">幕　僚</i><small id="shop-jokers-note">最多带 6 位</small></h3>
+      <div class="shop-list" id="shop-jokers"></div>
+      <h3 class="shop-h"><i data-i18n="shop.arms">军　备</i><small data-i18n="shop.armsNote">买下即用于下一关</small></h3>
+      <div class="shop-list shop-list-sm" id="shop-consumables"></div>
+      <!-- 招贤令只有一件货，单开一节「补给」太空，并到锦囊后面 -->
+      <h3 class="shop-h"><i data-i18n="shop.charms">锦　囊</i><small data-i18n="shop.charmsNote">带在身上，出牌前对选中的牌用</small></h3>
+      <div class="shop-list shop-list-sm" id="shop-charms"></div>
+      <div class="shop-list shop-list-sm" id="shop-pack"></div>
+      <div class="tut tut-shop" id="tut-shop" hidden>
+        <b class="tut-step" id="tut-shop-step">1/4</b>
+        <span class="tut-text" id="tut-shop-text"></span>
+        <button class="btn btn-ghost btn-sm" id="btn-tut-shop-skip" data-i18n="tut.skip">跳过教学</button>
+      </div>
+      <p class="shop-note" data-i18n="shop.note">未购买的货品将消失　·　点已有幕僚可辞退换回半价钱粮</p>
+    </div>
+    <div class="scroll-hint" id="scroll-hint" data-i18n="shop.scrollHint">▼ 下面还有</div>
+    <div class="btns">
+      <button class="btn btn-sm" id="btn-reroll" title=""><span data-i18n="shop.reroll">换一批</span> <b id="reroll-cost">5 金</b></button>
+      <button class="btn btn-red" id="btn-next" data-i18n="btn.next">出　征</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 结局 ══════════ -->
+  <section class="screen overlay" id="screen-over" hidden>
+    <div class="frame panel">
+      <h2 class="panel-title" id="over-title" data-i18n="over.lose">败　走</h2>
+      <div class="over-art" id="over-art"></div>
+      <div class="over-lines" id="over-lines"></div>
+      <div class="settle-rows" id="over-stats"></div>
+      <div class="seed-box">
+        <span class="seed-box-lb" data-i18n="seed.label">军令</span>
+        <input class="seed-val" id="over-seed" readonly>
+        <button class="btn btn-sm" id="btn-copy-seed2" data-i18n="btn.copy">复制</button>
+      </div>
+      <button class="btn btn-red btn-lg" id="btn-endless" hidden>无　尽　模　式</button>
+      <div class="menu-row">
+        <button class="btn btn-red btn-lg" id="btn-again" data-i18n="btn.again">再起兵</button>
+        <button class="btn" id="btn-over-home" data-i18n="btn.home">回主画面</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 阵法表 ══════════ -->
+  <section class="screen overlay" id="screen-help" hidden>
+    <div class="frame panel panel-scroll">
+      <h2 class="panel-title" data-i18n="help.title">阵　法　表</h2>
+      <div id="help-body"></div>
+      <button class="btn btn-red" id="btn-help-close" data-i18n="btn.helpClose">知道了</button>
+    </div>
+  </section>
+
+  <!-- ══════════ 设置 ══════════ -->
+  <section class="screen overlay" id="screen-menu" hidden>
+    <div class="frame panel">
+      <h2 class="panel-title" data-i18n="menu.title">设　置</h2>
+      <button class="btn" id="settings-more"></button><label class="switch"><input type="checkbox" id="opt-motion"> <i data-i18n="opt.motion">减弱动效</i></label>
+      <label class="switch"><input type="checkbox" id="opt-mute"> <i data-i18n="opt.mute">静音</i></label>
+      <label class="switch"><input type="checkbox" id="opt-story" checked> <i data-i18n="opt.story">显示剧情</i></label>
+      <label class="switch"><input type="checkbox" id="opt-bgm" checked> <i data-i18n="opt.bgm">背景音乐</i></label>
+      <div class="seed-box">
+        <span class="seed-box-lb" data-i18n="seed.mine">本局军令</span>
+        <input class="seed-val" id="menu-seed" readonly>
+        <button class="btn btn-sm" id="btn-copy-seed" data-i18n="btn.copy">复制</button>
+      </div>
+      <div class="dbg-h" data-i18n="menu.lang">语　言</div>
+      <label class="lang-pick">
+        <span data-i18n="btn.lang">语言</span>
+        <select class="lang-sel" id="lang-sel"></select>
+      </label>
+      <div class="dbg-h"><i data-i18n="menu.saves">存　档</i><small data-i18n="menu.savesNote" data-i18n="menu.savesNote">槽 0 是自动存档（每次过关自动写）</small></div>
+      <div class="slot-list" id="slot-list"></div>
+      <button class="btn" id="btn-home" data-i18n="btn.home">回主画面</button>
+      <button class="btn" id="btn-tut-again" data-i18n="menu.tutAgain">重看新手教学</button>
+      <button class="btn" id="btn-restart" data-i18n="menu.restart">重新开局（弃档）</button>
+      <button class="btn btn-red" id="btn-menu-close" data-i18n="btn.close">继续</button>
+    </div>
+  </section>
+
+  <section id="atlas" hidden></section><section id="orders" hidden></section><section id="edict" hidden></section><section id="controls" hidden></section><div id="telegraph"></div>
+</div>
+<div id="fx-layer"></div>
+<div id="toast"></div>
+</div>
+
+<script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
