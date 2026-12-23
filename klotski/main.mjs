@@ -1,4 +1,4 @@
-import {posts,paper,letters,reply} from './letters.mjs'
+import {posts,paper,letters,reply,depart,settle,cross,grants} from './letters.mjs'
 import {campaign,orders,chapterOf,siege,sentries} from './sieges.mjs'
 import {score} from './sound.mjs'
 import {medals} from './medals.mjs'
@@ -59,7 +59,13 @@ let terms=()=>en?['Slide one tile one square per move.','A vertical general can 
 let vol=()=>en?['Bamboo','River','Cliffs','Pass','Ambush','Siege']:['初探','渡江','绝壁','关隘','伏兵','重围']
 const L=(cn,eng)=>en?eng:cn,name=i=>(en?enames:names)[i],pad=(n,l=2)=>('000'+n).slice(-l)
 function save(){try{localStorage.setItem('pass-slot',slot);localStorage.setItem('pass-v'+(slot+1),JSON.stringify(prefs))}catch{say(L('无法存档','Storage unavailable'))}}
-function remember(){if(!replay&&!edit){prefs.last=game.data();save()}}
+let trail=null
+function canResume(){
+ if(!prefs.last)return false
+ const state=restore(prefs.last,Game)
+ return !state.result||!!prefs.last.trail&&state.result==='win'&&state.story<50
+}
+function remember(){if(!replay&&!edit){prefs.last={...game.data(),trail};save()}}
 function today(){let d=new Date();return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
 function daily(){return 6+Math.abs(Math.floor(Date.parse(today())/86400000)*97)%138}
 function say(s,time=2.25){msg=s;msgUntil=A.time+time;tip.innerText=s;tip.style.opacity=1}
@@ -69,9 +75,9 @@ function home(){clear();scenery.set(-1);A.room(prefs.env);A.mode='home';A.layout
 const txt=a=>a[+en],ch=()=>chapterOf(game.story)
 let mapIndex=0
 function nextMission(){for(let i of campaign)if(!prefs.wins[i])return i;return 0}
-function mission(id,skip=false){
+function mission(id,skip=false,entry=depart(id)){
  if(id==null){overlay='ending';render();return}
- launch(id>=50?siege(id-50):id<5?opening(id):{story:id})
+ launch(id>=50?siege(id-50):id<5?opening(id):{story:id},entry)
  if(!skip&&id<50&&id%5===0){overlay='intro';render()}
 }
 let blocked=false,post=null
@@ -86,6 +92,11 @@ function sync(animate=true){
   if(!replay&&game.story>=0){
    prefs.wins[game.story]=Math.min(game.count,prefs.wins[game.story]||Infinity)
    if(!game.helped)prefs.pure[game.story]=true
+   const bill=settle(trail,game,post)
+   if(game.story>=50&&bill&&bill.oil>=0){
+    prefs.fires??={}
+    prefs.fires[ch()]=Math.max(prefs.fires[ch()]||0,bill.lit)
+   }
    if(post?.sent)prefs.mail=(prefs.mail||0)|(1<<post.i)
   }
   if(!replay&&game.story<0&&game.id>=0){let key=game.id+'-'+game.r;prefs.best[key]=Math.min(prefs.best[key]||Infinity,game.count);if(game.daily)prefs.daily=game.daily}
@@ -93,7 +104,8 @@ function sync(animate=true){
  if(game.result==='lose'){result='lose';sound('alarm')}
  remember();render()
 }
-function launch(data){
+function launch(data,entry=data.trail??null){
+ trail=entry
  clear();game=restore(data,Game);game.helped=!!data.helped||game.story>=0&&prefs.assisted?.[game.story]===today();A.mode='play'
  scenery.set(ch());A.room(ch()<0?prefs.env:chapters[ch()].room)
  sync(false)
@@ -138,7 +150,7 @@ function inspect(i){
 function back(){
  if(overlay){overlay='';render()}
  else if(A.mode==='inspect'){A.mode=from;render()}
- else if(replay)launch(replay.before||replay.snap)
+ else if(replay)launch(replay.before||replay.snap,trail)
  else home()
 }
 function demonstrate(){
@@ -175,12 +187,18 @@ function action(k){
  case 'memory':mapIndex=i;overlay='memory';render();break
  case 'home':home();break
  case 'back':back();break
- case 'play':if(prefs.last&&!restore(prefs.last,Game).result)launch(prefs.last);else mission(nextMission());break
+ case 'play':if(canResume())launch(prefs.last);else mission(nextMission());break
  case 'route':mapIndex=Math.min(chapters.length-1,chapterOf(nextMission()));overlay='route';render();break
  case 'chapterGo':overlay='route';render();break
  case 'chapter':mapIndex=i;render();break
  case 'mission':mission(i);break
- case 'march':mission(campaign[campaign.indexOf(game.story)+1]);break
+ case 'light':case 'march':{
+  if(result!=='win')break
+  const entry=cross(trail,game,a==='light')
+  if(a==='light'&&!entry)break
+  const next=campaign[campaign.indexOf(game.story)+1]
+  mission(next,false,entry||depart(next));break
+ }
  case 'rest':overlay='rest';render();break
  case 'old':startAt(133,'',A.mode==='home'&&!overlay?0:prefs.r);break
  case 'daily':startAt(daily(),today());break
@@ -196,7 +214,7 @@ function action(k){
  case 'mute':toggle();render();break
  case 'lang':en=prefs.en=!en;save();msgUntil=0;render();break
  case 'undo':undo();break
- case 'again':if(edit){editor(editStart);break}launch({...(replay?.before??game.data()),helped:false,history:[]});break
+ case 'again':if(edit){editor(editStart);break}launch({...(replay?.before??game.data()),helped:false,history:[]},trail);break
  case 'hint':hint();break
  case 'follow':move(showHint);break
  case 'replay':beginReplay();break
@@ -237,7 +255,7 @@ function top(){
  return '<nav>'+btn('setup',L('设置','Settings'),'','setup')+btn('mute','', '',mute?'mute':'sound',mute?L('开启声音','Sound on'):L('静音','Mute'))+btn('lang',L('EN','中文'))+btn('help','','','help',L('玩法','How to play'))+'</nav>'
 }
 function title(){
- let cont=prefs.last&&!restore(prefs.last,Game).result
+ let cont=canResume()
  return '<div id="home"><div class="title">'+(en?'<div class="roman">Huarong<br>Pass</div>':'<h1>华容道</h1>')+'<span class="mark">过关</span><small>'+L('赤壁十夜','Ten nights of flight')+'</small></div><div class="menu">'+btn('play',cont?L('继续前局','Resume'):L('入阵','Begin'),'red')+'<div>'+btn('route',L('十夜','Story'),'','env')+btn('book',L('棋谱','Levels'),'','book')+btn('daily',L('每日一题','Daily'),'','day')+btn('edit',L('布阵','Create'),'','edit')+'</div></div></div>'+top()+'<footer>'+btn('slots',L('存档 ','Book ')+(slot+1))+btn('bank',L('行囊','Relics'))+btn('old',L('经典局 · 横刀立马','Classic opening'),'','go')+'</footer>'
 }
 function bar(){
@@ -257,8 +275,8 @@ const envelope='<svg viewBox="0 0 24 18"><rect x="1" y="1" width="22" height="16
 function ribbon(){
  if(!post||replay||game.result)return ''
  const {i,met,lost}=post
- let status=mailed(i)?L('家书已寄','Letter sent'):lost?L('错过家书 · 可悔棋','Missed letter · Undo to retry'):L('家书　','Side · ')+txt(letters[i][0])
- return btn('letter',envelope+status,'mailbar'+(lost?' missed':met||mailed(i)?' sealed':''))
+ let status=mailed(i)&&!trail?L('家书已寄','Letter sent'):lost?L('错过家书 · 可悔棋','Missed letter · Undo to retry'):L('家书　','Side · ')+txt(letters[i][0])
+ return btn('letter',envelope+status,'mailbar'+(lost?' missed':met||mailed(i)&&!trail?' sealed':''))
 }
 function receipt(){
  if(!post)return ''
@@ -278,6 +296,27 @@ function objectives(){
   (game.jade?'<span class="jade">'+L('玉印 ','Jade ')+(game.mask&1)+'/1</span>':'')+
   (patrol?'<span class="cross">'+L('禁落','Avoid')+'</span>':'')+'</div>'
 }
+const arrivals=[
+ ['离岸','Cast off'],['靠岸','Ashore'],['退敌','Repelled'],['过滩','Across'],['隐踪','Unseen'],
+ ['桥成','Linked'],['粮归','Supplied'],['灯灭','Darkness'],['填泥','Road laid'],['放行','Passage']
+]
+function fireLine(){
+ const b=settle(trail,game,post)
+ if(!b||replay)return ''
+ const credit=post?'<em>'+L('　寄信 +',' · Mail +')+grants[post.i]+'</em>':''
+ return '<span class="fuel">'+L('油 ','Oil ')+b.oil+L('　烽 ',' · ')+b.lit+'/5'+credit+'</span>'
+}
+function fireChoice(){
+ const b=settle(trail,game,post)
+ if(!b)return ''
+ const final=game.story>=50
+ const fires=Array.from({length:5},(_,i)=>'<i class="'+(i<b.lit?'burning':'')+'"></i>').join('')
+ const label=L('余油 ','Oil ')+b.oil+(b.gift?L('（寄信 +',' (mail +')+b.gift+L('）',')'):'')
+ const notice=b.oil<0?L('油尽，重来可挽回。前行结束护灯。','Out of oil. Retry or leave the trail.'):
+  final?(b.lit===5?L('五烽齐明，后队循火而归。','Five fires bring the column home.'):L('后队见到 '+b.lit+' 处烽火。','The column sees '+b.lit+' fires.')):
+  b.canLight?btn('light',L('点烽前行　耗油 2','Light & go · 2 oil'),'kindle'):L('不足两份，留油前行。','Too little oil to light a fire.')
+ return '<div class="signals"><div><span>'+label+'</span><span class="fires" aria-label="'+b.lit+'/5">'+fires+'</span></div>'+notice+'</div>'
+}
 function gameUI(){
  let {count,n,id,daily,r,limit}=game
  const warning=L('已无解 · 悔棋 Z 或重来 R。本次提醒不算提示。','No route · Undo (Z) or reset (R). Warning is free.')
@@ -289,7 +328,7 @@ function gameUI(){
   if(result&&result!=='demo'){
    let won=result==='win'
    let reason=game.s?.air===0?L('落水兵沉没','Swept away'):game.s?.drowned?L('冰面破裂','Ice broken'):game.s?.favour<0?L('情分已尽','No favour left'):null
-   return bar()+'<section class="folio result"><small>'+tag+'</small><h2>'+(won?L('脱险','Safe'):reason?reason:game.l?[null,null,L('追兵破堤','Overrun'),L('孤立无援','Stranded'),L('灯下现身','Spotted'),null,L('困在薄冰','Trapped'),null,L('车陷死角','Cornered')][ch()]||L('受困','Trapped'):ch()===2?L('合围','Cut off'):L('火及船尾','Overrun'))+'</h2>'+line+(won&&j===5?'<p>'+txt(a.ending)+'</p><small>'+L('拾得　','Found ')+txt(a.relic)+'</small>':'')+receipt()+'<p>'+count+L(' 步',' moves')+(won&&!game.helped?L('　独破','　Solo'):won?L('　借助','　Assisted'):'')+'</p><div class="row">'+btn('again',L('重来','Retry'))+(won?btn('replay',L('回放','Replay'))+btn('march',game.story===59?L('尾声','Finale'):L('前行','Next'),'red'):btn('undo',L('悔棋','Undo'),'red'))+'</div></section>'
+   return bar()+'<section class="folio result night'+ch()+'"><small>'+tag+'</small><h2>'+(won?txt(arrivals[ch()]):reason?reason:game.l?[null,null,L('追兵破堤','Overrun'),L('孤立无援','Stranded'),L('灯下现身','Spotted'),null,L('困在薄冰','Trapped'),null,L('车陷死角','Cornered')][ch()]||L('受困','Trapped'):ch()===2?L('合围','Cut off'):L('火及船尾','Overrun'))+'</h2>'+line+(won&&j===5?'<p>'+txt(a.ending)+'</p><small>'+L('拾得　','Found ')+txt(a.relic)+'</small>':'')+receipt()+'<p>'+count+L(' 步',' moves')+(won&&!game.helped?L('　独破','　Solo'):won?L('　借助','　Assisted'):'')+'</p>'+(won?fireChoice():'')+'<div class="row">'+btn('again',L('重来','Retry'))+(won?btn('replay',L('回放','Replay'))+btn('march',game.story===59?L('尾声','Finale'):settle(trail,game,post)?.canLight?L('留油前行','Save oil'):L('前行','Next'),'red'):btn('undo',L('悔棋','Undo'),'red'))+'</div></section>'
   }
  }
  if(result==='demo')return bar()+'<section class="folio result"><small>'+tag+'</small><h2>'+L('推演完毕','End of line')+'</h2>'+line+'<p>'+L('余局最短 ','Remaining path · ')+(game.count-replay.before.history.length)+L(' 步',' moves')+'</p>'+btn('back',L('返回原局','Resume puzzle'),'red')+'</section>'
@@ -303,14 +342,14 @@ function gameUI(){
   let help=txt(game.l.rule)
   if(ch()===9&&game.s.debt<0&&game.story>=48&&!game.l.grace)help=L('恩已还。让关羽站上玉印，曹操走向军旗。','Debt repaid. Lead Guan to jade and Cao to the flag.')
   if(game.story===14&&game.s.t===2)help=L('贯穿！点同列最近者，一箭射中整列。也可换位。','Piercing shot! Shoot the nearest to hit the whole file, or move.')
-  const controls=game.s.p==null?L('方向键选格　回车确认','Arrows select · Enter confirms'):ch()===2?L('左右换位　回车放箭','Left / right to move · Enter to shoot'):game.legal.includes(game.s.p)?L('方向键走位　回车等候','Arrows to move · Enter to wait'):L('方向键走位　Tab 预览　回车确认','Arrows to move · Tab to preview · Enter to confirm')
+  const controls=game.s.p==null?L('方向键选格　回车确认','Arrows select · Enter confirms'):ch()===2?L('左右换位　回车放箭','Left / right to move · Enter to shoot'):game.legal.includes(game.s.p)?L('方向键走位　回车等候','Arrows to move · Enter to wait'):L('方向键走位　Tab 预览　回车确认','Arrows move · Tab previews · Enter confirms')
   if(game.s.air===1&&game.s.rescue.length)help=L('最后一口气！这步必须停在金环上。','Last breath! Land on a ring now.')
   if(game.s.air&&!game.s.rescue.length)help=game.story===51?L('人已救齐。水流仍会反向，点船等潮，停到旗上。','All aboard. Currents still flip. Tap to wait. Reach the flag.'):L('人已救齐。沿水流漂到红旗。','All aboard. Ride the current to the flag.')
   if(game.s.favour===0&&game.s.debt<0)help=L('情分已尽，绿将不能再受阻。红到旗，绿归玉。','No favours left. Green must move. Red to flag, green to jade.')
   if(ch()===4)help+=L(' 红框勿走。',' Avoid red frames.')
   if(blocked)help=warning
   let acts=replay?btn('pause',paused?L('继续','Resume'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',L('返回','Back')):btn('undo',L('悔棋','Undo'),'','undo')+btn('again',L('重来','Reset'),'','again')+btn(showHint!=null?'follow':'hint',showHint!=null?L('走此步','Move'):L('提示','Hint'),'','hint')+btn(showHint!=null?'demo':'help',showHint!=null?L('推演','Solve'):L('军令','Orders'),'','help')
-  return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2></div>'+line+'<div class="counts"><span>'+L('步数 ','Moves ')+'<b>'+count+'</b>　'+L('最短 ','Best ')+n+'</span><span>'+(label?txt(label):'')+'</span></div><p class="status'+(blocked?' warning':'')+'">'+(replay?L('回放','Replay')+' '+count+' / '+replay.snap.history.length:help)+'</p>'+ribbon()+'<div class="commands">'+acts+'</div></section>'+(replay?'':'<div class="bottom">'+controls+(game.s.p!=null?L('　长按人物端详',' · Hold figure to inspect'):'')+'</div>')
+  return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数 ','Moves ')+'<b>'+count+'</b>　'+L('最短 ','Best ')+n+'</span><span>'+(label?txt(label):'')+'</span></div><p class="status'+(blocked?' warning':'')+'">'+(replay?L('回放','Replay')+' '+count+' / '+replay.snap.history.length:help)+'</p>'+ribbon()+'<div class="commands">'+acts+'</div></section>'+(replay?'':'<div class="bottom">'+controls+(game.s.p!=null?L('　长按人物端详',' · Hold figure to inspect'):'')+'</div>')
  }
  let status=replay?(replay.before?L('推演中','Solution'):L('回放中','Replay'))+' · '+count+' / '+replay.snap.history.length:showHint?L('按箭头移棋','Follow the arrow'):sel>=0?name(sel)+' · '+(game.legal.some(m=>m[0]===sel||m[2]===sel)?L('选中','Selected'):L('无路','Blocked')):L('移曹操至下方朱门','Slide Cao Cao to the red gate')
  if(!replay&&game.story>=0){
@@ -324,7 +363,7 @@ function gameUI(){
  }
  if(blocked)status=warning
  let actions=replay?btn('pause',paused?L('继续','Play'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',replay.before?L('原局','Exit'):L('退出回放','End replay')):btn('undo',L('悔棋','Undo'),!count?'dim':'','undo',L('撤回一步 · Z','Undo · Z'))+btn('again',L('重来','Reset'),'','again',L('还原棋局 · R','Restart · R'))+btn(showHint?'follow':'hint',showHint?L('走此步','Move'):L('提示','Hint'),'','hint',L('最优下一步 · H','Optimal move · H'))+ (showHint?btn('demo',L('推演','Solve'),'','go',L('演示最短走法，保留原局','Preview the shortest path')):btn('view',L('端详','Inspect'),'','view',L('长按棋子转看','Hold a piece to inspect')))
- return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2></div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section><div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect'))+'</div>'
+ return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section><div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect'))+'</div>'
 }
 function choices(a,arr,on){return '<div class="opts">'+arr.map((s,i)=>btn(a+':'+i,s,i===on?'on':'')).join('')+'</div>'}
 function diagram(p){
@@ -339,7 +378,7 @@ function route(){
   return btn('mission:'+id,'<span>'+ (j===5?L('决阵','Final'):L('第'+cnNum[j]+'关','Stage '+(j+1)))+'</span>'+(posts[mapIndex]===id?envelope:'')+txt(t)+'<small>'+(prefs.wins[id]?prefs.wins[id]+L(' 步',' moves')+(prefs.pure[id]?L('　独破',' Solo'):''):j===5?(levels[id-5]?L('机关战','Trial'):L('十子阵','Blockade')):'')+'</small>',j===5?'decide':'')
  }).join('')
  let route=chapters.map((v,i)=>btn('chapter:'+i,'<i style="background-position:'+i/9*100+'% 0"></i><span>'+txt(v.title)+'</span>'+(prefs.wins[50+i]?'<em>◆</em>':''),mapIndex===i?'chosen':'')).join('')
- return '<h2>'+L('败走华容','The retreat')+'</h2><div class="routeMap">'+route+'</div><div class="journey"><div><small>'+L('第'+cnNum[mapIndex]+'夜','Night '+(mapIndex+1))+'</small><h2>'+txt(a.title)+'</h2><p>'+txt(a.opening)+'</p></div><div class="stops">'+list+'</div></div>'
+ return '<h2>'+L('败走华容','The retreat')+'</h2><div class="routeMap">'+route+'</div><div class="journey"><div><small>'+L('第'+cnNum[mapIndex]+'夜','Night '+(mapIndex+1))+'</small><h2>'+txt(a.title)+'</h2><p>'+txt(a.opening)+'</p><small>'+L('护灯　从第一关连走　最高 ','Fires · Start at stage 1 · Best ')+(prefs.fires?.[mapIndex]||0)+'/5</small></div><div class="stops">'+list+'</div></div>'
 }
 function bank(){
  let list=medals(prefs,en),unlocked=list.filter(a=>a[0]).length
@@ -397,7 +436,7 @@ function panel(){
  else if(overlay==='mail')content=correspondence()
  else if(overlay==='letter'&&post){
   const i=post.i
-  content='<small>'+L('丁兵家书　','Letters home　')+pad(i+1)+'/10</small><h2>'+txt(chapters[i].parts[game.story%5])+'</h2>'+line+'<p>'+txt(letters[i][0])+'</p><p>'+L('可选。满足此约并过关，便能寄出家书。最短步数、提示与推演只管主线。十封寄齐，到行囊读回信。','Optional. Fulfil this promise and win to send a letter. Best, hints and previews solve the main route only. Find all ten for a reply in Keepsakes.')+'</p>'+(mailed(i)?'<blockquote>'+txt(letters[i][1])+'</blockquote>':'')+btn('back',L('继续','Resume'),'red')
+  content='<small>'+L('丁兵家书　','Letters home　')+pad(i+1)+'/10</small><h2>'+txt(chapters[i].parts[game.story%5])+'</h2>'+line+'<p>'+txt(letters[i][0])+'</p>'+(trail?'<p>'+L('寄信补油 ','Oil on delivery +')+grants[i]+'</p>':'')+'<p>'+L('可选。满足此约并过关，便能寄出家书。最短步数、提示与推演只管主线。十封寄齐，到行囊读回信。','Optional. Fulfil this promise and win to send a letter. Best, hints and previews solve the main route only. Find all ten for a reply in Keepsakes.')+'</p>'+(mailed(i)?'<blockquote>'+txt(letters[i][1])+'</blockquote>':'')+btn('back',L('继续','Resume'),'red')
  }
  else if(overlay==='credits')content=credits()
  else if(overlay==='slots')content=slots()
@@ -412,7 +451,7 @@ function panel(){
  else if(overlay==='rest')content='<h2>'+L('歇兵','Rest')+'</h2>'+line+'<div class="commands">'+btn('back',L('继续','Resume'),'red')+btn('again',L('重来','Retry'))+btn('route',L('十夜','Story'))+btn('book',L('棋谱','Levels'))+btn('setup',L('设置','Settings'))+btn('home',L('归匣','Home'))+'</div>'
  else if(overlay==='intro'){
   let a=chapters[ch()]
-  content='<small>'+L('第 '+pad(ch()+1)+' 夜','Night '+pad(ch()+1))+'</small><h2>'+txt(a.title)+'</h2>'+line+'<p>'+txt(a.opening)+'</p>'+btn('back',L('启程','March'),'red','go')
+  content='<small>'+L('第 '+pad(ch()+1)+' 夜','Night '+pad(ch()+1))+'</small><h2>'+txt(a.title)+'</h2>'+line+'<p>'+txt(a.opening)+'</p><small>'+L('可选 · 护灯。六关共用八份余油，超出最短一步耗一份。寄信补油，过关点烽耗两份。决阵后余油不为负，才记烽数。','Optional · Share 8 oil across six stages. Each move over best costs 1. Mail adds oil. Light a fire for 2 after a win. Finish with at least 0 to score.')+'</small><p></p>'+btn('back',L('启程','March'),'red','go')
  }
  else if(overlay==='book'){
   let nums=book.slice(page*24,page*24+24).map(({best},j)=>{
@@ -465,7 +504,7 @@ function pointFor(m,i){
 let nodes=[]
 function updateMarkers(){
  marks.replaceChildren();nodes=[]
- if(post&&!post.lost&&!mailed(post.i)&&A.mode==='play'&&!overlay&&!game.result&&!replay){
+ if(post&&!post.lost&&(!mailed(post.i)||trail)&&A.mode==='play'&&!overlay&&!game.result&&!replay){
   if(!post.met||[0,8].includes(post.i))for(let k of post.tiles){
    const el=document.createElement('div'),v=pos(6,k)
    el.className='dispatch'+(post.met?' sealed':'')

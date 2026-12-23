@@ -341,3 +341,38 @@ article.book,.levels{scrollbar-color:#76482b #dfc48b}
  .bottom{font-size:clamp(15px,1.96vh,26px);line-height:1.55;color:#fff1ce;text-shadow:0 1px 4px #100702,0 0 6px black}
  .bottom:not(:has(button)){padding:.35em .78em;background:linear-gradient(90deg,#190e0ae8,#190e0a88)}
 }
+.fuel,.signals{color:#ffda94;font-size:.92em}
+.fuel em{font-style:normal}
+.signals{border-block:1px solid #cc995e7d;margin:.6em 0 .85em;padding:.65em 0;line-height:1.48}
+.signals>div{display:flex;align-items:center;justify-content:space-between;margin-bottom:.33em}
+.fires{display:flex;gap:.38em;padding-right:.1em}
+.fires i{width:.64em;height:.86em;border:1px solid #e7bf81;transform:rotate(22deg);border-radius:80% 7% 60% 52%}
+.fires .burning{background:linear-gradient(140deg,#e04a1e,#ffd27d 62%,#fff0bc);box-shadow:0 0 .46em #fa7317}
+.kindle{width:100%;border:1px solid #ebb06f;background:linear-gradient(120deg,#74432669,#9b4c2361);color:#ffe3a3;margin-top:.24em}
+.kindle:hover,.kindle:focus-visible{color:white;background:#854125}
+.result:is(.night0,.night2,.night7,.night8){background:linear-gradient(130deg,#5e2518f5,#261817fa),url(silk.jpg)}
+.result:is(.night1,.night4,.night6,.night9){background:linear-gradient(117deg,#1a3a49f5,#0e202bfa),url(silk.jpg)}
+.result p{margin:.56em auto}
+.folio.result{max-height:82dvh;overflow:auto;touch-action:pan-y;pointer-events:auto}
+.folio.result:after{top:0}
+.result .row button{padding:.44em .6em}
+@media(min-aspect-ratio:112/100){
+ .bottom{font-size:min(1.55vw,2.26vh);max-width:44vw;line-height:1.45}
+ .bottom button{white-space:normal;text-align:left}
+ .folio.play:has(.fuel) .rule{margin:.6em 0}
+ .folio.play:has(.fuel) p{margin:.66em 0}
+ .folio.play:has(.fuel) .head h2{margin:.09em 0}
+}
+@media(max-aspect-ratio:112/100){
+ .folio.result{padding:1em 1.38em 1.25em}
+ .result h2,.english .result h2{font-size:1.6em}
+ .signals{margin:.35em auto;font-size:.94em;padding:.36em 0}
+ .result .receipt{margin:.3em auto;padding:.38em .65em}
+ .result .row button{min-height:40px}
+ .fuel{font-size:12px;white-space:nowrap}
+ .fuel em{display:none}
+
+ .head:has(.fuel) small{display:none}
+ .folio.play .head:has(.fuel) h2{line-height:1.1;font-size:min(1.5em,5.4vw)}
+}
+.escaped .result h2{width:fit-content;max-width:100%}

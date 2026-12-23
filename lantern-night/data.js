@@ -44,16 +44,16 @@ export const links=[
 [3,17,'暮钟','Vespers','铃声触发更鼓','Echo drum on bell'],
 [6,13,'满月','Full moon','水镜召回月轮','Mirror summons moon']]
 export const nights=[
-['纸市','Paper Fair','吞灯狮','Wick Lion','娘留下一根灯芯。她说，过了桥就回家。','Mother left one wick. Home is across the bridge.','合灯穿过青灯，再开灯剪断金线','Close, cross a cyan lantern, then open to cut'],
-['水巷', 'Canal', '渡魂鲤', 'Ferry Carp', '船夫说，娘的船已经开了三年。', 'The ferryman says her boat sailed three years ago.', '追上舟灯，亮灯同航至满', 'Sail beside the boat with lamp open'],
- ['竹庭', 'Bamboo', '剪羽枭', 'Scissor Owl', '有人偷了送别时的名字，挂在竹梢。', 'Names stolen at the farewell hang in bamboo.', '合灯入笼潜伏，亮灯近笼会受伤', 'Hide by the cage closed. Light nearby hurts'],
- ['钟楼', 'Belfry', '百足钟', 'Bell Centipede', '每响一声，街上就少一扇门。', 'Each toll erases a doorway.', '站在鼓心，拍点前后半秒开灯', 'Open on drum within 0.5s of beat'],
- ['寒窑', 'Kilns', '六手炉', 'Kiln Lord', '守窑人指着纸灰里一枚温热的指印。', 'A warm fingerprint remains in the ash.', '靠近取火，亮灯送回中央，合灯丢火', 'Take fire home to centre. Closing drops it'],
- ['雪关', 'Ice Pass', '驮碑犀', 'Stele Rhino', '碑上是我的生辰，下一行冻在冰里。', 'My birth is carved here. Ice hides the next line.', '暗行加速穿冰门，开灯刹车', 'Slide through a gate closed at speed. Open to brake'],
- ['灵堂', 'Vigil', '抬棺蛛', 'Pall Spider', '这盏白灯下，供着我的斗笠。', 'My straw hat rests under this white lantern.', '亮灯守中央，拦住盗灯者，棺灯不可灭', 'Guard centre open. Stop thieves before the vigil dies'],
- ['镜湖', 'Mirror Lake', '双面蚌', 'Twin Clam', '倒影先开了口。它记得落水的那天。', 'My reflection remembers the day I drowned.', '让倒影进入青阵，亮灯稳住', 'Move your reflection onto cyan and hold open'],
- ['风峡', 'Gale Rift', '断线鸢', 'Lost Kite', '纸鸢尾巴上绑着我没送出的信。', 'An undelivered letter hangs from its tail.', '顶风追上风鸢，收线割断尾绳', 'Catch the kite in gusts, cut its tether'],
- ['天井', 'Sky Well', '逆更龙', 'Reversal Dragon', '娘一直站在桥头，手里提着另一盏灯。', 'Mother waits at the bridge with a second lantern.', '抢在幽影前剪灯，失手扣血', 'Cut before the echo takes the lamp or lose health'],
+['纸市','Paper Fair','吞灯狮','Wick Lion','娘留下一根灯芯。她说，过了桥就回家。','Mother left one wick. Home is across the bridge.','合灯穿青灯，掉头跑两步，再开灯回剪','Close, cross cyan, double back, open to cut'],
+['水巷', 'Canal', '渡魂鲤', 'Ferry Carp', '船夫说，娘的船已经开了三年。', 'The ferryman says her boat sailed three years ago.', '合灯伴舟蓄满，回剪船尾','Trace beside the boat, turn and cut its wake'],
+ ['竹庭', 'Bamboo', '剪羽枭', 'Scissor Owl', '有人偷了送别时的名字，挂在竹梢。', 'Names stolen at the farewell hang in bamboo.', '暗伏笼内蓄满，回剪脱身，近笼亮灯伤身','Hide inside, then fold and cut. Light hurts near cage'],
+ ['钟楼', 'Belfry', '百足钟', 'Bell Centipede', '每响一声，街上就少一扇门。', 'Each toll erases a doorway.', '穿鼓回头，拍点前后半秒剪线','Fold across drum. Cut within 0.5s of beat'],
+ ['寒窑', 'Kilns', '六手炉', 'Kiln Lord', '守窑人指着纸灰里一枚温热的指印。', 'A warm fingerprint remains in the ash.', '合灯取火，一线连到中央再回剪','Draw from kiln to centre, turn and cut'],
+ ['雪关', 'Ice Pass', '驮碑犀', 'Stele Rhino', '碑上是我的生辰，下一行冻在冰里。', 'My birth is carved here. Ice hides the next line.', '暗行冲门达速，再掉头剪线','Slide fast through gate, then turn and cut'],
+ ['灵堂', 'Vigil', '抬棺蛛', 'Pall Spider', '这盏白灯下，供着我的斗笠。', 'My straw hat rests under this white lantern.', '回剪中央补棺灯，拦住红贼，灯灭即败','Fold across centre to mend vigil. Stop red thieves or lose'],
+ ['镜湖', 'Mirror Lake', '双面蚌', 'Twin Clam', '倒影先开了口。它记得落水的那天。', 'My reflection remembers the day I drowned.', '用倒影画线，回剪对岸青阵','Draw with reflection. Fold through far seal'],
+ ['风峡', 'Gale Rift', '断线鸢', 'Lost Kite', '纸鸢尾巴上绑着我没送出的信。', 'An undelivered letter hangs from its tail.', '借风追鸢，回剪尾绳','Ride gusts, turn and cut the kite tail'],
+ ['天井', 'Sky Well', '逆更龙', 'Reversal Dragon', '娘一直站在桥头，手里提着另一盏灯。', 'Mother waits at the bridge with a second lantern.', '幽影追灯前回剪，失手扣血','Fold and cut before echo reaches seal or lose HP'],
  ]
 export const styles=[[0,1,4,8,7,23],[2,3,17,16,12,13],[5,6,11,10,9,13],[15,14,1,19,18,0],[22,23,7,8,4,20],[20,21,18,19,12,13]]
 export const gifts=[
@@ -67,3 +67,11 @@ export const gifts=[
  ['珠泪','Pearl','合灯回油加快五成','Refill 50% faster'],
  ['竹骨','Spar','剪线回甲翻倍','Double guard refill on cut'],
  ['逆鳞','Reverse','收线斩击加重三成','30% stronger thread cuts']]
+export const threadSets=[[0,4,7,23],[2,3,16,17],[5,6,11,13],[1,14,15,9],[8,10,21,22],[12,18,19,20]]
+export const threadText=[
+ ['长线 ≥10　剪伤 +14%','Length ≥10 · +14% cut'],
+ ['短线 <10　剪伤 +12%','Length <10 · +12% cut'],
+ ['回剪半径 +0.1','Fold radius +0.1'],
+ ['回剪定身 +0.3 秒','Fold binds +0.3s'],
+ ['每剪一箭增伤 12% · 至多三箭','+12% per shot cut · up to 3'],
+ ['回剪补甲 +1','Fold guard +1']]

@@ -1,6 +1,6 @@
 import * as T from './lib/three.core.js'
 import {ground,shrine,street,keeper,beast,spirit,grain,post,canvasMap} from './art.js'
-import {clamp,pi,TAU,pt,sq} from './game.js'
+import {clamp,pi,TAU,pt,sq,ready,knotReady} from './game.js'
 let {sin,cos}=Math
 export async function renderer(canvas){
  if(navigator.gpu&&!location.search.includes('gl=1'))try{
@@ -18,10 +18,17 @@ export function scene(r){
  let map=grain();map.wrapS=map.wrapT=T.RepeatWrapping
  let silk=new T.MeshStandardMaterial({vertexColors:true,map,roughness:.76,metalness:.03,side:T.DoubleSide})
  let mobMat=new T.MeshLambertMaterial({vertexColors:true,map,side:T.DoubleSide})
- let floor=new T.Mesh(new T.PlaneGeometry(64,64),new T.MeshStandardMaterial({roughness:.61,metalness:.21}))
+ let floor=new T.Mesh(new T.PlaneGeometry(64,64),new T.MeshStandardMaterial({roughness:.61,metalness:.095}))
  floor.rotation.x=-pi/2;world.add(floor)
  let actor=new T.Mesh(keeper(),silk),boss=new T.Mesh(beast(0),silk),double=actor.clone();double.material=new T.MeshBasicMaterial({color:0x7fdedb,transparent:true,opacity:.38})
  world.add(actor,boss,double)
+ let rim=new T.Mesh(actor.geometry,new T.MeshBasicMaterial({color:0xffef94,side:T.BackSide,fog:false,depthWrite:false}))
+ world.add(rim)
+ let silkHero=silk.clone();silkHero.emissive.set(0x462310);actor.material=silkHero
+ let contact=canvasMap(96,c=>{
+ let g=c.createRadialGradient(48,48,3,48,48,48)
+ g.addColorStop(0,'#000e');g.addColorStop(.53,'#000a');g.addColorStop(1,'#0000')
+ c.fillStyle=g;c.fillRect(0,0,96,96)})
  let halo=canvasMap(128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);for(let [x,a] of [[0,1],[.12,.71],[.3,.29],[.61,.071],[1,0]])g.addColorStop(x,'rgba(255,255,255,'+a+')');c.fillStyle=g;c.fillRect(0,0,128,128)})
  let pools=[]
  function pool(geo,max,opt){
@@ -35,7 +42,7 @@ export function scene(r){
  return obj
  }
  let troops=Array.from({length:5},(_,i)=>pool(spirit(i),i?240:1600,mobMat))
- let sh=pool(new T.PlaneGeometry(1,1),2000,{color:0x000000,map:halo,opacity:.96}),
+ let sh=pool(new T.PlaneGeometry(1,1),2000,{color:0x000000,map:contact,opacity:.93,fog:false}),
  glow=pool(new T.PlaneGeometry(1,1),960,{map:halo,blending:T.AdditiveBlending,opacity:.78,fog:false}),
  ring=pool(new T.RingGeometry(.974,1,80),440,{opacity:.91}),
  disk=pool(new T.CircleGeometry(1,48),220,{opacity:.26}),
@@ -44,18 +51,37 @@ export function scene(r){
  drop=pool(new T.OctahedronGeometry(),700,{transparent:false,depthWrite:true}),
  chip=pool(new T.BoxGeometry(),2500,{opacity:.96}),
  star=pool(new T.PlaneGeometry(1,1),1400,{map:halo,blending:T.AdditiveBlending,fog:false})
+ // Curled strokes taper to different tips as the flame rises.
+ let tongues=Array.from({length:5},(_,i)=>pool(new T.PlaneGeometry(),550,{map:canvasMap(128,c=>{
+ let g=c.createLinearGradient(0,0,0,-124)
+ for(let [h,col] of [[0,'#ff841100'],[.14,'#fff8b8'],[.4,'#ffbf31'],[.68,'#ff5513c0'],[1,'#ff410610']])g.addColorStop(h,col)
+ c.fillStyle=g
+ for(let j=-1;j<=1;j++){
+ c.save();c.translate(64+j*23,128);c.scale(.9,j===0?1:.52+.26*sin(i+j))
+ c.beginPath();c.moveTo(-23,-3);c.bezierCurveTo(-44,-47,17,-78,-11+sin(i*2+j)*33,-126)
+ c.bezierCurveTo(46,-69,2,-72,11,-38);c.quadraticCurveTo(23,-51,24,-65)
+ c.bezierCurveTo(45,-1,4,6,-23,-3);c.fill();c.restore()
+ }
+ }),fog:false}))
+ function kindle(x,z,t,i,size=1){
+ let k=(t*1.38+i*.618)%1,h=size*(1.4+.55*sin(t*9+i)+.5*sin(t*6.1+i*71)),w=.53*size*(1+sin(i)*.3)
+ x+=.21*sin(i*71+t*4);z+=.21*cos(i*13+t*2)
+ tongues[Math.floor(t*12+i)%5].addOne(x,h*.38+.08,z,w,h,1,0xffffff,0,cam.rotation.x,.22*sin(t*5+i))
+ if(i%3===0)firelight(x,.38,z,2.4*size,0xff5519)
+ chip.addOne(x+.42*sin(i+k*4),.32+k*1.67*size,z,.065*(1-k),.17*(1-k),.045,0xffb643,0,0,.66*sin(i))
+ }
  let token=new T.Mesh(shrine(0),silk);world.add(token)
  let walls=new T.Group(),lights=[],night=-1
  world.add(walls)
  function build(n){
  night=n
- token.geometry.dispose();token.geometry=shrine(n);floor.material.roughness=[1,5,7].includes(n)?.27:.61
+ token.geometry.dispose();token.geometry=shrine(n);floor.material.roughness=[1,5,7].includes(n)?.485:.61
   for(let a of walls.children)a.geometry.dispose()
  walls.clear();lights=[];floor.material.map?.dispose();floor.material.map=ground(n);floor.material.needsUpdate=true
  boss.geometry.dispose();boss.geometry=beast(n)
  let [house,lamps]=street(n),pole=post()
  function place(g,a,d,y=0,k=1){
- let o=new T.Mesh(g,silk)
+ let o=new T.Mesh(g,silk);o.userData.outer=d>=30;o.userData.post=d<30
  o.position.set(d*sin(a),y,d*cos(a));o.rotation.y=pi+a;o.scale.setScalar(k);walls.add(o);o.updateMatrixWorld()
  return o
  }
@@ -79,7 +105,7 @@ export function scene(r){
  function beam(a,b,w,c,y=.21,pool=line,h=.04){
  pool.addOne((a.x+b.x)/2,y,(a.z+b.z)/2,w,h,Math.sqrt(sq(a,b))||.01,c,Math.atan2(b.x-a.x,b.z-a.z))
  }
- function shadow(e,w){sh.addOne(e.x+.12,.034,e.z+.22,w*1.58,w,1,0xffffff,0,-pi/2)}
+ function shadow(e,w){sh.addOne(e.x+.14,.034,e.z+.12,w*1.04,w*.71,1,0xffffff,0,-pi/2)}
  function circle(p,r,c,y=.08,fill=false){
  ring.addOne(p.x,y,p.z,r,r,1,c,0,-pi/2)
  if(fill)disk.addOne(p.x,y-.01,p.z,r,r,1,c,0,-pi/2)
@@ -90,10 +116,10 @@ export function scene(r){
  v.set(p.x,y,p.z).project(cam)
  return [(1+v.x)*innerWidth/2,(1-v.y)*innerHeight/2]
  }
- function render(s,t,title,opt){
+ function render(s,t,title,opt,alpha=1){
  if(night!==s.n)build(s.n)
  for(let pool of pools)pool.count=0
- let p=s.p,d=s.dark,f=s.face,jolt=opt.still?0:Math.max(0,s.hit+.22-s.t)*(s.hit?1:0)
+ let p={x:s.p.x-(1-alpha)*s.v.x*.05,z:s.p.z-(1-alpha)*s.v.z*.05},d=s.dark,f=s.face,jolt=opt.still?0:Math.max(0,s.hit+.22-s.t)*(s.hit?1:0)
  let tall=cam.aspect<1,w=title?0:1
  if(title){
  cam.position.set(-3.4+sin(t*.14)*.65,2.14,7.8);cam.lookAt(tall?-.3:-2.52,1.72,0)
@@ -101,14 +127,17 @@ export function scene(r){
  }else{
  let h=(tall?25:17.3)*(s.boss?1.16:1)
  cam.position.set(p.x+jolt*sin(t*165),h,p.z+h*.72+jolt*cos(t*123));cam.lookAt(p.x,0,p.z-.94)
- fog.density=d?.033:.014
+ fog.density=d?.021:.012
  }
  let palette=[0x1e3a51,0x144658,0x124137,0x352e52,0x53252b,0x46718c,0x391729,0x144154,0x533b40,0x221832]
  fog.color.set(palette[night])
- sky.intensity=d?.56:1.48;moon.intensity=d?.94:2.08
- torch.intensity=d?6:82+sin(t*18)*4
+ for(let o of walls.children)o.visible=title||o.position.z<p.z-(o.userData.outer?5:1.6)||(!o.userData.outer&&Math.abs(o.position.x-p.x)>6)
+ sky.intensity=d?1.53:1.79;moon.intensity=d?1.83:2.25
+ torch.intensity=d?15:title?82:59+sin(t*18)*4
  actor.position.set(p.x,.034+Math.abs(sin(t*11))*(s.v.x||s.v.z?.086:0),p.z);actor.rotation.set(.03,f+(title?pi+.54:0),jolt*sin(t*85)+sin(t*4)*.031)
- actor.scale.setScalar(title?1:1.09)
+ actor.scale.setScalar(title?1:1.16)
+ rim.visible=!title;rim.position.copy(actor.position);rim.position.y-=.09;rim.rotation.copy(actor.rotation);rim.scale.setScalar(1.26)
+ rim.material.color.set(d?0x94fffb:0xffef9c)
  actor.updateMatrixWorld()
  v.set(1.44,1.2,.28).applyMatrix4(actor.matrixWorld)
  torch.position.copy(v);torch.position.y+=.6
@@ -117,7 +146,7 @@ export function scene(r){
  shadow(p,3.1)
  double.visible=!title&&(s.dark||s.G[5]>0||s.n===7)
  double.position.set(s.n===7?-p.x:s.a.x,.1,s.n===7?p.z:s.a.z);double.rotation.y=f
- for(let l of lights)firelight(l.x,l.y,l.z,4.9)
+ for(let l of lights)if(title||l.z<p.z-2)firelight(l.x,l.y,l.z,title?4.9:3.5)
  for(let i=0;i<(opt.q?310:90);i++){
  let u=t*(1+i%4)*.18,x=sin(i*854)*27+cos(u+i),z=cos(231*i)*27+sin(u),y=(i*2.731+u)%12
  star.addOne(x,y,z,.18,.22,1,i%4?0xffb650:0xfefaf0,0,cam.rotation.x)
@@ -143,14 +172,42 @@ export function scene(r){
  if(night===9&&s.shadow&&s.target){let a=s.shadow;troops[4].addOne(a.x,.73,a.z,1.4,1.4,1.4,0xff485a,t);beam(a,s.target,.16,0xff5134)}
  circle(p,1.11,0xffeb9e)
  if(!d)circle(p,4.2,0xc99258)
- if(s.dark){beam(s.a,p,.11,0xffeb90,.28);beam(s.a,p,s.oaths.includes(0)?7:4.2,0xe9b05b,.1,wash);circle(s.a,1,0xffd588)}
+ function ribbon(path,color,strength,mirror=false){
+ for(let i=1;i<path.length;i++){
+ let a=path[i-1],b=path[i]
+ if(mirror){a={x:-a.x,z:a.z};b={x:-b.x,z:b.z}}
+ if(sq(a,b)<.001)continue
+ let y=.4+.11*sin(i*.71+t*5)
+ beam(a,b,.21*strength,0x8c3416,y-.075,line,.055)
+ beam(a,b,.13*strength,color,y,line,.08)
+ if(i%2===0)drop.addOne(a.x,y,a.z,.128*strength,.23*strength,.128*strength,color,t)
+ if(i%4===0)firelight(a.x,y,a.z,1.85*strength,color)
+ }}
+ if(s.dark){
+ let path=[...s.trail,p],c=ready(s)||knotReady(s)?0xa0fff3:s.fold?0xfff196:0xffac49
+ ribbon(path,c,s.fold?1.45:1)
+ if(night===7)ribbon(path,0x87fffb,1,true)
+ circle(s.a,.81,c)
+ if(s.loop>=0)ribbon([path[s.loop],path[s.loopEnd]],0xabffea,1)
+ }
+ if(s.knot){
+ circle(s.knot,2.75,0x9cffee,.16,true)
+ if(night===4||night===6)circle({x:0,z:0},3,0xffca8b,.17,true)
+ for(let i=0;i<4;i++){
+ let a=t+i*pi/2
+ circle(pt(a,.6,s.knot),.72,0xfeffff,.24)
+ }
+ firelight(s.knot.x,.44,s.knot.z,4.5,0x20ffe8)
+ }
  for(let e of s.m){
  if(e.hp<=0||e.boss)continue
  let k=e.swarm?.59:e.elite?1.35:e.type==2?1.2:.93,a=e.id*2.148,tick=t*(e.type==1?12:6)+a
  let y=e.type==1?.9:e.type===3?.65:.08
  let col=e.thief?0xff2f38:e.flash>s.t?0xff5020:e.freeze>s.t?0x52deff:e.poison>s.t?0x98e93d:e.burn>s.t?0xff7120:e.oil>s.t?0xd4b081:0xffffff
- troops[e.type].addOne(e.x,y+Math.abs(sin(tick))*.22,e.z,k,k,k,col,e.angle,.14*cos(tick),.11*sin(tick))
- shadow(e,k*2.3)
+ if(e.pin){col=0xf88fff;circle(e,1.5,0xff6cf7);chip.addOne(e.x,1,e.z,.16,2.6,.16,0xff80ee)}
+ troops[e.type].addOne(e.x,y+Math.abs(sin(tick))*.15,e.z,k,k,k,col,e.angle,.14*cos(tick),.11*sin(tick))
+ shadow(e,k*1.84)
+ if(e.burn>s.t&&!e.swarm)kindle(e.x,e.z,t,e.id,.87)
  if(e.elite)circle(e,1.9,0xff6446)
  if(e.crest&&e.plates){
  for(let i=0;i<e.plates;i++){
@@ -163,23 +220,23 @@ export function scene(r){
  for(let e of s.drops){drop.addOne(e.x,.43+sin(t*4+e.x)*.14,e.z,.114,.24,.11,e.val>1?0xff5650:0xffce5d,t*3);firelight(e.x,.5,e.z,.87)}
  for(let e of s.shots){drop.addOne(e.x,.67,e.z,e.r,e.r,e.r,0xff2535,t*5);firelight(e.x,.67,e.z,1.8,0xff3621)}
  for(let h of s.haz){
- let active=s.t>=h.start,c=opt.safe?0xff6eeb:active?0xff3b18:0xff6754
+ let active=s.t>=h.start,c=opt.safe?(active?0xff3ac4:0xf6a4ff):active?0xff3b18:0xff6754
  if(h.q){beam(h,h.q,h.r*2,c,.13,wash);beam(h,h.q,.15,c);if(active)for(let i=0;i<16;i++)firelight(h.x+(h.q.x-h.x)*i/16,.43,h.z+(h.q.z-h.z)*i/16,2.6,c)}
  else{circle(h,h.r,c,.12,true);circle(h,active?h.r*.91:h.r*clamp(1-(h.start-s.t)/2,.1,1),c,.16)}
  }
  for(let e of s.fields){
  if(e.q){
- beam(e,e.q,e.r*1.6,e.c,.09,wash)
- for(let j=0;j<26;j++){
- let k=(j+.33*sin(t*7+j))/26,x=e.x+(e.q.x-e.x)*k,z=e.z+(e.q.z-e.z)*k,h=.56+.38*sin(t*13+j*7)
- drop.addOne(x,h*.58,z,.22,h,.18,j%2?0xff7420:0xffc84b,t,.36*sin(t+j))
- if(j%3==0)firelight(x,.43,z,2.3,0xff6420)
+ let steps=Math.max(1,Math.ceil(Math.sqrt(sq(e,e.q))*2.5))
+ for(let j=0;j<steps;j++){
+ let k=(j+.4)/steps
+ kindle(e.x+(e.q.x-e.x)*k+.48*sin(j*22),e.z+(e.q.z-e.z)*k+.44*cos(j*23),t,j+Math.floor(Math.abs(e.x)*7),1+.23*cos(j*14))
  }
  }else{
  disk.addOne(e.x,.064,e.z,e.r,e.r,1,e.c,0,-pi/2)
  for(let i=0;i<14;i++){
  let k=i*8.73,r=e.r*(.7+.28*sin(i*11+t)),x=e.x+r*cos(k),z=e.z+r*sin(k)
- if(e.kind=='rain')chip.addOne(x,(t*-5+i*2)%3+3,z,.034,.54,.035,e.c,0,0,-.17)
+ if(e.kind==='fire')kindle(x,z,t,i,.9)
+ else if(e.kind=='rain')chip.addOne(x,(t*-5+i*2)%3+3,z,.034,.54,.035,e.c,0,0,-.17)
  else chip.addOne(x,.17+.13*sin(i+t*4),z,.077,.062,.34,e.c,-k)
  }
  }
@@ -193,6 +250,14 @@ export function scene(r){
  }
  for(let e of s.fx){
  let k=clamp((s.t-e.t)/e.d,0,1),a=1-k,c=e.c
+ if(e.path){
+ ribbon(e.path,c,2.8*a)
+ if(night===7)ribbon(e.path,c,2*a,true)
+ for(let j=0;j<e.path.length;j++){
+ let q=e.path[j],ang=j*7.5
+ chip.addOne(q.x+cos(ang)*k*2,.3+sin(pi*k)*1.18,q.z+sin(ang)*k*2,.34*a,.05,.52*a,j%2?c:0xf44821,k*9,ang+k)
+ }
+ continue}
  if(e.type=='gust'){for(let j=-1;j<=1;j++){
  let x=e.x+(e.q.x-e.x)*k,z=e.z+(e.q.z-e.z)*k
  chip.addOne(x+j,.61+sin(k*pi),z,2,.1,.21,e.c,t*15+j)
@@ -206,9 +271,9 @@ export function scene(r){
  if(e.type==='blast')firelight(e.x,.51,e.z,e.r*a,e.c)
  continue}
  if(e.type=='ring'){circle(e,e.r*(1-a*a),c,.26);continue}
- if(e.q){let w=e.type=='cut'?4.2:e.r
- beam(e,e.q,w*a,c,.55,wash);beam(e,e.q,.2*a,0xfff2ce,.61)
- if(e.type=='cut')for(let j=0;j<14;j++)firelight(e.x+(e.q.x-e.x)*j/14,1,e.z+(e.q.z-e.z)*j/14,3*a)
+ if(e.q){let w=e.r*.32
+ beam(e,e.q,w*a,c,.55,wash);beam(e,e.q,.085*a,c,.61)
+ 
  continue}
  if(e.type=='death'){if(bursts>85)continue
  for(let j=0;j<(opt.q?8:3);j++){let ang=j*9+e.x,r=e.r*k*(1+j%4*.4);chip.addOne(e.x+cos(ang)*r,.35+sin(k*pi)*(1+j%3*.4),e.z+sin(ang)*r,.23*a,.04,.42*a,j%2?c:0xffdfb3,k*7,ang+k*7)}

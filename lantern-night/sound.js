@@ -1,4 +1,4 @@
-let ac,out,prev=-1,kills=0,cut=0,lv=0,hp=0
+let ac,out,prev=-1,kills=0,cut=0,lv=0,hp=0,turned=false,joined=false
 const tunes=[[0,2,4,7,9],[0,3,5,7,10],[0,2,5,7,9],[0,2,3,7,8],[0,2,4,6,9],[0,3,5,8,10],[0,2,5,7,10],[0,3,6,7,10],[0,4,5,7,9],[0,2,4,7,11],[0,1,3,7,8],[0,2,3,5,7]]
 export function volume(v){
  if(location.search.includes('mute=1'))return
@@ -28,6 +28,9 @@ export function sound(s,title,t){
  let n=title?0:s.boss?11:1+s.n,i=Math.floor(t/(.37-(n%4)*.025))
  if(prev!=i){track(ac,out,n,i,s.combo);prev=i}
  if(title)return
+ if(s.dark&&s.fold&&!turned){note(ac,out,660,.22,.16);note(ac,out,990,.32,.12,'sine',0,.055)}
+ if(s.dark&&s.loop>=0&&!joined)note(ac,out,1320,.48,.14)
+ turned=s.dark&&s.fold;joined=s.dark&&s.loop>=0
  if(s.kills!=kills)note(ac,out,700+s.combo%7*60,.1,.09,'triangle',140)
  if(s.cut!=cut){note(ac,out,1450,.3,.13,'triangle',64);note(ac,out,128,.53,.22,'sine',35)}
  if(s.lv!=lv)for(let j of [0,1,2,3])note(ac,out,[440,660,880,1320][j],1,.14,'sine',0,j*.087)

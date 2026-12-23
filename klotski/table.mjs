@@ -210,7 +210,7 @@ export function surroundings(parent,mode){
   a.ridge(K,[[0,-1.82,0],[0,-1.97,0],[.044,-2.19,-.036]],.061)
   a.finish()
  }
- let light=lantern(g,-3.32,3.06)
+ let lanternRig=group(g),light=lantern(lanternRig,-3.32,3.06)
  if(mode===2){
   let a=new Carve(g)
   for(let d of [-1,1]){
@@ -227,5 +227,5 @@ export function surroundings(parent,mode){
   }
   a.finish()
  }
- return {g,light,desk}
+ return {g,light,desk,lanternRig}
 }

@@ -94,13 +94,26 @@ export async function stage(){
     cam[5]+=.037*cos(A.chapter*2.3)+[0,.073,.124,.031,.136,.13][A.section]
    }
    if(show)cam=small?[0,.07,2.43,max(3.8,2.39/ar),0,.09]:[-.71,0,2.43,2.94,0,.09]
-   if(A.special&&win>0&&!A.calm&&!small){
-    let a=smooth(win/.86)
-    cam[3]*=1-.043*a
-    cam[4]-=.087*a
-    cam[5]+=.115*a
-   }
-   if(win>0&&!A.special&&!A.calm){let a=smooth(win/1.5);cam[1]-=a*(small?3.68:2.62);cam[3]*=1-a*(small?.04:.16);cam[5]+=.15*a}
+   // Clear of the last playable frame, follow the landing or the escaping lord.
+   // Keep the full view for calm mode and the narrow-screen bottom sheet.
+   if(win>0&&!small&&!A.calm&&A.chapter>=0){
+    const c=A.chapter,u=smooth((win-(A.special?.18:.53))/(A.special?1.09:1.65))
+    const side=(c+A.section)%2?1:-1
+    const k=A.landing,tilt=[.47,.46,.62,.39,.52,.32,.43,.33,.47,.45][c]
+    let x=0,y=-3.78,z=.41,height=3.43,angle=side*.22
+    if(A.special){
+     x=k%4-1.5;y=2-(k>>2);z=A.mounted?.59:.32
+     height=A.mounted?2.67:3.72
+     angle=side*(A.mounted?.33:.21)
+    }
+    if(A.finale){
+     if(A.special){x=.57;y=-.97;z=.65;height=4.97}
+     else{x=.36;height=4.24}
+     angle=-.14
+    }
+    const close=[x-off*ar*height,y,z,height,angle,tilt]
+    cam=cam.map((v,i)=>v+u*(close[i]-v))
+   }else if(win>0&&!A.special&&!A.calm){let a=smooth(win/1.5);cam[1]-=a*(small?3.68:2.62);cam[3]*=1-a*(small?.04:.16);cam[5]+=.15*a}
    if(show)cam[3]/=A.zoom;let coef=snap?1:1-Math.exp(-dt*6)
    if(!A.cam.length)A.cam=cam;else A.cam=A.cam.map((v,j)=>v+(cam[j]-v)*coef)
    let [x,y,z,H,az,el]=A.cam,dist=H/(2*Math.tan(camera.fov*PI/360))
@@ -148,9 +161,14 @@ export async function stage(){
     head.rotation.x=-.08*gesture
    }
    doors.forEach((g,i)=>{g.position.z=-.34*smooth((win-.48)/.47);g.position.x=(i?1:-1)*(.508+1.02*smooth((win-.1)/.69))})
-   sets[A.env].desk.visible=!(A.chapter>=0)
-   sets[A.env].light.position.x=A.chapter>=0?-3.83:-2.77
-   sets[A.env].light.intensity=(A.env===2?12:9)+.28*sin(t*4)+.18*sin(t*7)
+   const {desk,light,lanternRig}=sets[A.env],c=A.chapter
+   desk.visible=!(c>=0)
+   // Move the paper shade, the rays cast on the wood and the emitter together.
+   const bank=!(c>=0)?0:[0,1,2,1,3,2,3,3,2,0][c]
+   lanternRig.visible=bank!==3
+   lanternRig.position.set(bank===1?6.91:bank===2?-.32:0,bank===2?-5.73:0,0)
+   light.position.x=c>=0?(bank===1? -3.05:-3.83):-2.77
+   light.intensity=(A.env===2?12:9)+.28*sin(t*4)+.18*sin(t*7)
    fx.position.y=0
    let p=dust.attributes.position
    for(let i=0;i<p.count;i++){p.setY(i,p.getY(i)-(A.env===2?.53:.052)*dt*(1+i%7*.12));if(p.getY(i)<-5.5)p.setY(i,5.5)}

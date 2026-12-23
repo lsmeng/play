@@ -404,7 +404,7 @@ export function field(A){
   if(!game.l)return
   A.mounted=game.s.p!=null
   if(animate)impact(game)
-  finishAt=game.s.p??game.history.at(-1)??9
+  A.landing=finishAt=game.s.p??game.history.at(-1)??9
   let counts={},keys=new Set(),now=[]
   for(let [k,type,turn=0,code] of [[9,'floor'],...game.l.paint(game.s)]){
    let v=c+':'+type

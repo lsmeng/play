@@ -41,3 +41,23 @@ export function paper(game){
  const sent=ok&&game.result==='win'
  return {i,tiles,lost,met,sent}
 }
+
+// Oil is settled once, at the crossing. The stage-entry ledger stays immutable
+// so rewinding, replaying and restoring cannot charge twice or farm deliveries.
+export const grants=[4,4,4,6,5,2,7,6,8,16]
+export function depart(id){
+ return id>=0&&id<50&&id%5===0?{id,oil:8,lit:0}:null
+}
+export function settle(entry,g,letter=paper(g)){
+ if(!entry||entry.id!==g.story)return null
+ const extra=Math.max(0,g.count-g.n)
+ const gift=letter?.sent?grants[letter.i]:0
+ const oil=entry.oil-extra+gift
+ return {oil,extra,gift,lit:entry.lit,canLight:g.result==='win'&&g.story<50&&oil>=2}
+}
+export function cross(entry,g,light=false){
+ const bill=settle(entry,g)
+ if(!bill||g.result!=='win'||g.story>=50||bill.oil<0||light&&!bill.canLight)return null
+ const id=g.story%5===4?50+Math.floor(g.story/5):g.story+1
+ return {id,oil:bill.oil-(light?2:0),lit:entry.lit+Number(light)}
+}

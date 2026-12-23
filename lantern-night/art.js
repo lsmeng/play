@@ -16,14 +16,14 @@ export function ground(n){
  let hue=[206,193,165,240,12,200,325,190,40,258][n]
  if(![1,5,7,8].includes(n))for(let j=-1;j<62;j++)for(let i=-1;i<50;i++){
  let w=68,h=34,x=i*w+(j%2)*w/2,y=j*h
- c.fillStyle='hsl('+hue+' 21% '+(20+rand()*10)+'%)'
+ c.fillStyle='hsl('+hue+' 24% '+(28+rand()*9)+'%)'
  c.beginPath();c.roundRect(x+1,y+1,w-2,h-2,1+rand()*3);c.fill()
  c.fillStyle='#c3eef435';c.fillRect(x+3,y+1,w-6,1.5)
  c.fillStyle='#0007';c.fillRect(x+2,y+h-3,w-4,2)
  if(rand()<.18){c.strokeStyle='#10151f77';c.beginPath();c.moveTo(x+30,y);for(let a=1;a<5;a++)c.lineTo(x+rand()*30+16,y+a*8);c.stroke()}
  }
  if([1,5,7,8].includes(n)){
- c.fillStyle=['','#214758','','','','#7babb9','','#175060','#694132'][n];c.fillRect(0,0,N,N)
+ c.fillStyle=['','#376071','','','','#7babb9','','#286675','#885947'][n];c.fillRect(0,0,N,N)
  for(let k=0;k<4800;k++){let x=rand()*N,y=rand()*N;c.beginPath();c.moveTo(x,y);c.strokeStyle=rand()>.55?'#a2dee520':'#11183329';c.lineWidth=rand()*3
  for(let j=1;j<=7;j++)c.lineTo(x+j*12,y+(n===5?rand()*14:4*sin(j*.94+k)));c.stroke()}
  }
@@ -43,6 +43,16 @@ export function ground(n){
  c.strokeStyle='#ccad7f';c.lineWidth=.06;c.strokeRect(-.77,-.77,1.54,1.54);c.strokeRect(-.59,-.59,1.18,1.18);c.restore()
  }}
  c.font='1.16px serif';c.textAlign='center';c.fillStyle='#dab978ba';for(let g of '子丑寅卯辰巳午未申酉戌亥'){c.fillText(g,0,4.9);c.rotate(P/6)}
+ // Block-print borders, plum petals and sumi fibres
+ for(let k=0;k<24;k++){
+ c.rotate(P/12);c.save();c.translate(0,17.98)
+ c.strokeStyle='#ead49b80';c.lineWidth=.045
+ for(let j=0;j<5;j++){
+ c.rotate(Tau/5);c.beginPath();c.ellipse(0,1,.48,1,0,0,Tau);c.stroke()
+ c.fillStyle=j%2?'#9e46212a':'#f5c99f23';c.fill()
+ }
+ c.restore()
+ }
  for(let i=0;i<3900;i++){
  let x=rand()*60-30,y=rand()*60-30;c.save();c.translate(x,y);c.rotate(rand()*Tau)
  c.fillStyle=['#b55033aa','#e18339aa','#cab19388','#87312d99'][i%4];c.fillRect(0,0,rand()*.24,.07);c.restore()
@@ -96,6 +106,10 @@ export function keeper(){
  for(let i=0;i<9;i++)b.box(i%3?red:0xf04822,-.23-i*.11,1.46-.026*i,-.3-i*.12,.26,.065,.25,.18,-.7,.1)
  b.cone(0xc78039,0,2,0,.86,.49,.86,.05,0,-.1,40)
  for(let j=0;j<9;j++){let r=.85-j*.09;b.cone(j%3?0xefbe71:wood,0,1.76+j*.051,0,r,.025,r,1,0,-.1,40)}
+ for(let i=0;i<32;i++){
+ let a=i*Tau/32;b.box(i%4?0x9e672e:gold,.445*sin(a),1.99-.045*sin(a),.445*cos(a),.016,.018,.92,.512,a)
+ }
+ b.cone(tint(0xffe69a,2),0,1.78,0,.877,.038,.877,1,0,-.1,48)
  b.box(wood,.85,1.55,.28,1.47,.065,.07,0,0,.3)
  b.box(ink,1.44,1.64,.28,.035,.42,.035)
  lantern(b,1.44,1.18,.28,.27)
@@ -112,19 +126,50 @@ export function spirit(i){
  b.cone(ink,0,2.03,0,1.1,.49,1.1);b.ball(red,0,1.67,.49,.24,.26,.2)
  return b.geo()
  }
- if(i===1){
- for(let j of [-1,1]){b.cone(paper,j*.55,.72,0,.23,1.15,.44,0,.2,-j*1.1,4);b.cone(ink,j*.83,.84,0,.1,.56,.17,0,.2,-j*1.18,4)}
- b.cone(gold,0,.57,.5,.17,.62,.15,0,1.7,0,4)
- }else if(i===2){
- b.box(0x24505b,0,.62,0,.98,.98,.7);for(let j of [-1,1])b.box(gold,j*.56,.73,.19,.21,1.1,.25)
- }else if(i===3){b.cone(paper,0,.49,0,.55,1.15,.5,.38);b.cone(red,0,1.24,0,.92,.53,.92,.05)}
- else{
- b.cone(0xd5b897,0,.46,-.08,.41,.77,.44,.56,0,0,6)
- for(let j of [-1,1]){b.cone(paper,j*.24,1.05,.02,.18,.54,.13,0,0,-j*.26,4);b.box(red,j*.34,.37,0,.09,.48,.09,.28)}
+ // Facets meet along a central crease. All silhouettes read from above.
+ function fold(col,...xyz){
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.computeVertexNormals()
+ b.part(g,col,0,0,0,1,1,1)
  }
- b.ball(paper,0,.81,.13,.43,.36,.35,0,0,0,7)
- for(let j of [-1,1]){b.box(ink,j*.173,.86,.441,.196,.085,.052,0,j*.2,j*.36);b.box(red,j*.204,.721,.426,.12,.055,.052)}
- b.box(red,0,.65,.44,.09,.12,.04,0,0,.79);return b.geo()
+ if(i===1){
+ for(let j of [-1,1]){
+ fold(paper,0,.6,.56,j*1.14,1.24,-.21,j*.37,.64,-.38)
+ fold(red,j*1.14,1.24,-.21,j*.37,.64,-.38,j*.77,.83,-.8)
+ fold(ink,j*.37,.64,-.38,0,.6,.56,0,.34,-1.32)
+ }
+ b.cone(gold,0,.57,.5,.14,.84,.15,0,1.7,0,4)
+ }else if(i===2){
+ b.cone(0x24505b,0,.64,0,.72,1.1,.72,.62,0,0,6)
+ for(let j of [-1,1]){
+ b.box(gold,j*.53,.64,.16,.15,1.1,.65,0,0,j*.2)
+ b.cone(paper,j*.37,1.32,.1,.17,.96,.22,0,.5,-j*.51,4)
+ b.box(ink,j*.28,.16,.32,.32,.26,.65)
+ }
+ b.box(red,0,.89,.45,.59,.23,.18)
+ }else if(i===3){
+ b.cone(paper,0,.49,0,.51,1.15,.5,.38)
+ for(let j=0;j<12;j++){
+ let a=j*P/6,d=(j+1)*P/6
+ fold(j%2?red:0xea634c,0,1.61,0,.98*sin(a),1,.98*cos(a),.98*sin(d),1,.98*cos(d))
+ if(j%3===0)b.box(gold,.86*sin(a),.74,.86*cos(a),.06,.61,.06)
+ }
+ b.cone(ink,0,.9,.42,.14,.4,.14,0,1.54,0,4)
+ }else{
+ // Fox mask, two swept ears, red pleated bib and a folded tail
+ for(let j of [-1,1]){
+ fold(white,0,1.22,-.23,j*.54,1.02,.22,0,.76,.68)
+ fold(0xd2a980,j*.54,1.02,.22,j*.4,.61,-.32,0,.76,.68)
+ fold(paper,0,1.22,-.23,j*.54,1.02,.22,j*.53,1.66,-.55)
+ fold(red,j*.23,1.27,-.12,j*.46,1.14,.068,j*.49,1.54,-.405)
+ fold(ink,j*.11,1.018,.26,j*.42,1.102,.146,j*.24,.99,.36)
+ fold(red,0,.75,.39,j*.51,.12,-.25,j*.2,.16,.41)
+ fold(0xe5be96,j*.51,.12,-.25,0,.8,.03,0,.07,-.72)
+ fold(paper,0,.14,-.24,j*.24,.49,-.67,0,.81,-1.1)
+ }
+ b.box(ink,0,.79,.61,.115,.115,.147)
+ }
+ return b.geo()
 }
 export function beast(i){
  let b=new Form()
@@ -142,7 +187,12 @@ export function beast(i){
  for(let j of [-1,1])b.box(red,x+j, .65,k*.73,1.4,.18,.16,0,0,-j*.46)}
  b.cone(gold,0,2,2.73,1.29,2.4,1.29,.43)
  for(let j of [-1,1])b.ball(red,j*.56,1.3,3.84,.29,.36,.2);return b.geo()}
- if(i==4){b.cone(wood,0,1.7,0,1.84,3,1.84,.69);b.cone(ink,0,3.55,0,.92,.97,.92,.75)
+ if(i==4){
+ for(let j=0;j<6;j++){
+ let a=j*P/3
+ for(let u=-2;u<=2;u++)b.ball(gold,3.36*sin(a)+u*.19*cos(a),2.46-.053*u*u,3.36*cos(a)-u*.19*sin(a),.12,.48,.14,.35,a,-u*.15)
+ }
+ b.cone(wood,0,1.7,0,1.84,3,1.84,.69);b.cone(ink,0,3.55,0,.92,.97,.92,.75)
  for(let k=0;k<6;k++){let a=k*P/3;b.box(gold,sin(a)*2,1.98,cos(a)*2,.42,.5,2.2,0,a);b.ball(red,sin(a)*3,2,cos(a)*3,.62,.62,.62)}
  for(let k=-2;k<=2;k++)b.box(flame,k*.41,1.72,1.57,.25,1,.25);return b.geo()}
  if(i==5){b.ball(0x588294,0,1.55,-.4,1.81,1.53,2.45);b.ball(0x80bdd4,0,1.45,1.65,1.35,1.25,1.45)
@@ -164,6 +214,12 @@ export function beast(i){
  for(let j of [-1,1]){b.cone(gold,j*.83,3.87,1.62,.29,1.79,.27,.04,-.48,-j*.32);b.ball(flame,j*.7,2.98,2.93,.32,.23,.23);b.box(white,j*1.1,2.33,3.44,2.14,.1,.11,0,-j*.49)}
  b.ball(0x3a887c,0,2.36,3.05,.82,.52,.89);return b.geo()}
  // Lion with brocade curls, lashes, lower jaw, paper teeth and four paws.
+ for(let j of [-1,1])for(let i=0;i<8;i++){
+ b.ball(i%2?gold:0xe74a24,j*1.2,1.95+.18*sin(i),-i*.37,.39,.54,.37)
+ b.cone(i%2?red:gold,j*1.38,1.49,-i*.37,.17,.89,.18,.44)
+ }
+ b.ball(gold,0,1.54,-2.94,.31,.87,.42,-.57)
+ b.ball(white,0,2.37,-3.42,.48,.47,.48)
  b.ball(red,0,1.54,-.94,1.45,1.13,2.06,0,0,0,16)
  for(let j of [-1,1])for(let k of [-1,1]){
  b.cone(wood,j, .79,k*1.21-.52,.47,1.51,.57,.87)
