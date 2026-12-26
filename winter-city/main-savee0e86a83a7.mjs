@@ -1,4 +1,4 @@
-import {menus,record} from './menu.mjs'
+import {menus,record} from './menu-savee0e86a83a7.mjs'
 import {pad} from './pad.mjs'
 import {titles,retryTask,create,play,panel,dispatch,reliefPanel} from './tasks.mjs'
 import {story} from './story.mjs'
@@ -7,19 +7,19 @@ import {escortText,icon,work,teach,report} from './ui.mjs'
 import {needsEscort,launch,homes,mission,required,convoy,charter,contracts,names,wards,days,day,start,weather,preview,effects,cost,ember,tomorrow,select,night,answer,advance,near,quota} from './game.mjs'
 import {setup} from './scene.mjs'
 const $=id=>document.getElementById(id),par=new URLSearchParams(location.search)
-let opt=JSON.parse(localStorage.emberOpt||'null')||{en:!!window.startEnglish,q:innerWidth<900?0:1,vol:60,big:false,safe:false,still:false,keys:'123456sznt'}
+let opt=JSON.parse(window.__saveStore.emberOpt||'null')||{en:!!window.startEnglish,q:innerWidth<900?0:1,vol:60,big:false,safe:false,still:false,keys:'123456sznt'}
 const L=t=>String(t).split('|')[+opt.en]??String(t).split('|')[0]
 const B=(key,t,cl='',tip='')=>`<button data-a="${key}" class="${cl}" data-tip="${L(tip)}">${L(t)}</button>`
 // No journal in any slot: nobody has played here yet, so begin with the fire and leave the menu for later.
-const fresh=![0,1,2].some(i=>localStorage['ember'+i])&&!localStorage.emberJournal
-let s=start(),mode=fresh?'open':'home',dig=false,slot=Number(localStorage.emberSlot||0),checkpoint,undo,toastT
+const fresh=![0,1,2].some(i=>window.__saveStore['ember'+i])&&!window.__saveStore.emberJournal
+let s=start(),mode=fresh?'open':'home',dig=false,slot=Number(window.__saveStore.emberSlot||0),checkpoint,undo,toastT
 if(opt.keys.length<10)opt.keys='123456sznt'
 const menu=menus(L,B,icon,opt)
 const scene=await setup($('city'),opt,par)
 const sound=orchestra(opt,par.get('mute')==='1',()=>({mode:mode==='open'?'home':mode,s}))
 function toast(t){$('toast').textContent=L(t);clearTimeout(toastT);toastT=setTimeout(()=>$('toast').textContent='',2200)}
-function save(){localStorage['ember'+slot]=JSON.stringify({s,checkpoint,undo});localStorage.emberSlot=slot}
-function load(){let v=JSON.parse(localStorage['ember'+slot]||'null');if(v){s=v.s;checkpoint=v.checkpoint;undo=v.undo;mode='';dig=false}}
+function save(){window.__saveStore['ember'+slot]=JSON.stringify({s,checkpoint,undo});window.__saveStore.emberSlot=slot}
+function load(){let v=JSON.parse(window.__saveStore['ember'+slot]||'null');if(v){s=v.s;checkpoint=v.checkpoint;undo=v.undo;mode='';dig=false}}
 function begin(v){s=v;checkpoint=structuredClone(s);undo=null;dig=false;mode='';save()}
 function depart(){
  const v=start(Number(par.get('seed'))||Math.floor(Math.random()*100000000)+1,1),kept=scene.open.saved
@@ -85,7 +85,7 @@ function settings(){
  document.body.classList.toggle('still',opt.still)
  document.documentElement.lang=opt.en?'en':'zh'
  document.title=L('烬河来信|Cinderwater')
- localStorage.emberOpt=JSON.stringify(opt)
+ window.__saveStore.emberOpt=JSON.stringify(opt)
 }
 settings()
 function ledger(){
@@ -198,7 +198,7 @@ function act(a){
  if(a==='reset'&&mode==='task'){if(!retryTask(s))return toast('余煤不足，先撤回部分火路|Free up coal by undoing links');save()}
  if(a[0]==='x'&&mode==='task'){play(s.task,a.slice(1));s.done=!!s.task.done;save()}
  if(a==='view'||a==='ledger')mode=a
- if(a==='lang'){opt.en=!opt.en;localStorage.emberOpt=JSON.stringify(opt)}
+ if(a==='lang'){opt.en=!opt.en;window.__saveStore.emberOpt=JSON.stringify(opt)}
  let res=menu.handle(a,mode,slot);slot=res.slot;mode=res.to
  if(mode==='options'||mode==='keys'||a==='lang'||a==='quality')settings()
  if(res.run)begin(res.run)

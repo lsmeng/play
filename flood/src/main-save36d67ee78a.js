@@ -20,8 +20,8 @@ const overlay = document.createElement('canvas')
 overlay.id = 'overlay'
 world.after(overlay)
 const ctx = overlay.getContext('2d'),
-  get = (k, d) => JSON.parse(localStorage.getItem('rw2' + k) || 'null') ?? d,
-  put = (k, o) => localStorage.setItem('rw2' + k, JSON.stringify(o))
+  get = (k, d) => JSON.parse(window.__saveStore.getItem('rw2' + k) || 'null') ?? d,
+  put = (k, o) => window.__saveStore.setItem('rw2' + k, JSON.stringify(o))
 let opt = get('opt', {
   en: !!window.startEnglish,
   vol: 45,
@@ -1916,7 +1916,7 @@ onresize = size
 onpagehide = persist
 settings()
 // Nobody has played on this browser yet: open on the river, not on a menu.
-const fresh = ![1, 2, 3].some((i) => localStorage.getItem('rw2' + i)) && mode === 0
+const fresh = ![1, 2, 3].some((i) => window.__saveStore.getItem('rw2' + i)) && mode === 0
 size()
 if ((fresh && !params.has('title')) || (save.run?.first && !Object.keys(save.stars).length)) begin1()
 else title()

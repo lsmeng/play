@@ -94,7 +94,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"flood","v":"e1933b0764"})</script><script type="importmap">{"imports":{"./src/basin.js":"./src/basin.js?ver=67b87c27","./src/leak.js":"./src/leak.js?ver=a01681c4","./src/main.js":"./src/main.js?ver=46690386","./src/maps.js":"./src/maps.js?ver=1f14085e","./src/music.js":"./src/music.js?ver=9dad25af","./src/opening.js":"./src/opening.js?ver=c28dd35f","./src/orders.js":"./src/orders.js?ver=eec6e643","./src/polders.js":"./src/polders.js?ver=b4728283","./src/report.js":"./src/report.js?ver=f4dca6e5","./src/rewind.js":"./src/rewind.js?ver=a04bc6fd","./src/rules.js":"./src/rules.js?ver=44abbd7b","./src/signals.js":"./src/signals.js?ver=e3f7309e","./src/sim.js":"./src/sim.js?ver=e86cb6bb","./src/view.js":"./src/view.js?ver=12e8620e","./src/wells.js":"./src/wells.js?ver=e21a34ab","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0"}}</script><script>(function(){
+})({"id":"flood","v":"48324cc22f"})</script><script type="importmap">{"imports":{"./src/basin.js":"./src/basin.js?ver=67b87c27","./src/leak.js":"./src/leak.js?ver=a01681c4","./src/main-save36d67ee78a.js":"./src/main-save36d67ee78a.js?ver=179c432a","./src/maps.js":"./src/maps.js?ver=1f14085e","./src/music.js":"./src/music.js?ver=9dad25af","./src/opening.js":"./src/opening.js?ver=c28dd35f","./src/orders.js":"./src/orders.js?ver=eec6e643","./src/polders.js":"./src/polders.js?ver=b4728283","./src/report.js":"./src/report.js?ver=f4dca6e5","./src/rewind.js":"./src/rewind.js?ver=a04bc6fd","./src/rules.js":"./src/rules.js?ver=44abbd7b","./src/signals.js":"./src/signals.js?ver=e3f7309e","./src/sim.js":"./src/sim.js?ver=e86cb6bb","./src/view.js":"./src/view.js?ver=12e8620e","./src/wells.js":"./src/wells.js?ver=e21a34ab","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0"}}</script><script>(function(){
 /* 治水:每一步都存,接回来是停着的 */
 var G={id:'flood',where:function(){return $('#play')?null:$('#tool0,#tool1')?1:undefined},
 back:function(w,m){if($('#tool0,#tool1'))return true;if($('#play'))tap('#resume')||tap('#play')},
@@ -166,10 +166,58 @@ setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
     <div id="ui"><div class="opening">治水</div></div>
     <div id="tip"></div>
     <div id="toast"></div>
-    <script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+    <script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
+<script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.getItem('rw2opt'))?.en}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Riverwright';document.querySelector('.opening').textContent='Riverwright';}}</script>
-<script type="module" src="src/main.js?ver=46690386"></script>
+<script type="module" src="src/main-save36d67ee78a.js?ver=179c432a"></script>
   </body>
 </html>

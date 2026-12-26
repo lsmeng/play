@@ -90,7 +90,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"mahjong3d","v":"3eee53e98d"})</script><script type="importmap">{"imports":{"./serve.mjs":"./serve.mjs?ver=51d1705e","./src/ui/app-tc26.js":"./src/ui/app-tc26.js?ver=43fee69c"}}</script><script>(function(){
+})({"id":"mahjong3d","v":"af58a92d6c"})</script><script type="importmap">{"imports":{"./serve.mjs":"./serve.mjs?ver=51d1705e","./src/ui/app-tc26-savefba3da163d.js":"./src/ui/app-tc26-savefba3da163d.js?ver=ee9c949c"}}</script><script>(function(){
 /* 雀定三国:教学打完后每一步都存在自动档,点「继续前局」回来;教学里还没有存档,就跳过序章、从这一关开头重来 */
 var G={id:'mahjong3d',where:function(){if($('#screen-title'))return null;if(!$('#screen-table'))return undefined;var s=window.__game&&window.__game.state;return s&&s.war?{w:1}:1},
 back:function(w,m){if(m.n&&$('#screen-story'))return void tap('#btn-story-skip');if($('#screen-table'))return true;if(m.n||!$('#screen-title'))return false;if(tap('#btn-continue'))return false;
@@ -505,10 +505,58 @@ setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 <div id="toast"></div>
 </div>
 
+<script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
 <script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=localStorage.getItem('sanguo-mahjong-locale')?false:null}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Mahjong Warlords';}}</script>
-<script type="module" src="./src/ui/app-tc26.js?v=f60a&ver=43fee69c"></script>
+<script type="module" src="./src/ui/app-tc26-savefba3da163d.js?v=f60a&ver=ee9c949c"></script>
 </body>
 </html>

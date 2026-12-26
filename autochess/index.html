@@ -87,7 +87,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"autochess","v":"8da6a1e41b"})</script><script type="importmap">{"imports":{"./ambush.mjs":"./ambush.mjs?ver=536609fa","./contracts-tc26.mjs":"./contracts-tc26.mjs?ver=2b2cbf53","./forecast-tc26.mjs":"./forecast-tc26.mjs?ver=e15b47f4","./game-tc26.mjs":"./game-tc26.mjs?ver=76be55a7","./lib/three.core.js":"./lib/three.core.js?ver=d1b39908","./lib/three.module.js":"./lib/three.module.js?ver=39285d39","./lib/three.nodes.js":"./lib/three.nodes.js?ver=b263a84f","./lib/three.webgpu.js":"./lib/three.webgpu.js?ver=cf1021e0","./main-tc26.mjs":"./main-tc26.mjs?ver=50b2c089","./march-tc26.mjs":"./march-tc26.mjs?ver=826d4359","./music.mjs":"./music.mjs?ver=d315236b","./opening.mjs":"./opening.mjs?ver=03198dab","./puzzles.mjs":"./puzzles.mjs?ver=64495c58","./relief.mjs":"./relief.mjs?ver=a8e01277","./rules.mjs":"./rules.mjs?ver=da9112a2","./sculpt.mjs":"./sculpt.mjs?ver=f5721bc9","./signals.mjs":"./signals.mjs?ver=3f5157b4","./terrain.mjs":"./terrain.mjs?ver=1d55cd0b","./view.mjs":"./view.mjs?ver=a8174cc5","./works.mjs":"./works.mjs?ver=5d168a70"}}</script><script>(function(){
+})({"id":"autochess","v":"3bcbaf0377"})</script><script type="importmap">{"imports":{"./ambush.mjs":"./ambush.mjs?ver=536609fa","./contracts-tc26.mjs":"./contracts-tc26.mjs?ver=2b2cbf53","./forecast-tc26.mjs":"./forecast-tc26.mjs?ver=e15b47f4","./game-tc26.mjs":"./game-tc26.mjs?ver=76be55a7","./lib/three.core.js":"./lib/three.core.js?ver=d1b39908","./lib/three.module.js":"./lib/three.module.js?ver=39285d39","./lib/three.nodes.js":"./lib/three.nodes.js?ver=b263a84f","./lib/three.webgpu.js":"./lib/three.webgpu.js?ver=cf1021e0","./main-tc26-save069f014acc.mjs":"./main-tc26-save069f014acc.mjs?ver=fb6ec026","./march-tc26.mjs":"./march-tc26.mjs?ver=826d4359","./music.mjs":"./music.mjs?ver=d315236b","./opening.mjs":"./opening.mjs?ver=03198dab","./puzzles.mjs":"./puzzles.mjs?ver=64495c58","./relief.mjs":"./relief.mjs?ver=a8e01277","./rules.mjs":"./rules.mjs?ver=da9112a2","./sculpt.mjs":"./sculpt.mjs?ver=f5721bc9","./signals.mjs":"./signals.mjs?ver=3f5157b4","./terrain.mjs":"./terrain.mjs?ver=1d55cd0b","./view.mjs":"./view.mjs?ver=a8174cc5","./works.mjs":"./works.mjs?ver=5d168a70"}}</script><script>(function(){
 /* 群雄棋局:每一步都有存档 */
 var G={id:'autochess',where:function(){var p=window.inspect().phase;return p==='home'||p==='finish'?null:1},
 back:function(){if(!window.inspect)return false;return window.inspect().phase!=='home'||void tap('[data-do=resume]')}};
@@ -150,8 +150,56 @@ if(was&&Date.now()-was.t<3e4){
 
 setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 })();</script><!--/again--><link rel="icon" href="data:,"><meta name="robots" content="noindex"><title>群雄棋局</title><!--share--><meta name="description" content="A Three Kingdoms auto-battler where the terrain changes how you fight. 三国自走棋,地形会影响打法。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="群雄棋局 · Warring Seals"><meta property="og:description" content="A Three Kingdoms auto-battler where the terrain changes how you fight. 三国自走棋,地形会影响打法。"><meta property="og:url" content="https://lsmeng.github.io/play/autochess/"><meta property="og:image" content="https://lsmeng.github.io/play/share/autochess.jpg?v=4bb2de6f"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="群雄棋局 · Warring Seals"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="群雄棋局 · Warring Seals"><meta name="twitter:description" content="A Three Kingdoms auto-battler where the terrain changes how you fight. 三国自走棋,地形会影响打法。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/autochess.jpg?v=4bb2de6f"><!--/share--><link rel="stylesheet" href="./style.css?ver=9a155a08">
-<body><!--share-img--><img src="../share/autochess-s.jpg?v=54d53528" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="vignette"></div><div id="board"></div><svg id="arrows" aria-hidden="true"></svg><div id="effects"></div><main id="ui"></main><div id="boot"><span>群雄棋局</span></div><svg id="hand" viewBox="0 0 32 40" aria-hidden="true"><path d="M11 3.5c1.8 0 3 1.300 3 3V17l1.500.2c.4-1.300 1.400-2 2.700-1.800 1.200.2 1.900 1 2 2.200.6-.8 1.500-1.100 2.500-.9 1.300.3 2 1.200 2 2.500.6-.5 1.300-.6 2-.4 1.300.4 1.800 1.400 1.800 2.800V28c0 6-3.600 9.500-9.500 9.500-4.200 0-6.600-1.500-8.800-4.900L3.600 25.500c-.9-1.500-.6-2.900.6-3.700 1.200-.8 2.700-.5 3.800.7V6.500c0-1.700 1.200-3 3-3z"/></svg><div id="tip"></div><div id="toast"></div><script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+<body><!--share-img--><img src="../share/autochess-s.jpg?v=54d53528" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="vignette"></div><div id="board"></div><svg id="arrows" aria-hidden="true"></svg><div id="effects"></div><main id="ui"></main><div id="boot"><span>群雄棋局</span></div><svg id="hand" viewBox="0 0 32 40" aria-hidden="true"><path d="M11 3.5c1.8 0 3 1.300 3 3V17l1.500.2c.4-1.300 1.400-2 2.700-1.800 1.200.2 1.900 1 2 2.200.6-.8 1.500-1.100 2.500-.9 1.300.3 2 1.200 2 2.500.6-.5 1.300-.6 2-.4 1.300.4 1.800 1.400 1.800 2.800V28c0 6-3.600 9.500-9.500 9.500-4.200 0-6.600-1.500-8.800-4.900L3.600 25.500c-.9-1.500-.6-2.900.6-3.700 1.200-.8 2.700-.5 3.800.7V6.500c0-1.700 1.200-3 3-3z"/></svg><div id="tip"></div><div id="toast"></div><script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
+<script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.getItem('qh:options'))?.lang}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Warring Seals';document.querySelector('#boot span').textContent='Warring Seals'}}</script>
-<script type="module" src="./main-tc26.mjs?ver=50b2c089"></script></body></html>
+<script type="module" src="./main-tc26-save069f014acc.mjs?ver=fb6ec026"></script></body></html>

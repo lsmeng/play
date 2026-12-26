@@ -86,7 +86,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"railway","v":"b494e11c72"})</script><script type="importmap">{"imports":{"three/webgpu":"./vendor/three.webgpu.js?ver=cf1021e0","three/tsl":"./vendor/three.tsl.js?ver=7239bf3e","./audio.js":"./audio.js?ver=9b9bd89f","./book.js":"./book.js?ver=e40739e3","./diagram.js":"./diagram.js?ver=197abba4","./intro.js":"./intro.js?ver=740ac5ab","./light.js":"./light.js?ver=a689ea38","./models.js":"./models.js?ver=430fa678","./play.js":"./play.js?ver=f6c6729b","./post.js":"./post.js?ver=36ff89c4","./sim.js":"./sim.js?ver=f9bb6fee","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./voyage.js":"./voyage.js?ver=e12fc403","./world.js":"./world.js?ver=8e98c0d3"}}</script><script>(function(){
+})({"id":"railway","v":"1598a0fddb"})</script><script type="importmap">{"imports":{"three/webgpu":"./vendor/three.webgpu.js?ver=cf1021e0","three/tsl":"./vendor/three.tsl.js?ver=7239bf3e","./audio.js":"./audio.js?ver=9b9bd89f","./book-savea14513e2e0.js":"./book-savea14513e2e0.js?ver=d73041f9","./diagram.js":"./diagram.js?ver=197abba4","./intro-savea14513e2e0.js":"./intro-savea14513e2e0.js?ver=f8b63e47","./light.js":"./light.js?ver=a689ea38","./models.js":"./models.js?ver=430fa678","./play-savea14513e2e0.js":"./play-savea14513e2e0.js?ver=e26f2859","./post.js":"./post.js?ver=36ff89c4","./sim.js":"./sim.js?ver=f9bb6fee","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./voyage.js":"./voyage.js?ver=e12fc403","./world-savea14513e2e0.js":"./world-savea14513e2e0.js?ver=66b0051a"}}</script><script>(function(){
 /* 逐潮铁道:每一步和每 3 秒都存,接回来先停着 */
 var G={id:'railway',where:function(){return $('[data-act=atlas]')&&$('[data-act=missions]')?null:$('[data-act=pause],[data-act=speed]')?1:undefined},
 back:function(w,m){if($('[data-act=pause],[data-act=speed]')){tap('[data-act=pause]');return true}tap('[data-act=cont]')}};
@@ -149,10 +149,58 @@ if(was&&Date.now()-was.t<3e4){
 
 setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 })();</script><!--/again--><link rel="stylesheet" href="ui.css?ver=81559218"><link rel="icon" href="data:,">
+<script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
 <script type="again-importmap">{"imports":{"three/webgpu":"./vendor/three.webgpu.js","three/tsl":"./vendor/three.tsl.js"}}</script>
 <body><!--share-img--><img src="../share/railway-s.jpg?v=7bd0f5ff" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><canvas id="sea"></canvas><div id="marks"></div><main id="ui"></main><div id="news"></div><div id="tips"></div><div id="load">逐潮铁道</div>
 <script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=localStorage.lang==null?null:+localStorage.lang}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Tidebound';document.querySelector('#load').textContent='Tidebound';}}</script>
-<script type="module" src="play.js?ver=f6c6729b"></script></body></html>
+<script type="module" src="play-savea14513e2e0.js?ver=e26f2859"></script></body></html>

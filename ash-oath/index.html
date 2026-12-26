@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"ash-oath","v":"1c50854afb"})</script><script type="importmap">{"imports":{"./main-tc26.js":"./main-tc26.js?ver=63efcb2f","./part-chunk.js":"./part-chunk.js?ver=d63fd2c6","./part-three.webgpu.js":"./part-three.webgpu.js?ver=b64d8a4d"}}</script><script>(function(){
+})({"id":"ash-oath","v":"71b10c7198"})</script><script type="importmap">{"imports":{"./main-tc26-save34f228b94c.js":"./main-tc26-save34f228b94c.js?ver=f0d7c764","./part-chunk.js":"./part-chunk.js?ver=d63fd2c6","./part-three.webgpu.js":"./part-three.webgpu.js?ver=b64d8a4d"}}</script><script>(function(){
 /* 灰烬誓约:每一步都存,点「继续远征」回来 */
 var G={id:'ash-oath',where:function(){return window.snapshot().screen==='menu'?null:1},
 back:function(){if(!window.snapshot)return false;return window.snapshot().screen!=='menu'||void tap('.resume')},
@@ -148,8 +148,56 @@ if(was&&Date.now()-was.t<3e4){
   setTimeout(go,150)})()}}
 
 setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
-})();</script><!--/again--><link rel="icon" href="data:,"><link rel="stylesheet" href="./main.css?ver=7223d185"><body style="margin:0;background:#120f10;color:#efdfc0"><!--share-img--><img src="../share/ash-oath-s.jpg?v=b826fb71" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="world"></div><div id="shade"></div><main id="ui">灰烬誓约 …</main><div id="fx"></div><div id="tip" hidden></div><script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+})();</script><!--/again--><link rel="icon" href="data:,"><link rel="stylesheet" href="./main.css?ver=7223d185"><body style="margin:0;background:#120f10;color:#efdfc0"><!--share-img--><img src="../share/ash-oath-s.jpg?v=b826fb71" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="world"></div><div id="shade"></div><main id="ui">灰烬誓约 …</main><div id="fx"></div><div id="tip" hidden></div><script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
+<script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en={en:true,zh:false}[localStorage.getItem('oath-language')]}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Ash Oath';document.querySelector('#ui').textContent='Ash Oath …';}}</script>
-<script type="module" src="./main-tc26.js?ver=63efcb2f"></script></body></html>
+<script type="module" src="./main-tc26-save34f228b94c.js?ver=f0d7c764"></script></body></html>

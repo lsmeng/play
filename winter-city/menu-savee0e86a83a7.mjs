@@ -4,9 +4,9 @@ const modes=['百日围城|Hundred nights','煤荒|Black frost','饥年|Famine',
 const details=['新局重排风雪与危机。守到第一百日，让渡船重新启航。|New weather and missions each run. Reach day 100 and bring back the ferries.','第三夜起浮桥随水转移。第 2、3、5、6、8、9 夜，三街以上多耗一煤。|Moving bridge from night 3. Long chains cost one extra coal on nights 2, 3, 5, 6, 8 and 9.','每晚多耗一粮。让火路终点跟上移动的麦穗，可领三粮。|Spend an extra ration. End the route at the moving grain caravan for three food.','每章须多守住两次。另有白旗，每夜接通多获一煤，漏掉失两人。|Two extra calls per watch. A second flag grants one coal or costs two lives.','每日一章，按本机日期轮换街区危机。|One watch, with new danger every local day.']
 const levels=['初雪|Light','围城|Siege','极寒|Bitter']
 const extra=['第一封回信|A reply','一夜四街|A chain of four','无一人掉队|Everyone home','守到春天|A hundred nights','极寒幸存者|Bitter survivor','今日守城人|Watch of the day','不破一瓦|Every roof intact','救人优先|Mercy','断炊之后|After the famine','十仓煤|Stockpiler']
-const meta=JSON.parse(localStorage.emberJournal||'null')||{stamps:[],open:0,best:[]}
+const meta=JSON.parse(window.__saveStore.emberJournal||'null')||{stamps:[],open:0,best:[]}
 const conditions=['回复来信|Sign a letter','接通四街|Link four wards','百人通关一章|Finish with 100 lives','走完百日|Finish the story','极寒百日|Win Bitter','通过每日挑战|Beat a daily','百日无塌屋|No roof lost in 100 days','救人八次|Rescue eight times','粮尽过夜|Survive with no food','储煤十份|Keep ten coal']
-const metaSave=()=>{localStorage.emberJournal=JSON.stringify(meta)}
+const metaSave=()=>{window.__saveStore.emberJournal=JSON.stringify(meta)}
 export function record(s){
  let earned=[]
  const mark=(n,test)=>{if(test&&!meta.stamps.includes(n)){meta.stamps.push(n);earned.push(n)}}
@@ -26,13 +26,13 @@ export function menus(L,B,icon,opt){
  const option=(label,value,key)=>B(key,L(label)+'<b>'+value+'</b>','choice')
  const head=(t,back='quitmenu')=>'<h2>'+B(back,'‹','arrow')+L(t)+'</h2>'
  function body(k,s,slot){
- let exists=!!localStorage['ember'+slot],today=new Date(),seed=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate()
+ let exists=!!window.__saveStore['ember'+slot],today=new Date(),seed=today.getFullYear()*10000+(today.getMonth()+1)*100+today.getDate()
  const on=b=>L(b?'开|On':'关|Off')
  switch(k){
  case 'home':
  return icon('mark')+'<h1>'+L('烬河来信|Cinderwater')+'</h1>'+(exists?B('load','继续守城|Continue','primary'):'')+B('new','开始守城|Stand watch',exists?'':'primary')+B('chapters','城防卷宗|Chapters')+B('slots',L('存档 |Saves ')+(slot+1))+B('options','设置|Settings')+'<nav>'+B('honors','纪念章|Honors')+B('credits','制作名单|Credits')+B('lang','English|中文')+'</nav>'
  case 'slots':
- return head('守城手记|Watch journals')+[0,1,2].map(i=>{let v=JSON.parse(localStorage['ember'+i]||'null')?.s;return option((i===slot?'◆ ':'◇ ')+(i+1)+'　'+(v?L(names[v.c]):L('空白|Empty')),v?L(modes[v.mode])+'　'+Math.min(100,day(v))+'/100':'','slot'+i)}).join('')+'<p>'+L('选择手记后回到标题。每步自动保存。|Select a journal. Every action saves automatically.')+'</p>'
+ return head('守城手记|Watch journals')+[0,1,2].map(i=>{let v=JSON.parse(window.__saveStore['ember'+i]||'null')?.s;return option((i===slot?'◆ ':'◇ ')+(i+1)+'　'+(v?L(names[v.c]):L('空白|Empty')),v?L(modes[v.mode])+'　'+Math.min(100,day(v))+'/100':'','slot'+i)}).join('')+'<p>'+L('选择手记后回到标题。每步自动保存。|Select a journal. Every action saves automatically.')+'</p>'
  case 'new':
  return head(choose<0?'选择守城方式|Choose a watch':names[choose])+option('难度|Difficulty',L(levels[diff]),'difficulty')+(choose<0?option('战役|Campaign',L(modes[type]),'type'):'')+'<p>'+L(choose<0?details[type]:'只守本章，结算后返回标题。|Play just this watch with fresh supplies.')+(type===4?'　'+seed:'')+'</p><p>'+L(['每晚多一煤一粮，医护增加。|Extra food, coal and care.','基础要求前四章守四次，之后五次。|Base quota is four, then five from chapter five.','奇数夜有煤车时多耗一煤一粮，积雪更重。|Tighter supplies and heavier snow.'][diff])+'</p>'+B(exists?'overwrite':'brief',L('写入手记 |Journal ')+(slot+1),'primary')
  case 'confirm':return head('覆盖这本手记？|Replace this save?','new')+'<p>'+L('此位置的进度将替换，纪念章保留。|This replaces the journal. Honors are kept.')+'</p>'+B('brief','确认|Replace','primary')+B('slots','换位置|Choose slot')
@@ -62,7 +62,7 @@ export function menus(L,B,icon,opt){
  run=start(type===4?seed:(Number(new URLSearchParams(location.search).get("seed"))||Math.floor(Math.random()*100000000)+1)+type*29,diff,type===4?seed%12:Math.max(0,choose),type)
  run.single=choose>=0||type===4
  }
- if(/^slot\d/.test(a)){slot=+a[4];localStorage.emberSlot=slot;to='home'}
+ if(/^slot\d/.test(a)){slot=+a[4];window.__saveStore.emberSlot=slot;to='home'}
  if(a==='quality')opt.q=1-opt.q
  if(a==='volume')opt.vol=(opt.vol+10)%110
  if(['still','safe','big'].includes(a))opt[a]=!opt[a]

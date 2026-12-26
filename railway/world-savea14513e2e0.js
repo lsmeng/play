@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import {lighting,film,resize,puffs} from './light.js'
 import {stations,open,stage,tide,quote,links,byId} from './sim.js'
 import {flight,spray,boat,V,Batch,geom,track,train,cab,island,vistas,PIECES,piece,semaphore,catchOfDay} from './models.js'
-const canvas=document.querySelector('#sea'),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.08,5200),low=JSON.parse(localStorage.setup||"{}").quality===1||JSON.parse(localStorage.setup||"{}").quality!==2&&(matchMedia('(pointer:coarse)').matches||innerWidth<760)
+const canvas=document.querySelector('#sea'),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.08,5200),low=JSON.parse(window.__saveStore.setup||"{}").quality===1||JSON.parse(window.__saveStore.setup||"{}").quality!==2&&(matchMedia('(pointer:coarse)').matches||innerWidth<760)
 export const view={cam:'map',yaw:0,angle:1,zoom:1,x:0,z:0,side:0}
 let flock,foam,boats=[],R,width=0,height=0,cache={},signals=[],models=[],room,ghost
 const touch=new Map(),pt=e=>[e.clientX,e.clientY],span=()=>{let [a,b]=touch.values();return Math.hypot(a[0]-b[0],a[1]-b[1])}

@@ -1,6 +1,6 @@
 // 开场:旧线断了一截,火车停在缺口前。接上、开过海面、买货车、装信号,然后交给第一章。
 import * as S from './sim.js'
-import {view,spot,reset,clearSteam} from './world.js'
+import {view,spot,reset,clearSteam} from './world-savea14513e2e0.js'
 import {gapSpan,PIECES} from './models.js'
 const LINE='24',GAP=[10,13],ease=u=>u*u*(3-2*u),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
 export let on=false

@@ -1,12 +1,12 @@
 import {board,chartlist} from './diagram.js'
 import * as Mail from './post.js'
-import * as B from './book.js'
+import * as B from './book-savea14513e2e0.js'
 import * as V from './voyage.js'
-import * as Intro from './intro.js'
+import * as Intro from './intro-savea14513e2e0.js'
 import {sound as fx,ambience,chuff} from './audio.js'
 import * as S from './sim.js'
-import {init,draw,reset,view,nearest,snap,spot} from './world.js'
-const $=x=>document.getElementById(x),ui=$('ui'),marks=$('marks'),store=localStorage
+import {init,draw,reset,view,nearest,snap,spot} from './world-savea14513e2e0.js'
+const $=x=>document.getElementById(x),ui=$('ui'),marks=$('marks'),store=window.__saveStore
 let en=+(store.lang??!!window.startEnglish)||0, mute=location.search.includes('mute=1')||+store.quiet, mode='home',sel=-1,id='',panel='',speed=1,prev=1,s,sky=0,clock=0,chosen=0,focus=0,hide=false,seen=0
 let slot=+store.slot||0,pick=+store.chapter||0,hard=false,known=0
 const key=()=>'rail'+slot

@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"winter-city","v":"2f779c8431"})</script><script type="importmap">{"imports":{"./build.mjs":"./build.mjs?ver=2a45e744","./film.mjs":"./film.mjs?ver=a2972be4","./game.mjs":"./game.mjs?ver=4178481b","./main.mjs":"./main.mjs?ver=813a0dfa","./menu.mjs":"./menu.mjs?ver=3abbd6c7","./pad.mjs":"./pad.mjs?ver=a5b7c4cc","./scene.mjs":"./scene.mjs?ver=a2c2ea3d","./sound.mjs":"./sound.mjs?ver=a9d5564d","./stage.mjs":"./stage.mjs?ver=75df414a","./story.mjs":"./story.mjs?ver=fb87ba0e","./tasks.mjs":"./tasks.mjs?ver=a2121d22","./three.core.js":"./three.core.js?ver=d1b39908","./three.module.js":"./three.module.js?ver=39285d39","./ui.mjs":"./ui.mjs?ver=9682f8d3","./works.mjs":"./works.mjs?ver=cbf3a356"}}</script><script>(function(){
+})({"id":"winter-city","v":"f0cb4d7fe8"})</script><script type="importmap">{"imports":{"./build.mjs":"./build.mjs?ver=2a45e744","./film.mjs":"./film.mjs?ver=a2972be4","./game.mjs":"./game.mjs?ver=4178481b","./main-savee0e86a83a7.mjs":"./main-savee0e86a83a7.mjs?ver=465d0976","./menu-savee0e86a83a7.mjs":"./menu-savee0e86a83a7.mjs?ver=6b0cf308","./pad.mjs":"./pad.mjs?ver=a5b7c4cc","./scene.mjs":"./scene.mjs?ver=a2c2ea3d","./sound.mjs":"./sound.mjs?ver=a9d5564d","./stage.mjs":"./stage.mjs?ver=75df414a","./story.mjs":"./story.mjs?ver=fb87ba0e","./tasks.mjs":"./tasks.mjs?ver=a2121d22","./three.core.js":"./three.core.js?ver=d1b39908","./three.module.js":"./three.module.js?ver=39285d39","./ui.mjs":"./ui.mjs?ver=9682f8d3","./works.mjs":"./works.mjs?ver=cbf3a356"}}</script><script>(function(){
 /* 烬河来信:每一步都存;还在选难度、看开场信就回标题 */
 var G={id:'winter-city',where:function(){var m=window.inspectGame().mode;return /^(home|new|confirm|intro|chapters|slots)$/.test(m)?null:/^(|task|view|ledger|pause)$/.test(m)?1:undefined},
 back:function(w,m){if(!window.inspectGame)return false;if(window.inspectGame().mode!=='home')return true;if(tap('[data-a=load]'))return false;m.t=m.t||Date.now();return Date.now()-m.t>1200},
@@ -149,8 +149,56 @@ if(was&&Date.now()-was.t<3e4){
 
 setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 })();</script><!--/again--><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css?ver=ac0d3953">
-<body><!--share-img--><img src="../share/winter-city-s.jpg?v=746cf9cc" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="city"></div><div id="hud"></div><i id="boot"></i><div id="modal"></div><div id="toast"></div><div id="tip"></div><script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+<body><!--share-img--><img src="../share/winter-city-s.jpg?v=746cf9cc" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="city"></div><div id="hud"></div><i id="boot"></i><div id="modal"></div><div id="toast"></div><div id="tip"></div><script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+window.__saveStore=(()=>{
+ const mem=new Map(),seen=new Map(),broken=new Set()
+ let shown=false
+ function warn(){
+  if(shown)return
+  shown=true
+  const show=()=>{
+   const n=document.createElement('button')
+   n.textContent=/^zh/i.test(document.documentElement.lang||navigator.language)?'存档异常或其他页面已更新，部分进度仅本页有效 ×':'Save unavailable or changed in another tab. Some progress is temporary ×'
+   n.style.cssText='position:fixed;bottom:5px;left:5px;max-width:92vw;background:#301a10;color:white;font:14px sans-serif;padding:8px;z-index:2147483647;cursor:pointer'
+   n.onclick=()=>n.remove()
+   document.body.append(n)
+  }
+  if(document.body)show();else addEventListener('DOMContentLoaded',show,{once:true})
+ }
+ function read(k){
+  if(mem.has(k))return mem.get(k)
+  try{
+   const v=localStorage.getItem(k)
+   if(!seen.has(k))seen.set(k,v)
+   if(v!==null && (/^\s*[\[{]/.test(v)||/^(rw2|qh:|rp-|ember(?!Slot)|setup$|rail\d*$|ck\d+$)/.test(k)))JSON.parse(v)
+   return v
+  }catch{broken.add(k);warn();return null}
+ }
+ function write(k,v){
+  if(!seen.has(k))read(k)
+  try{
+   if(!broken.has(k)&&seen.get(k)===localStorage.getItem(k)){
+    if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)
+    seen.set(k,v);mem.delete(k);return
+   }
+  }catch{}
+  warn();mem.set(k,v)
+ }
+ return new Proxy({getItem:read,setItem:(k,v)=>write(k,String(v)),removeItem:k=>write(k,null)},{
+  ownKeys(){
+   let keys=[]
+   try{keys=Object.keys(localStorage)}catch{warn()}
+   return [...new Set([...keys,...mem.keys()])].filter(k=>mem.get(k)!==null)
+  },
+  getOwnPropertyDescriptor(t,k){return {enumerable:true,configurable:true}},
+  get:(t,k)=>Object.prototype.hasOwnProperty.call(t,k)?t[k]:read(k)??undefined,
+  set(t,k,v){write(k,String(v));return true},
+  deleteProperty(t,k){write(k,null);return true}
+ })
+})()
+</script>
+<script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.emberOpt).en}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Cinderwater';}}</script>
-<script type="module" src="main.mjs?ver=813a0dfa"></script></body></html>
+<script type="module" src="main-savee0e86a83a7.mjs?ver=465d0976"></script></body></html>

@@ -1,6 +1,6 @@
 import * as V from './voyage.js'
 import {missions,stage,byId,stations} from './sim.js'
-const store=localStorage
+const store=window.__saveStore
 export const setup={quality:0,vol:3,keys:0,large:0,safe:0,calm:0,...JSON.parse(store.setup||'{}')}
 export const layout=[[' ','v','h'],['p','c','i'],['z','x','a']]
 export function style(){

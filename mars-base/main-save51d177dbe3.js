@@ -6,7 +6,7 @@ import {makeView} from './view.js'
 import {audio,cue,music,arrivals} from './audio.js'
 import {cold} from './open.js'
 const $=s=>document.querySelector(s),param=new URLSearchParams(location.search),small=()=>innerWidth<740||innerHeight<510
-const read=(k,d)=>JSON.parse(localStorage.getItem('rp-'+k)||'null')??d,write=(k,d)=>localStorage.setItem('rp-'+k,JSON.stringify(d))
+const read=(k,d)=>JSON.parse(window.__saveStore.getItem('rp-'+k)||'null')??d,write=(k,d)=>window.__saveStore.setItem('rp-'+k,JSON.stringify(d))
 let opt=read('opt',{quality:small()?0:1,en:+!!window.startEnglish,volume:46,still:0,access:0,size:0,keys:['w','s','a','d','r',' ','q','e']}),meta=read('meta',{wins:{},badges:[],slot:1}),muted=param.has('mute')
 const main=$('main'),hud=$('#hud'),layer=$('#layer'),pen=layer.getContext('2d'),tip=$('aside'),view=await makeView($('#world'),opt),cam=view.cam
 let s=start(),page='home',mode='title',tool=0,focus=null,first=-1,rate=1,slot=meta.slot,level=0,diff=0,keys={},pointer={},buttons=[],busy=false,acc=0,then=0,now=0,guide=true,caption=0,listen=-1,vis=true,drag=null,selected=0,over=null,logs=null
@@ -559,7 +559,7 @@ function tick(){
  if(s.choice){save();menu('perk')}
  if(s.end){
  if(s.end>0){meta.saved=meta.saved||{};meta.saved[s.l]=Math.max(s.saved||0,meta.saved[s.l]||0);let k=s.l+'-'+s.mode;meta.wins[k]=Math.min(meta.wins[k]||Infinity,s.t);earn(18+s.l);if(s.mode)earn(13+s.mode);if(names.every((_,i)=>meta.wins[i+'-0']))earn(17);write('meta',meta)}
- localStorage.removeItem('rp-slot'+slot);menu('end')
+ window.__saveStore.removeItem('rp-slot'+slot);menu('end')
  }
 }
 let stamp=0
