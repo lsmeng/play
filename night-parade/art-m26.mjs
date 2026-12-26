@@ -765,7 +765,7 @@ export async function renderer(canvas,gl){
  let type='module'
  let t=await /*again*/__again(()=>import('./lib/three.'+type+'.js')/*again*/)
  init(t)
- let r=gl?new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:devicePixelRatio<2&&!matchMedia('(pointer:coarse)').matches,alpha:false}):new T.WebGPURenderer({canvas,antialias:true})
+ let r=gl?new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:!matchMedia('(pointer:coarse)').matches,alpha:false}):new T.WebGPURenderer({canvas,antialias:true})
  if(!gl)await r.init()
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25
  let scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.14,112)

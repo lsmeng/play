@@ -94,7 +94,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"flood","v":"48324cc22f"})</script><script type="importmap">{"imports":{"./src/basin.js":"./src/basin.js?ver=67b87c27","./src/leak.js":"./src/leak.js?ver=a01681c4","./src/main-save36d67ee78a.js":"./src/main-save36d67ee78a.js?ver=179c432a","./src/maps.js":"./src/maps.js?ver=1f14085e","./src/music.js":"./src/music.js?ver=9dad25af","./src/opening.js":"./src/opening.js?ver=c28dd35f","./src/orders.js":"./src/orders.js?ver=eec6e643","./src/polders.js":"./src/polders.js?ver=b4728283","./src/report.js":"./src/report.js?ver=f4dca6e5","./src/rewind.js":"./src/rewind.js?ver=a04bc6fd","./src/rules.js":"./src/rules.js?ver=44abbd7b","./src/signals.js":"./src/signals.js?ver=e3f7309e","./src/sim.js":"./src/sim.js?ver=e86cb6bb","./src/view.js":"./src/view.js?ver=12e8620e","./src/wells.js":"./src/wells.js?ver=e21a34ab","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0"}}</script><script>(function(){
+})({"id":"flood","v":"c3b2ca033f"})</script><script type="importmap">{"imports":{"./src/basin.js":"./src/basin.js?ver=67b87c27","./src/leak.js":"./src/leak.js?ver=a01681c4","./src/main-save36d67ee78a.js":"./src/main-save36d67ee78a.js?ver=179c432a","./src/maps.js":"./src/maps.js?ver=1f14085e","./src/music.js":"./src/music.js?ver=9dad25af","./src/opening.js":"./src/opening.js?ver=c28dd35f","./src/orders.js":"./src/orders.js?ver=eec6e643","./src/polders.js":"./src/polders.js?ver=b4728283","./src/report.js":"./src/report.js?ver=f4dca6e5","./src/rewind.js":"./src/rewind.js?ver=a04bc6fd","./src/rules.js":"./src/rules.js?ver=44abbd7b","./src/signals.js":"./src/signals.js?ver=e3f7309e","./src/sim.js":"./src/sim.js?ver=e86cb6bb","./src/view.js":"./src/view.js?ver=eb2e1430","./src/wells.js":"./src/wells.js?ver=e21a34ab","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0"}}</script><script>(function(){
 /* 治水:每一步都存,接回来是停着的 */
 var G={id:'flood',where:function(){return $('#play')?null:$('#tool0,#tool1')?1:undefined},
 back:function(w,m){if($('#tool0,#tool1'))return true;if($('#play'))tap('#resume')||tap('#play')},
@@ -166,7 +166,29 @@ setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
     <div id="ui"><div class="opening">治水</div></div>
     <div id="tip"></div>
     <div id="toast"></div>
-    <script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
+    <script>/* 清晰度:默认原生,带不动才降,会自己升回来,不存盘 */(function(){var W=window,touch=matchMedia('(pointer:coarse)').matches,M1=1,full=1,old=1,res=0,cap=1,capFor=0,wait=90,avg=16,calm=0,slow=0,rose=0,cool=6,last=0,hitch=false,from=null,hold=0,fns=[],gpu=null;
+function name(){if(gpu===null){gpu='';try{var g=document.createElement('canvas').getContext('webgl2'),x=g.getExtension('WEBGL_debug_renderer_info');gpu=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){}}return gpu}
+function m1(){return !touch&&/apple/i.test(name())&&!/M[2-9]|M\d\d|M1 (Pro|Max|Ultra)/.test(name())}
+function lo(ms){var l=Math.min(1,old/full);return ms>22.5?Math.max(.4,l*.72):ms>20.5?l:Math.max(l,.7)}
+function set(v){v=Math.min(1,v);if(Math.abs(v-res)<.004)return;res=v;fns.forEach(function(f){try{f()}catch(e){console.warn(e)}})}
+function tick(t){requestAnimationFrame(tick);var d=t-last;last=t;if(document.hidden||d>400||d<=0||!res){hitch=true;return}
+ var h=d>50;if(!(h&&!hitch))avg+=(Math.min(d,80)-avg)*.04;hitch=h;d/=1000;calm=avg<17.9?calm+d:0;slow=avg>18.4?slow+d:0;
+ if((capFor+=d)>wait&&cap<1){cap=1;capFor=0;wait=Math.min(900,wait*2)}
+ hold-=d;rose-=d;if((cool-=d)>0)return;
+ var l=lo(avg);
+ if(avg<=18.4)from=null;
+ if(slow>1.2&&hold<=0){
+  if(res>l+.005){if(rose>0){cap=Math.max(l,res*.95);capFor=0}
+   from=from||{a:avg,r:res};set(Math.max(l,res*Math.max(.75,Math.min(.92,Math.sqrt(17/avg)))));avg=17;rose=slow=0;cool=2}
+  else if(from&&avg>from.a*.93){hold=60;set(from.r);from=null;cool=2}}
+ else if(res<cap-.005&&calm>4&&hold<=0){set(Math.min(cap,res/.88));rose=10;calm=0;cool=1.5}}
+W.crisp={touch:touch,on:function(f){fns.push(f)},ratio:function(o,px,top){var d=top||W.devicePixelRatio||1;old=o;if(touch)return full=o;
+  full=Math.max(o,Math.min(d,Math.sqrt((px||6.2e6)/(innerWidth*innerHeight))));if(!res)res=M1<1&&m1()?Math.max(M1,Math.min(1,old/full)):1;return full*Math.max(res,lo(99))},
+ get res(){return res||1},get gpu(){return name()},get m1(){return m1()},
+ get strong(){return !touch&&!(navigator.deviceMemory<=4)&&!m1()&&/apple m\d|nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d|\barc\b/i.test(name())},
+ pin:function(v){hold=v?1e9:0;cap=1;from=null;v&&set(v)},get lo(){return lo(0)},get avg(){return avg}};
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script>
+<script>/* Keep valid saves on disk. If storage becomes unavailable, keep this tab playable. */
 window.__saveStore=(()=>{
  const mem=new Map(),seen=new Map(),broken=new Set()
  let shown=false

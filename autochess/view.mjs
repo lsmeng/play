@@ -47,7 +47,7 @@ export async function boot(opt){
  if(render.isWebGLRenderer)render.shadowMap.autoUpdate=false
  render.domElement.addEventListener('webglcontextrestored',()=>{dirty=true;settings({...opts,quality:0})})
  document.body.prepend(render.domElement)
- window.addEventListener('resize',resize);settings(opt)
+ window.addEventListener('resize',resize);settings(opt);crisp.on(()=>{resize();dirty=true})
 }
 export function settings(opt){
  opts=opt;dirty=true;adaptive=1;sample=0;ticks=0
@@ -57,7 +57,7 @@ export function settings(opt){
 }
 function resize(){
  const W=innerWidth,H=innerHeight
- render.setPixelRatio(Math.min(devicePixelRatio,opts.quality===0?.8:opts.quality===1?adaptive:1.7))
+ render.setPixelRatio(opts.quality===0?Math.min(devicePixelRatio,.8):crisp.ratio(Math.min(devicePixelRatio,opts.quality===1?adaptive:1.7)))
  render.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()
 }
 const waterNormal=texture(256,(ctx,n)=>{
@@ -312,7 +312,7 @@ function arrows(){
  $('arrows').innerHTML=html
 }
 export function draw(t,real=0){
- if(opts.quality===1&&adaptive>.72&&t-clock<.09&&t>clock){
+ if(crisp.touch&&opts.quality===1&&adaptive>.72&&t-clock<.09&&t>clock){
   sample+=t-clock;ticks++
   if(sample>=4.5){
    if(ticks/sample<37){adaptive=Math.max(.72,adaptive-.14);resize();dirty=true}

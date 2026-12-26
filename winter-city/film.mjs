@@ -1,7 +1,7 @@
 import * as T from './three.core.js'
 export function film(r,water,scene,cam){
  const size=new T.Vector2(),post=new T.Scene(),quad=new T.OrthographicCamera(-1,1,1,-1,0,1)
- let mirror=new T.WebGLRenderTarget(576,324,{type:T.HalfFloatType}),mc=new T.PerspectiveCamera(),rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:2})
+ let mirror=new T.WebGLRenderTarget(crisp.touch?576:1152,crisp.touch?324:648,{type:T.HalfFloatType}),mc=new T.PerspectiveCamera(),rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:crisp.touch?2:4})
  const mat=water.material
  mat.onBeforeCompile=sh=>{
  sh.uniforms.ref={value:mirror.texture};sh.uniforms.res={value:size}

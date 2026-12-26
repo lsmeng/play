@@ -40,10 +40,10 @@ export async function optics(){
  }
  let quality=1
  return {renderer,resize(q){
- quality=q;let ratio=Math.min(q===2?1.45:q===1?1:.74,devicePixelRatio)
+ quality=q;let old=Math.min(q===2?1.45:q===1?1:.74,devicePixelRatio),ratio=q?crisp.ratio(old):old
  renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight)
  let w=renderer.domElement.width,h=renderer.domElement.height
- if(rt){rt.samples=q===2?4:0;rt.setSize(w,h);uniforms.px.value.set(1/w,1/h)}
+ if(rt){rt.samples=q===2||q===1&&!crisp.touch?4:0;rt.setSize(w,h);uniforms.px.value.set(ratio/old/w,ratio/old/h)}
  },draw(scene,camera,amount,focus){
  if(!rt||!quality)return renderer.render(scene,camera)
  uniforms.amount.value=amount;uniforms.focus.value=focus

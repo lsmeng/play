@@ -138,7 +138,7 @@ export async function makeWorld(el){
   ocean(time,l,sunDir,night?.138:squall?.29:sunset?.77:1,sunset,squall)
   scene.environmentIntensity=night?.33:squall?.29:.48
   arrest(s,substep)
-  let sc=low?.73:1,w=Math.floor(el.clientWidth*sc),h=Math.floor(el.clientHeight*sc)
+  let sc=low?.73:crisp.ratio(1),w=Math.floor(el.clientWidth*sc),h=Math.floor(el.clientHeight*sc)
   if(el.width!==w||el.height!==h)renderer.setSize(w,h,false)
   cam.aspect=w/h
   g.airPos={};let sel=by(s,g.sel),focus=[-81,-20],focusY=0,dir=1,sm=0,lift=0

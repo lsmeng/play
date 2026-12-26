@@ -88,7 +88,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"alpine","v":"45a4e4f76f"})</script><script type="importmap">{"imports":{"./batch.mjs":"./batch.mjs?ver=9fe6fcbc","./book-m26.mjs":"./book-m26.mjs?ver=60e6f50d","./course-m26.mjs":"./course-m26.mjs?ver=072c0a9a","./fx-m26.mjs":"./fx-m26.mjs?ver=3f58af3d","./kits.mjs":"./kits.mjs?ver=c96b4473","./lift-m26.mjs":"./lift-m26.mjs?ver=0e8e514d","./main-m26.mjs":"./main-m26.mjs?ver=bc44f64d","./moves-m26.mjs":"./moves-m26.mjs?ver=bf3d519d","./opening-m26.mjs":"./opening-m26.mjs?ver=07adf000","./pad.mjs":"./pad.mjs?ver=fe48356a","./physics-m26.mjs":"./physics-m26.mjs?ver=875fbe75","./platform.mjs":"./platform.mjs?ver=1bc134f7","./playlog.js":"./playlog.js?ver=8af34516","./rider-m26.mjs":"./rider-m26.mjs?ver=6bdc062a","./score.mjs":"./score.mjs?ver=b336f226","./sight-m26.mjs":"./sight-m26.mjs?ver=64e2088e","./sights-m26.mjs":"./sights-m26.mjs?ver=0e0ddbf5","./sound-m26.mjs":"./sound-m26.mjs?ver=0bd756af","./splits-m26.mjs":"./splits-m26.mjs?ver=4ca91a12","./touch.mjs":"./touch.mjs?ver=3f186ee9","./tour-m26.mjs":"./tour-m26.mjs?ver=b24a7c66","./turns-m26.mjs":"./turns-m26.mjs?ver=cb93ca9a","./ui-m26.mjs":"./ui-m26.mjs?ver=034f8830","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./world-m26.mjs":"./world-m26.mjs?ver=2eb0c54c"}}</script><script>(function(){
+})({"id":"alpine","v":"8c0a58657c"})</script><script type="importmap">{"imports":{"./batch.mjs":"./batch.mjs?ver=9fe6fcbc","./book-m26.mjs":"./book-m26.mjs?ver=60e6f50d","./course-m26.mjs":"./course-m26.mjs?ver=072c0a9a","./fx-m26.mjs":"./fx-m26.mjs?ver=3f58af3d","./kits.mjs":"./kits.mjs?ver=c96b4473","./lift-m26.mjs":"./lift-m26.mjs?ver=0e8e514d","./main-m26.mjs":"./main-m26.mjs?ver=41a4760a","./moves-m26.mjs":"./moves-m26.mjs?ver=bf3d519d","./opening-m26.mjs":"./opening-m26.mjs?ver=07adf000","./pad.mjs":"./pad.mjs?ver=fe48356a","./physics-m26.mjs":"./physics-m26.mjs?ver=875fbe75","./platform.mjs":"./platform.mjs?ver=1bc134f7","./playlog.js":"./playlog.js?ver=8af34516","./rider-m26.mjs":"./rider-m26.mjs?ver=6bdc062a","./score.mjs":"./score.mjs?ver=b336f226","./sight-m26.mjs":"./sight-m26.mjs?ver=64e2088e","./sights-m26.mjs":"./sights-m26.mjs?ver=0e0ddbf5","./sound-m26.mjs":"./sound-m26.mjs?ver=0bd756af","./splits-m26.mjs":"./splits-m26.mjs?ver=4ca91a12","./touch.mjs":"./touch.mjs?ver=3f186ee9","./tour-m26.mjs":"./tour-m26.mjs?ver=b24a7c66","./turns-m26.mjs":"./turns-m26.mjs?ver=cb93ca9a","./ui-m26.mjs":"./ui-m26.mjs?ver=034f8830","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./world-m26.mjs":"./world-m26.mjs?ver=2eb0c54c"}}</script><script>(function(){
 /* 雪线之上:远征每 10 秒存一次点,重开后从点上接;普通滑行没有存点,同一条线重来 */
 var kind='';document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-id]');if(b&&/^(daily|depart|begin|start|menu)$/.test(b.dataset.id))kind=b.dataset.id},true);
 var G={id:'alpine',where:function(){var s=window.state;if(!s||s.page==='menu')return null;return s.page==='run'||s.page==='pause'?{t:s.t,k:kind==='daily'?1:0}:undefined},
@@ -156,11 +156,33 @@ if(was&&Date.now()-was.t<3e4){
 
 setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 })();</script><!--/again--><link rel="icon" href="data:,"><link rel="stylesheet" href="style-m26.css?ver=0df8f9ec"></head>
-<body><!--share-img--><img src="../share/alpine-s.jpg?v=2790b692" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><script src="./playlog.js?ver=8af34516" data-game="雪线之上|Above the Snow" data-ver="1226版|1226"></script><div id="ui"><div class="boot"><b id="boot"></b> <span> / / / </span></div></div>
+<body><!--share-img--><img src="../share/alpine-s.jpg?v=2790b692" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><script>/* 清晰度:默认原生,带不动才降,会自己升回来,不存盘 */(function(){var W=window,touch=matchMedia('(pointer:coarse)').matches,M1=1,full=1,old=1,res=0,cap=1,capFor=0,wait=90,avg=16,calm=0,slow=0,rose=0,cool=6,last=0,hitch=false,from=null,hold=0,fns=[],gpu=null;
+function name(){if(gpu===null){gpu='';try{var g=document.createElement('canvas').getContext('webgl2'),x=g.getExtension('WEBGL_debug_renderer_info');gpu=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER));x=g.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){}}return gpu}
+function m1(){return !touch&&/apple/i.test(name())&&!/M[2-9]|M\d\d|M1 (Pro|Max|Ultra)/.test(name())}
+function lo(ms){var l=Math.min(1,old/full);return ms>22.5?Math.max(.4,l*.72):ms>20.5?l:Math.max(l,.7)}
+function set(v){v=Math.min(1,v);if(Math.abs(v-res)<.004)return;res=v;fns.forEach(function(f){try{f()}catch(e){console.warn(e)}})}
+function tick(t){requestAnimationFrame(tick);var d=t-last;last=t;if(document.hidden||d>400||d<=0||!res){hitch=true;return}
+ var h=d>50;if(!(h&&!hitch))avg+=(Math.min(d,80)-avg)*.04;hitch=h;d/=1000;calm=avg<17.9?calm+d:0;slow=avg>18.4?slow+d:0;
+ if((capFor+=d)>wait&&cap<1){cap=1;capFor=0;wait=Math.min(900,wait*2)}
+ hold-=d;rose-=d;if((cool-=d)>0)return;
+ var l=lo(avg);
+ if(avg<=18.4)from=null;
+ if(slow>1.2&&hold<=0){
+  if(res>l+.005){if(rose>0){cap=Math.max(l,res*.95);capFor=0}
+   from=from||{a:avg,r:res};set(Math.max(l,res*Math.max(.75,Math.min(.92,Math.sqrt(17/avg)))));avg=17;rose=slow=0;cool=2}
+  else if(from&&avg>from.a*.93){hold=60;set(from.r);from=null;cool=2}}
+ else if(res<cap-.005&&calm>4&&hold<=0){set(Math.min(cap,res/.88));rose=10;calm=0;cool=1.5}}
+W.crisp={touch:touch,on:function(f){fns.push(f)},ratio:function(o,px,top){var d=top||W.devicePixelRatio||1;old=o;if(touch)return full=o;
+  full=Math.max(o,Math.min(d,Math.sqrt((px||6.2e6)/(innerWidth*innerHeight))));if(!res)res=M1<1&&m1()?Math.max(M1,Math.min(1,old/full)):1;return full*Math.max(res,lo(99))},
+ get res(){return res||1},get gpu(){return name()},get m1(){return m1()},
+ get strong(){return !touch&&!(navigator.deviceMemory<=4)&&!m1()&&/apple m\d|nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d|\barc\b/i.test(name())},
+ pin:function(v){hold=v?1e9:0;cap=1;from=null;v&&set(v)},get lo(){return lo(0)},get avg(){return avg}};
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script>
+<script src="./playlog.js?ver=8af34516" data-game="雪线之上|Above the Snow" data-ver="1226版|1226"></script><div id="ui"><div class="boot"><b id="boot"></b> <span> / / / </span></div></div>
 <script>
 (function(){var en;try{en=JSON.parse(localStorage.getItem('alpine1:settings')).en}catch(e){}
 if(typeof en!=='boolean')en=!(navigator.languages||[navigator.language||'']).some(function(l){return /^zh/i.test(l)});
 document.documentElement.lang=en?'en':'zh-CN';document.title=en?'Above the Snow':'雪线之上';var b=document.getElementById('boot');b.textContent=en?'ABOVE THE SNOW':'雪线之上';
 window.onerror=window.onunhandledrejection=function(){if(document.getElementById('boot'))b.parentNode.innerHTML='<button onclick="location.reload()">'+(en?'Loading failed. Tap to retry.':'没载入成功，点这里重试')+'</button>'}})()
 </script>
-<script type="module" src="main-m26.mjs?ver=bc44f64d"></script></body></html>
+<script type="module" src="main-m26.mjs?ver=41a4760a"></script></body></html>

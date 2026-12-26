@@ -485,7 +485,7 @@ function gamepad(delta){
  buttons=keys
 }
 onresize=()=>view.resize(cfg.q)
-onresize();view.build(l);show()
+crisp.on(()=>onresize());onresize();view.build(l);show()
 if(location.search.includes('title')?false:data.last?data.last.first&&!data.skip:!data.skip&&!count(data.wins)&&!data.attempts&&!data.free)load(resumeAt())
 let prev=performance.now()
 function render(now){

@@ -1,7 +1,7 @@
 import * as T from './res/three.core.js'
 // A shallow lens with soft highlights, contact darkening and a stable fine grain.
 export function lens(renderer,scene,camera){
- const target=new T.RenderTarget(1,1,{type:T.HalfFloatType,samples:2,depthTexture:new T.DepthTexture(1,1)})
+ const target=new T.RenderTarget(1,1,{type:T.HalfFloatType,samples:crisp.touch?2:4,depthTexture:new T.DepthTexture(1,1)})
  const uniforms={paint:{value:target.texture},zBuffer:{value:target.depthTexture},pix:{value:new T.Vector2},focus:{value:5}}
  const material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,vertexShader:`
  varying vec2 v;
@@ -45,7 +45,7 @@ export function lens(renderer,scene,camera){
  post.add(new T.Mesh(new T.PlaneGeometry(2,2),material))
  return focus=>{
  let {width:w,height:h}=renderer.domElement
- if(w!==target.width||h!==target.height){target.setSize(w,h);uniforms.pix.value.set(1/w,1/h)}
+ if(w!==target.width||h!==target.height){target.setSize(w,h);let k=renderer.getPixelRatio()/Math.min(1.5,devicePixelRatio);uniforms.pix.value.set(k/w,k/h)}
  uniforms.focus.value=focus
  renderer.setRenderTarget(target);renderer.render(scene,camera)
  renderer.setRenderTarget(null);renderer.render(post,cam)

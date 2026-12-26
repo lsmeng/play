@@ -16,7 +16,7 @@ export const cam=new T.PerspectiveCamera(59,1,.055,160),renderer=gl
 cam.rotation.order='YXZ'
 let nKey,scene,batch,level,R,boxes,anims,boards,oil,lamp,light,cloths,board,grid,targets,look,prev='',scale=1,novice=false,sky=null,opening=null,dims=[],now={}
 export function size(q=1){
- scale=q;gl.setPixelRatio(q);gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ scale=q;gl.setPixelRatio(q===1?crisp.ratio(1):q);gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 }
 function mat(c,i,metalness=0,roughness=.84){
  return new T.MeshStandardMaterial({color:c,map:i?tex['c'+i]:null,normalMap:i?tex['n'+i]:null,normalScale:new T.Vector2(.76,.76),roughness,metalness})}

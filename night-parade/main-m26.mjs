@@ -248,10 +248,10 @@ function input(){
 function resize(){
  W=innerWidth;H=innerHeight
  // Keep the 3D buffer native. The translucent effects are painted once per logic tick.
- const scale=Math.min(1,(config.low?870:1200)/W)
+ const scale=config.low||crisp.touch?Math.min(1,(config.low?870:1200)/W):Math.max(Math.min(1,1200/W),Math.min(devicePixelRatio,2400/W)*crisp.res)
  ink.width=Math.round(W*scale);ink.height=Math.round(H*scale)
  q.setTransform(ink.width/W,0,0,ink.height/H,0,0);paintFrame=-1
- v.resize(W,H,(config.low?.69:1)*trim*(qa&&+params.get('px')||1))
+ v.resize(W,H,config.low||crisp.touch?(config.low?.69:1)*trim*(qa&&+params.get('px')||1):qa&&+params.get('px')||crisp.ratio(1))
 }
 function render(t,title=['title','intro','map','slots','credits','feats','journal'].includes(screen)||screen==='settings'&&back==='title'){
  v.draw(g,t,title,!config.quiet&&g.hit?Math.sin(t*85)*g.hit*.46:0,config.cb)
@@ -290,6 +290,7 @@ let skills=[]
 let manual=false
 // Two slow seconds in a row on a weak laptop: draw the 3D layer a little smaller, twice at most.
 function pace(ms){
+ if(!crisp.touch&&!config.low)return
  slow+=ms;frames++
  if(slow<2000)return
  if(frames<76&&trim>.7&&!document.hidden){if(++pace.bad>1){trim*=.82;pace.bad=0;resize()}}else pace.bad=0
@@ -317,7 +318,7 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game'&&!q
 addEventListener('pagehide',()=>{if((screen==='game'||screen==='draft')&&!over)snap()})
 await document.fonts.load('40px Brush')
 v=await renderer(stage,true)
-onresize=resize;resize()
+onresize=resize;resize();crisp.on(resize)
 portal.bind({pause(){if(screen==='game')show('pause')},resume(){if(screen==='pause')show('game')},mute(on){aud.hush=on}})
 show('title');requestAnimationFrame(animate)
 if(qa){

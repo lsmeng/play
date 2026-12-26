@@ -367,6 +367,7 @@ export async function setup(canvas,gl){
   proj.set(x,z,y).project(cam);return [(proj.x+1)*canvas.width/2,(1-proj.y)*canvas.height/2]
  }
  function draw(s,title,quality,reduce,now,ghost,glaze){
+  if(quality>=1)quality=crisp.ratio(quality)
   silver.color.set(glaze[3]);silver.emissive.set(glaze[3]).multiplyScalar(.21);if(glaze[2]===240)silver.color.setHSL((now/3000)%1,1,.65)
   if(tag!==s.level){make(s);aspect=innerWidth/innerHeight}
   else if(Math.abs(innerWidth/innerHeight-aspect)>.05&&(innerWidth/innerHeight<1.26||aspect<1.26)){

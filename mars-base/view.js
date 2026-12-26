@@ -418,8 +418,8 @@ export async function makeView(canvas,opt){
  if(cut)sun.intensity*=1-.35*o.dark
  }
  const cam={yaw:.39,pitch:.63,range:47,x:0,z:0},ray=new T.Raycaster(),mouse=new T.Vector2(),point=V(),target=V(),eye=V()
- function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(opt.quality?Math.min(devicePixelRatio,1.5):.78);r.setSize(innerWidth,innerHeight,false)}
- resize();addEventListener('resize',resize)
+ function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(opt.quality?crisp.ratio(Math.min(devicePixelRatio,1.5)):.78);r.setSize(innerWidth,innerHeight,false)}
+ resize();addEventListener('resize',resize);crisp.on(resize)
  function project(o,h=1){point.set(o.x,ground(o.x,o.z)+h,o.z).project(camera);return [(point.x+1)*innerWidth/2,(1-point.y)*innerHeight/2,point.z<1]}
  function pick(x,z){mouse.set(x/innerWidth*2-1,1-z/innerHeight*2);ray.setFromCamera(mouse,camera);return ray.ray.intersectPlane(new T.Plane(V(0,1,0),0),V())}
   let axles=[]

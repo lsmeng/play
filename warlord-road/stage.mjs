@@ -20,10 +20,10 @@ export async function init(q){
  let ratio
  function resize(){
  ratio=innerWidth/innerHeight;camera.aspect=ratio;camera.updateProjectionMatrix()
- renderer.setPixelRatio(low?min(1.45,devicePixelRatio):min(1.5,devicePixelRatio))
+ renderer.setPixelRatio(low?min(1.45,devicePixelRatio):crisp.ratio(min(1.5,devicePixelRatio)))
  renderer.setSize(innerWidth,innerHeight)
  }
- window.addEventListener('resize',resize);resize()
+ window.addEventListener('resize',resize);crisp.on(resize);resize()
  await Promise.all([textures(),document.fonts.load('30px brush'),document.fonts.load('20px song')])
  const amb=new T.HemisphereLight(0xffe8d6,0x938577,1.65),sun=new T.DirectionalLight(0xffe7bb,3.1),key=new T.DirectionalLight(0xfff2dc,1.67),flash=new T.PointLight(0xff9d46,0,4)
  scene.add(amb,sun,key,flash)

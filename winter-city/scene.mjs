@@ -264,14 +264,14 @@ export async function setup(el,opt,par){
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pts,3))
  let snow=new T.Points(geo,new T.PointsMaterial({map:aura,color:0xffffff,size:.42,opacity:.95,transparent:true,depthWrite:false}));root.add(snow)
  let veil=0,shade=new T.Color();const deep=new T.Color(0x141c33),blue=new T.Color(0x7f9ad8)
- let weatherTick=0,quality=opt.q,state,mode,time=0,old=0,close=0,frame=0,hot=[0,0,0,0,0,0]
+ crisp.on(()=>{quality=-1});let weatherTick=0,quality=opt.q,state,mode,time=0,old=0,close=0,frame=0,hot=[0,0,0,0,0,0]
  let eye=new T.Vector3(),target=new T.Vector3(),aim=new T.Vector3(),dest=new T.Vector3()
  function draw(s,m){
  state=s;mode=m
  if(quality!==opt.q||innerWidth!==r.domElement.clientWidth||innerHeight!==r.domElement.clientHeight||!frame){
  quality=opt.q;r.shadowMap.enabled=!!quality
  if(quality&&!gpu&&!grade){water.material=watermat;grade=film(r,water,scene,cam);watermat.needsUpdate=true}
- r.setPixelRatio(opt.q?1:.72);r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ r.setPixelRatio(opt.q?crisp.ratio(1):.72);r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  }
  let w=weather(s)
  marker.position.copy(ward[w.flag]);marker.position.x-=4.5

@@ -132,10 +132,11 @@ function use(k,signature,build,shared=false){
  return cache[k].obj
 }
 let dv=new V(),aim=new V(),local=new V()
+crisp.on(()=>{width=0})
 export function draw(s,time,style,id,focus,preview,delta){
  if(width!==innerWidth||height!==innerHeight){
   width=innerWidth;height=innerHeight
-  let factor=low?Math.min(1.3,850/Math.max(width,height)):Math.min(devicePixelRatio,1920/width,1080/height)
+  let factor=low?Math.min(1.3,850/Math.max(width,height)):crisp.ratio(Math.min(devicePixelRatio,1920/width,1080/height))
   R.setSize(Math.round(width*factor),Math.round(height*factor),false);resize(canvas.width,canvas.height)
   cam.aspect=width/height
  }

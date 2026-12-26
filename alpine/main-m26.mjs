@@ -428,8 +428,10 @@ connect(on=>{halted=on;sound.sleep(on);if(on&&page==='run')show('pause');if(!on)
 onblur=()=>{gest.release();if(page==='run'&&!test)show('pause')}
 function resize(){
  camera.aspect=innerWidth/innerHeight
- renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false)
+ const k=scale===1&&!mobile?crisp.ratio(1):scale
+ renderer.setSize(Math.round(innerWidth*k),Math.round(innerHeight*k),false)
 }
+crisp.on(resize)
 let last=0,sum=0,frames=0,minT=0
 function frame(t){
  if(halted)return requestAnimationFrame(frame)
@@ -439,7 +441,7 @@ function frame(t){
  if(warm>0&&page==='run'){warm--;elapsed=0}
  advance(elapsed,buttons?p=>({...live(p),...buttons}):null);draw()
  if(++frames===100){
-  if(!o.quality&&minT&&t-minT>(mobile?3500:2200)&&scale>.65){scale=Math.max(.62,scale*.85);resize()}
+  if(mobile&&!o.quality&&minT&&t-minT>(mobile?3500:2200)&&scale>.65){scale=Math.max(.62,scale*.85);resize()}
   minT=t;frames=0
  }
  requestAnimationFrame(frame)

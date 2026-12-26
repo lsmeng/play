@@ -14,7 +14,7 @@ const write=(k,v)=>{try{localStorage.setItem('dune.'+k,JSON.stringify(v))}catch{
 let subtitle=null,storage=true,opt=read('opt',{en:+!!window.startEnglish,vol:6,quality:touch?0:2,still:0,blind:0,font:1,layout:0}),g=start(),mode='',slot=-1,book={},dest='title',page=0,selection=0,buttons=[],fxTime=0,msg='',help=false,clock=0,auto=-1,keys={},stick=[0,0],gamepad=[0,0,0,0],pointer={},padOld=[],repeat=0,freeze=false,lead=false,seek=-1,grab=null,rung=-1,hand=null,leadAt=0
 const L=t=>String(t).split('|')[opt.en]??String(t).split('|')[0],N=i=>L(names[i]),ch=i=>opt.en?'Cave '+(i+1):'第'+numerals[i]+'窟',pop=(t,d=2)=>{msg=t;fxTime=d},count=n=>n.toString(2).split('1').length-1
 function resize(){size([.59,.79,1][opt.quality]);document.documentElement.style.setProperty('--fs','clamp('+[13,15,17][opt.font]+'px,'+[2.1,2.55,3.1][opt.font]+'vh,34px)')}
-onresize=resize;resize()
+onresize=resize;resize();crisp.on(resize)
 const empty=()=>({cleared:0,notes:Array(12).fill(0),alt:0,records:{},end:0,day:'',save:null})
 function save(){if(slot>=0&&!g.first){book.save=g;write(slot,book)}}
 function notice(){return storage?'':L('本机禁止保存|Storage is blocked')}

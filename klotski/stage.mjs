@@ -196,9 +196,9 @@ export async function stage(){
  }
  function resize(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
-  renderer.setPixelRatio(quality===1?.82:quality===2?min(devicePixelRatio,2):min(devicePixelRatio,low?1.55:1.4));renderer.setSize(innerWidth,innerHeight)
+  renderer.setPixelRatio(quality===1?.82:crisp.ratio(quality===2?min(devicePixelRatio,2):min(devicePixelRatio,low?1.55:1.4)));renderer.setSize(innerWidth,innerHeight)
  }
- resize();addEventListener('resize',resize);A.room(0);A.layout(start,true);A.tick(0,true)
+ resize();addEventListener('resize',resize);crisp.on(resize);A.room(0);A.layout(start,true);A.tick(0,true)
  await Promise.all(Object.values(tex).map(t=>t.image?null:new Promise(r=>{let id=setInterval(()=>{if(t.image){clearInterval(id);r()}},25)})))
  return A
 }
