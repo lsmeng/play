@@ -1,1 +1,0 @@
-function i(a=navigator){return new Promise(t=>{try{const r=a.locks;if(!r)return t(!0);r.request("undersky:campaign",{ifAvailable:!0},n=>{if(t(!!n),n)return new Promise(()=>{})}).catch(()=>t(!0))}catch{t(!0)}})}export{i as claimCampaign};

@@ -1,8 +1,8 @@
 import {workshop} from './machines.js'
 import {clamp,dist} from './sim.js'
 const gl=new URLSearchParams(location.search).has('gl')||!navigator.gpu
-const T=await import(gl?'./lib/three.module.js':'./lib/three.webgpu.js')
-const pi=Math.PI,{sin,cos,abs,floor}=Math,V=(...a)=>new T.Vector3(...a),C=x=>new T.Color(x)
+const T=await /*again*/__again(()=>import(gl?'./lib/three.module.js':'./lib/three.webgpu.js')/*again*/)
+const pi=Math.PI,{sin,cos,abs,floor,exp}=Math,V=(...a)=>new T.Vector3(...a),C=x=>new T.Color(x)
 function rng(seed){return ()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)}
 let random=rng(72),table=Float32Array.from({length:65536},random)
 function N(x,y){
@@ -328,6 +328,95 @@ export async function makeView(canvas,opt){
  }
  lenses.forEach((o,i)=>{if(!s.ice[i].gone)base.add(o)})
  }
+
+ // Set for the opening only: handwheels, steam jets, a falling pod and its airbag.
+ let stage=null
+ function openStage(s){
+ const g=new T.Group(),ink=(c,m=.3,r=.5,e=0)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,emissive:e})
+ const steelM=ink(0x8d8078,.6,.4),darkM=ink(0x2c2629,.3,.7),rim=new T.TorusGeometry(1.02,.15,12,40),spoke=new T.BoxGeometry(1.95,.16,.13),post=new T.CylinderGeometry(.17,.3,2.4,14),hub=new T.CylinderGeometry(.27,.27,.5,18),foot=new T.BoxGeometry(1.5,.7,1.2)
+ const M=(geo,m,parent)=>{let o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+ const wheels=s.open.valves.map(v=>{
+ const o=new T.Group(),paintM=ink([0xc8402a,0xc8402a,0x2f9ea0,0xe0a33a,0xc8402a,0xc8402a][v.i],.25,.42,0x000000),w=new T.Group()
+ o.position.set(v.x,ground(v.x,v.z),v.z);M(post,steelM,o).position.y=1.35;M(foot,darkM,o).position.y=.62;o.rotation.y=.39
+ w.position.set(0,2.55,.22);w.rotation.x=-.42;o.add(w);const spin=new T.Group();w.add(spin)
+ M(rim,paintM,spin);for(let i=0;i<3;i++)M(spoke,paintM,spin).rotation.z=i*pi/3;M(hub,steelM,spin).rotation.x=pi/2
+ g.add(o);return {spin,paintM}
+ })
+ const bagM=ink(0xfff1df,.02,.85,0x3a1d10),bandM=ink(0xf0803a,.05,.8,0x2a0c02),ballG=new T.SphereGeometry(1,36,20),bandG=new T.TorusGeometry(1,.045,8,48)
+ const bag=new T.Group();for(let i=0;i<5;i++){const o=new T.Group(),a=i*pi*2/5;M(ballG,bagM,o);const b=M(bandG,bandM,o);b.rotation.x=pi/2;b.scale.setScalar(1.004);o.position.set(i<5?sin(a)*2.5:0,1.9,cos(a)*2.5);o.scale.setScalar(2.35);bag.add(o)}
+ g.add(bag)
+ const crew=[kit.unit(19),kit.unit(19)];crew.forEach(o=>g.add(o))
+ const steam=Array.from({length:264},()=>{const o=new T.Sprite(new T.SpriteMaterial({map:dustMap,color:0xffffff,transparent:true,depthWrite:false,fog:false,opacity:0}));g.add(o);return o})
+ const nozzle=Array.from({length:12},()=>sprite(0xe8fbff,1,0,0,0,g,.9)),frost=Array.from({length:4},()=>{const o=new T.Mesh(plane,new T.MeshBasicMaterial({map:halo,color:0xf2fbff,transparent:true,opacity:.8,depthWrite:false}));o.rotation.x=-pi/2;g.add(o);return o})
+ const tail=Array.from({length:46},(_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:dustMap,color:i%2?0xe9b08a:0xfff0dc,transparent:true,depthWrite:false,fog:false}));g.add(o);return o})
+ const ring=Array.from({length:44},(_,i)=>{const o=new T.Sprite(new T.SpriteMaterial({map:dustMap,color:i%2?0xe8a173:0xc97850,transparent:true,depthWrite:false}));g.add(o);return o})
+ const windows=Array.from({length:9},(_,i)=>{const a=.39+(i-4)*.36;return sprite(0xffc27a,1.7,sin(a)*3,3.8,cos(a)*3,g,.9)})
+ const lights=s.nodes.map((n,i)=>sprite(0xffd9a0,i?7:12,n.x,ground(n.x,n.z)+(i?3:4),n.z,g,0))
+ const fireball=sprite(0xffa552,9,0,0,0,g),core=sprite(0xfff3cf,4,0,0,0,g)
+ scene.add(g);stage={g,wheels,bag,crew,steam,nozzle,frost,tail,ring,windows,lights,fireball,core,own:[...wheels.map(w=>w.paintM),steelM,darkM,bagM,bandM],geos:[rim,spoke,post,hub,foot,ballG,bandG]}
+ }
+ function closeStage(){
+ stage.g.traverse(o=>{if(o.isSprite)o.material.dispose()});for(const m of [...stage.own,...stage.frost.map(o=>o.material)])m.dispose();for(const m of stage.geos)m.dispose()
+ scene.remove(stage.g);stage=null
+ }
+ const pad3={x:8*.925-25*.38,z:-8*.38-25*.925},path=u=>{const k=Math.max(0,u)/26;return [pad3.x+k*(50*.925-100*.38),3.9+k**.8*25,pad3.z+k*(-50*.38-100*.925)]}
+ function opening(s,t){
+ const o=s.open,S=stage,now=s.t
+ for(const f of fumes)f.visible=false
+ S.wheels.forEach((w,i)=>{const v=o.valves[i];w.spin.rotation.z=-v.turn*pi*1.75;const glow=v.on?.34+.3*sin(t*6):0;w.paintM.emissive.set([0xff3a18,0xff3a18,0x20d0cc,0xffb020,0xff3a18,0xff3a18][i]).multiplyScalar(glow)})
+ // Every particle is a function of its own birth time, so a shut valve lets the
+ // plume tear away from the pipe and drift off instead of blinking out.
+ const n=o.leaks.length,per=Math.min(88,Math.floor(S.steam.length/Math.max(1,o.leaks.filter(l=>l.shut==null||now-l.shut<2.6).length)))
+ let k=0
+ o.leaks.forEach((l,j)=>{
+ const alive=l.shut==null||now-l.shut<2.6,y0=ground(l.x,l.z)+.75,life=1.9,F=S.frost[j%4]
+ F.visible=true;F.position.set(l.x,ground(l.x,l.z)+.09+j*.004,l.z);F.scale.setScalar(Math.min(8,1+(l.shut==null?now-l.from:Math.max(2,l.shut-l.from))*1.2));F.material.opacity=.72
+ for(let q=0;q<3;q++){const c=S.nozzle[j*3+q];if(!c)break;c.visible=l.shut==null;const d=q*.75+.2;c.position.set(l.x+l.dir[0]*d,y0+l.dir[1]*d,l.z+l.dir[2]*d);c.scale.setScalar(1.5+q*.5+.35*sin(t*61+q*2));c.material.opacity=.85-q*.18}
+ if(!alive)return
+ for(let i=0;i<per&&k<S.steam.length;i++){
+ const p=S.steam[k++],cycle=now/life+i/per,f=cycle%1,age=f*life,born=now-age
+ if(born<l.from||l.shut!=null&&born>l.shut){p.visible=false;continue}
+ const a=i*2.399+Math.floor(cycle)*1.7,push=13.5*(1-(1-f)**2.3),wide=.25+f*3.5*(.35+(i*.618%1)),rise=f*f*2.4
+ p.visible=true;p.position.set(l.x+l.dir[0]*push+cos(a)*wide+f*f*3.2,y0+l.dir[1]*push*.86+sin(a*1.7)*wide*.5+rise,l.z+l.dir[2]*push+sin(a)*wide)
+ p.scale.setScalar(.75+f*6.6);p.material.rotation=a+f*1.2;p.material.opacity=.8*Math.min(1,f*14)*(1-f)**1.15
+ }
+ })
+ for(;k<S.steam.length;k++)S.steam[k].visible=false
+ for(let j=n;j<4;j++){S.frost[j].visible=false;for(let q=0;q<3;q++)S.nozzle[j*3+q].visible=false}
+ const cut=o.valves[2].shut&&!o.won,win=o.won?now-o.won:-1
+ S.windows.forEach((w,i)=>{w.material.color.set(cut?0xff2a12:win>.3?0xc9fff6:0xffc27a);w.material.opacity=cut?(sin(t*9+i)>.2?.95:.12)*(1-.5*o.dark):.6;w.scale.setScalar(cut?2.6:win>.3?1.8:1.4)})
+ // Lights sweep outwards from the pod once everyone is down.
+ S.lights.forEach((w,i)=>{const nn=s.nodes[i],on=win<0?0:sm((win-.5-Math.hypot(nn.x,nn.z)*.045)*3);w.visible=on>0;w.material.color.set(0xa8fff0);w.material.opacity=.3*on})
+ if(win>=0)s.nodes.forEach(nn=>{if(win>.5+Math.hypot(nn.x,nn.z)*.045)nn.live=true})
+ const pad=s.nodes[4],py=ground(pad.x,pad.z),since=o.land!=null?now-o.land:-1,full=o.bag
+ const squash=since>=0?.62*exp(-since*2.1)*cos(since*8.5):0,flap=full<1&&full>0?.09*sin(t*19):0
+ S.bag.visible=full>.01;S.bag.position.set(pad.x,py+.6,pad.z);const size=.12+.88*(1-(1-full)**2)
+ S.bag.scale.set(size*(1+squash*.34+flap),size*(1-squash*.6-flap),size*(1+squash*.34))
+ const falling=o.beat==2
+ capsule.visible=falling;S.fireball.visible=S.core.visible=falling&&since<0
+ if(falling){
+ burn.visible=false;signal.material.opacity=.6+.4*sin(t*8)
+ if(since<0){
+ const [x,y,z]=path(o.fall);capsule.position.set(x,py+y+(full>.1?0:-3),z);capsule.rotation.set(.35*sin(t*1.3),t*.9,.5*sin(t*1.1)*sm(o.fall/5));capsule.scale.setScalar(1.75)
+ const e=S.fireball.position.set(x,py+y+1,z);S.core.position.copy(e);S.fireball.scale.setScalar(10+2*sin(t*37)+o.fall*.62);S.core.scale.setScalar(5+sin(t*53))
+ }else if(full>=.8){
+ const h=4.5*size*(1-squash*.62)+2.6*abs(sin(since*4.1))*exp(-since*1.5)
+ capsule.position.set(pad.x,py+h,pad.z);capsule.rotation.set(.12*sin(since*5)*exp(-since),1.2,.1*cos(since*5)*exp(-since));capsule.scale.setScalar(1.75)
+ }else{capsule.position.set(pad.x,py-.3,pad.z);capsule.rotation.set(.3,1.2,1.25);capsule.scale.setScalar(1.75)}
+ }else capsule.scale.setScalar(1)
+ S.tail.forEach((p,i)=>{
+ const f=(i+t*7%1)/S.tail.length,back=o.fall+f*7.5;p.visible=falling&&back<26&&(since<0||since<2.4)
+ if(!p.visible)return
+ const [x,y,z]=path(back);p.position.set(x+sin(i*5)*f*2.4,py+y+f*2+1,z+cos(i*3)*f*2);p.scale.setScalar(2.4+f*11+o.fall*.12);p.material.rotation=i*2.4;p.material.opacity=.72*(1-f)**1.1*(since<0?1:1-since/2.4)
+ })
+ S.ring.forEach((p,i)=>{
+ p.visible=since>=0&&since<4.5;if(!p.visible)return
+ const a=i*2.399,u=since/4.5,r=3+19*(1-(1-u)**3)*(.6+i%5*.13);p.position.set(pad.x+cos(a)*r,py+.8+u*3.4*(i%3+.4),pad.z+sin(a)*r);p.scale.setScalar(3.4+u*9);p.material.rotation=a+u;p.material.opacity=.75*(1-u)**1.3
+ })
+ S.crew.forEach((c,i)=>{c.visible=win>1.7+i*.5;if(!c.visible)return
+ const u=sm((win-1.7-i*.5)/.6),x=pad.x+7.2+i*2.5,z=pad.z+1.6-i*.9;c.position.set(x,ground(x,z)+(1-u)*2+abs(sin((win+i*.3)*5.2))*.34,z);c.rotation.y=.39+.16*sin(win*4+i);c.scale.setScalar(1.75)})
+ if(cut)sun.intensity*=1-.35*o.dark
+ }
  const cam={yaw:.39,pitch:.63,range:47,x:0,z:0},ray=new T.Raycaster(),mouse=new T.Vector2(),point=V(),target=V(),eye=V()
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();r.setPixelRatio(opt.quality?Math.min(devicePixelRatio,1.5):.78);r.setSize(innerWidth,innerHeight,false)}
  resize();addEventListener('resize',resize)
@@ -349,6 +438,7 @@ export async function makeView(canvas,opt){
  }
  function render(s,mode,t,snap=false,discrete=snap){
  if(s.l!=site){makeLand(s.l);landmarks(s.l)}
+ if(!!stage!=!!s.open||stage&&last!==s){if(stage){closeStage();capsule.scale.setScalar(1)}if(s.open)openStage(s)}
  if(ver!=s.rev||last!==s)assemble(s)
  let v=smoothCar(s,t,discrete),home=mode=='title',car=mode=='car',q=car?v:cam,angle=home?.69+.16*sin(t*.08):car?v.yaw+pi+cam.orbit:cam.yaw
  let pitch=home?-.019:car?.051:cam.pitch,range=home?(camera.aspect<1?24:20.1):car?11.15:cam.range
@@ -363,6 +453,7 @@ export async function makeView(canvas,opt){
  eye.y=Math.max(eye.y,mix(eye.y,ceiling,sm((radius+5-gap)/5)))
  }
  if(s.shake&&!opt.still)eye.x+=.16*sin(t*63)
+ if(s.open&&!opt.still){const k=s.open.shake*.55;eye.x+=k*sin(t*63);eye.y+=k*.8*sin(t*51)}
  camera.position.lerp(eye,snap?1:.18);camera.lookAt(target);camera.updateMatrixWorld()
  for(let i=0;i<units.length;i++){
  let n=s.nodes[i],dx=eye.x-v.x,dz=eye.z-v.z,f=((n.x-v.x)*dx+(n.z-v.z)*dz)/(dx*dx+dz*dz||1)
@@ -416,6 +507,7 @@ export async function makeView(canvas,opt){
  o.position.set(v.x+cos(v.yaw)*d+sin(v.yaw)*z,rover.position.y+.19+u*.51,v.z-sin(v.yaw)*d+cos(v.yaw)*z)
  o.scale.setScalar(.6+u*1.72);o.material.opacity=.22*(1-u)}
  else{o.position.set(target.x+u*164-82,1+i%7*1.8,target.z-65+sin(i*87)*89);o.scale.set(36,6+i%5,1);o.material.opacity=storm?.16:.032}})
+ if(stage)opening(s,t)
  r.render(scene,camera)
  }
  cam.orbit=0;return {cam,render,project,pick,resize,r}

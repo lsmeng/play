@@ -10,13 +10,16 @@ export function sim(l){
  let pieces=l.pieces.map(p=>({...p,w:0,u:0,home:p.z,phase:p.phase||0})),s=pieces[0]
  for(let p of pieces){
  if(p.type==='rope')p.u=.97
- if(p.type==='line')p.tiles=Array.from({length:7},()=>({u:0,w:0}))
+ if(p.type==='line')p.tiles=Array.from({length:p.path?.length||7},()=>({u:p.leg<l.from?1.4:0,w:0}))
  if(p.type==='wheel'){
  p.water=[]
  if(l.sockets)p.socket=l.sockets.findIndex(q=>dist(q,p)<.48)
  }
  }
- return {l,pieces,stops:pieces.filter(p=>p.type==='dock'||p.type==='cup'),t:0,x:s.x,z:s.z,y:0,vx:0,vz:0,vy:0,trail:[],index:0,wait:.25+(s.delay||0)*.2,status:'run',events:[],stars:0,tick:0,hits:0,keys:{},flight:0}
+ const stops=pieces.filter(p=>p.type==='dock'||p.type==='cup'),from=l.from||0
+ // The first machines pick up again from the dock where the chain broke.
+ if(from){s=stops[from];for(let p of pieces)if(p.leg<from){if(p.type==='wheel')p.open=true;if(p.type==='star')p.on=true}}
+ return {l,pieces,stops,t:0,x:s.x,z:s.z,y:0,vx:0,vz:0,vy:0,trail:[],index:from,wait:.25+(s.delay||0)*.2,status:'run',events:[],stars:0,tick:0,hits:0,keys:{},flight:0}
 }
 export function tick(b,held=false){
  if(b.status!=='run')return
@@ -30,21 +33,30 @@ export function tick(b,held=false){
  b.wait=0
  b.vx+=(clip(b.dx||0,-1,1)*16-b.vx*1.46)*dt
  b.vz+=(clip(b.dz||0,-1,1)*16-b.vz*1.46-2.6)*dt
- }else if(b.t>60||b.flight>5.2)return fail('time')
+ }else if(b.t>60||b.flight>(l.first?1.9:5.2))return fail('time')
  const power=b.power=!!src.auto!==!!held
  for(let p of pieces){
+ if(p.off)continue
  switch(p.type){
  case 'wheel':{
  // Water parcels accelerate in a sluice and transfer tangential momentum at the blade radius.
- if(p.socket===-1)break
+ if(p.socket===-1||p.tile!=null&&!p.open&&!pieces.some(o=>o.path&&o.leg===p.leg&&o.tiles[p.tile].u>1))break
  if((power||(!l.live&&!l.free))&&b.tick%4===0)p.water.push({y:1.82,v:0})
  for(let q of p.water){q.v+=14*dt;q.y-=q.v*dt
  if(q.y<.65&&!q.hit){p.w+=.039*Math.max(0,q.v-p.w*.58);q.hit=true}}
  if(p.water[0]?.y<0)p.water.shift()
  p.w*=.991;p.u+=p.w*dt
+ if(p.tile!=null&&p.u>1.36&&!p.open){p.open=true;event('key',p)}
  if(p.u>1.36&&need==='wheel'&&(!l.sockets||p.socket===stops.slice(0,b.index+1).filter(q=>q.need==='wheel').length))unlock('wheel',p);break
  }
  case 'line':{
+ if(p.path){
+ p.tiles.forEach((f,i)=>{
+ let [x,z,,j]=p.path[i]
+ if(j>=0&&!f.u&&!f.w&&p.tiles[j].u>.42&&p.tiles[j].u<1.39){f.w=6;p.front=i;event('note',{x,z},i)}
+ if(f.w>0||f.u>0){f.w+=23*Math.sin(f.u)*dt;f.u+=f.w*dt;if(f.u>1.4){f.u=1.4;f.w=0}}
+ })
+ break}
  let prev
  for(let f of p.tiles){
  if(prev&&prev.u>.46&&f.u<.01&&prev.w>0){f.w=prev.w*.78;prev.w*=.68;event('wood',p)}
@@ -61,6 +73,7 @@ export function tick(b,held=false){
  if(b.wait>0){
  b.x=src.x;b.z=src.z
  if(held&&need==='beat')return
+ if(src.until&&pieces.some(o=>o.type===src.until&&o.leg===b.index-1&&!o.open))return
  b.wait-=dt
  if(b.wait>0)return
  let a=src.a*rad
@@ -89,6 +102,7 @@ export function tick(b,held=false){
  const X=8.7-R,Z=5-R
  collide(1,0,b.x+X);collide(-1,0,X-b.x);collide(0,1,Z+b.z);collide(0,-1,Z-b.z,.42)
  for(let p of pieces){
+ if(p.off)continue
  let x=b.x-p.x,z=b.z-p.z,d=Math.hypot(x,z)||1e-6,a=p.a*rad,c=Math.cos(a),s=Math.sin(a)
  switch(p.type){
  case 'dock':case 'cup':
@@ -101,9 +115,11 @@ export function tick(b,held=false){
  if(need==='beat'&&b.beat<.34)return fail('beat')
  if(need==='jet'&&Math.hypot(b.vx,b.vz)<8.85)return fail('slow')
  if(need&&need!=='beat'&&need!=='boat'&&!b.keys[need])return fail(need)
+ if(p.until&&pieces.some(o=>o.path&&o.leg===p.leg-1&&!o.on))return fail('line')
  b.x=p.x;b.z=p.z;b.vx=b.vz=b.y=b.vy=0
  b.closest=null;b.index++;event('ring',p,b.index);b.keys={};b.flight=0;b.inverted=0
  if(p.type==='cup'){b.status='win';event('win',p);return}
+ if(p.halt){b.status='gap';return}
  b.wait=.44+(p.delay||0)*.2;return
  }break
  case 'star':if(d<.56&&!p.on){p.on=true;b.stars++;event('star',p)}break
@@ -122,7 +138,7 @@ export function tick(b,held=false){
  break}
  case 'jump':if(d<.59&&!p.on&&b.y===0&&c*b.vx+s*b.vz>=Math.hypot(b.vx,b.vz)*Math.cos(35*rad)){b.vy=4.65;event('launch');p.on=true;unlock('jump',p)}break
  case 'leaf':if(d<.57&&power)unlock('leaf',p);break
- case 'line':if(d<.61&&!p.on&&b.y<.34){p.on=true;p.tiles[0].w=Math.max(4,Math.hypot(b.vx,b.vz)*1.1);b.vx*=.95;b.vz*=.95;event('wood',p)}break
+ case 'line':if(d<.61&&!p.on&&b.y<.34){p.on=true;p.tiles[0].w=Math.max(p.path?6:4,Math.hypot(b.vx,b.vz)*1.1);b.vx*=.95;b.vz*=.95;event('wood',p)}break
  case 'jet':if((power||(!l.live&&!l.free))&&d<.86){b.vx+=dt*24*c;b.vz+=dt*24*s;unlock('jet',p)}break
  case 'mag':if((power||(!l.live&&!l.free))&&d<3.5&&d>.01){let f=dt*18/((d*d+.36)*d);b.vx-=x*f;b.vz-=z*f;if(d<1.95)unlock('mag',p)}break
  }

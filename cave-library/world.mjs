@@ -3,6 +3,7 @@ import {patrol} from './night.mjs'
 import * as T from './lib/three.module.js'
 import {mergeGeometries} from './lib/buffer.js'
 import {fresco,canvas,pen,wheel,drawBoard} from './paint.mjs'
+import {stage,view,wake,brightness} from './first.mjs'
 import {spans,beacon as lightState,floorY,types,rand,TAU,place,colors,open,clamp} from './logic.mjs'
 const V=T.Vector3,PI=Math.PI,loader=new T.TextureLoader(),tex={}
 for(let i of [1,3,4,5,7])for(let p of ['c','n']){
@@ -13,7 +14,7 @@ document.body.prepend(gl.domElement)
 gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFShadowMap;gl.shadowMap.autoUpdate=false;gl.toneMapping=T.ACESFilmicToneMapping;gl.toneMappingExposure=1.14
 export const cam=new T.PerspectiveCamera(59,1,.055,160),renderer=gl
 cam.rotation.order='YXZ'
-let nKey,scene,batch,level,R,boxes,anims,boards,oil,lamp,light,cloths,board,grid,targets,look,prev='',scale=1
+let nKey,scene,batch,level,R,boxes,anims,boards,oil,lamp,light,cloths,board,grid,targets,look,prev='',scale=1,novice=false,sky=null,opening=null,dims=[],now={}
 export function size(q=1){
  scale=q;gl.setPixelRatio(q);gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 }
@@ -37,8 +38,8 @@ function ring(p,m,x,y,z,r,d,n=72){put(new T.TorusGeometry(r,d,8,n),m,p,x,y,z)}
 function tile(p,m,x,y,z,w,h){return mesh(new T.PlaneGeometry(w,h),m,p,x,y,z)}
 function fire(p,x,y,z,h){
  let m=new T.SpriteMaterial({map:oil,color:0xff9134,transparent:true,blending:T.AdditiveBlending,depthWrite:false})
- let s=new T.Sprite(m);s.position.set(x,y,z);p.add(s);let a=R()*7
- anims.push(t=>{let k=h*(1+.08*Math.sin(t*14+a)+.046*Math.sin(25*t));s.scale.set(k,k*1.14,1)})
+ let s=new T.Sprite(m);s.position.set(x,y,z);p.add(s);let a=R()*7,far=s.getWorldPosition(new V()).z
+ anims.push(t=>{let k=(novice?wake(now,far):1)*h*(1+.08*Math.sin(t*14+a)+.046*Math.sin(25*t));s.scale.set(k,k*1.14,1)})
 }
 function crag(p,x,y,z,w,h,d,m){
  let g=new T.SphereGeometry(1,20,18),a=g.attributes.position,b=g.attributes.uv
@@ -57,6 +58,7 @@ function shaft(x,y,z,dx,dz,r,color,alpha){
  fragmentShader:`varying vec2 v;varying vec3 n,w;uniform vec3 col;uniform float alpha;
  void main(){float f=clamp(dot(normalize(n),-normalize(w)),0.,1.);float k=sin(v.x*119.)*.05+sin(v.x*62.)*.08+.85;
  gl_FragColor=vec4(col,k*pow(f,1.9)*alpha*smoothstep(0.,.32,v.y)*smoothstep(0.,4.,length(w))*(.55+v.y));}`})
+ dims.push(k=>m.uniforms.alpha.value=alpha*k)
  let s=mesh(geo,m);s.quaternion.setFromUnitVectors(new V(0,-1,0),d.normalize());s.position.lerpVectors(a,b,.5)
 }
 let isNight=false,atlasLevel=-1,paintings=new Map()
@@ -65,8 +67,8 @@ function muralSheet(l,i){
  if(!paintings.has(i))paintings.set(i,fresco(l,i!==0,i===-1,Math.max(0,i)))
  return paintings.get(i)
 }
-export function build(l=0,night=null){
- nKey=night;isNight=!!night
+export function build(l=0,night=null,first=false){
+ novice=first;opening=null;dims=[];nKey=night;isNight=!!night
  if(scene){
  let all=new Set();scene.traverse(o=>{o.geometry&&all.add(o.geometry);if(o.material){all.add(o.material);for(let k of [o.material.map,o.material.normalMap])if(k&&!Object.values(tex).includes(k))all.add(k)}o.shadow?.dispose();if(o.isReflector)o.getRenderTarget().dispose()});all.forEach(a=>a.dispose());gl.renderLists.dispose()
  }
@@ -78,6 +80,8 @@ export function build(l=0,night=null){
  let amb=new T.HemisphereLight(cold?0xbcdfff:0xffe5d6,0xe39363,cold?.95:1.17);scene.add(amb)
  let sun=new T.DirectionalLight(cold?0xc2edff:0xffde9e,cold?3:4.4);sun.position.set(10,25,5);sun.target.position.set(-3,0,-7);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=true
  Object.assign(sun.shadow.camera,{left:-26,right:26,top:25,bottom:-25,near:.5,far:71});sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.026;sun.shadow.bias=-.00015
+ if(first){let sky=scene.background.clone(),fog=scene.fog.color.clone(),night=new T.Color(0x16202c),dusk=new T.Color(0x170e0a)
+ dims.push(k=>{amb.intensity=1.17*(.1+.9*k);sun.intensity=4.4*(.05+.95*k);scene.background.copy(night).lerp(sky,k);scene.fog.color.copy(dusk).lerp(fog,k)})}
  let c=canvas(128),gr=c.createRadialGradient(64,64,1,64,64,64)
  for(let [p,v] of [[0,1],[.046,1],[.12,.65],[.3,.21],[.6,.068],[1,0]])gr.addColorStop(p,'rgba(255,249,213,'+v+')')
  c.fillStyle=gr;c.fillRect(0,0,128,128);oil=map(c.canvas)
@@ -97,10 +101,11 @@ export function build(l=0,night=null){
  cyl(p,coals,x,y+1.02*k,z,.33*k,.035*k)
  let m=new T.SpriteMaterial({map:ember,transparent:true,depthWrite:false,toneMapped:false})
  let flicker=new T.Sprite(m),phase=R()*7;p.add(flicker);flicker.center.set(.5,.08)
- flicker.position.set(x,y+1.025*k,z)
+ flicker.position.set(x,y+1.025*k,z);let far=flicker.getWorldPosition(new V()).z
  anims.push(t=>{
  let pulse=.11*Math.sin(17*t+phase)+.08*Math.sin(11*t-phase)
- flicker.scale.set(k*(.69-pulse*.6),k*(.79+pulse),1)
+ let up=novice?wake(now,far):1
+ flicker.scale.set(up*k*(.69-pulse*.6),up*k*(.79+pulse),1)
  m.rotation=.105*Math.sin(7*t+phase)+pulse*.53
  })
  fire(p,x,y+1.2*k,z,4*k)
@@ -153,6 +158,8 @@ export function build(l=0,night=null){
  let silk=mat(l%2?0x34908b:0xb42415,4);silk.side=T.DoubleSide
  function veil(x,z,y,h,w){
  let geo=new T.PlaneGeometry(w,h,16,32),pos=geo.attributes.position,uv=geo.attributes.uv
+ // Keep the mirror rows clear of hanging silk
+ if(novice&&Math.abs(x)<7.4&&y-h<6.4)x=Math.sign(x)*7.4
  for(let i=0;i<pos.count;i++){let a=uv.getX(i),b=uv.getY(i)
  pos.setXYZ(i,(a-.5)*w+Math.sin(b*5)*w*.13,(b-.5)*h+.15*Math.sin(a*9),Math.sin(a*15+b)*.17+.55*Math.cos(b*6))}
  geo.computeVertexNormals();let v=mesh(geo,silk,scene,x,y-h/2,z);v.castShadow=true;cloths.push([pos,pos.array.slice(),R()*8])
@@ -166,6 +173,7 @@ export function build(l=0,night=null){
  panel.map=panel.emissiveMap=map(muralSheet(l,i));panel.emissive.setScalar(.22)
  panels.push(panel)
  }
+ if(first)dims.push((k,late)=>panels.forEach((m,i)=>m.emissive.setScalar((i?.22:.25)*(.06+.94*k)+(i?0:late))))
  for(let i=0;i<6;i++){
  let {x,z,a}=place(i,l),p=group(scene,x,floorY(l,x,z),z,a),center=i===0||i===5
  box(p,dark,0,3.1,-.53,10,6.5,1)
@@ -192,16 +200,16 @@ export function build(l=0,night=null){
  let emblem=group(p,0,5.85,.56)
  let seal=mesh(new T.TorusGeometry(.34,.06,10,36),basic(0xffcc78),emblem)
  let core=mesh(new T.OctahedronGeometry(.21),basic(0xffedb5),emblem)
- let wipe=tile(p,new T.MeshBasicMaterial({map:fragments,transparent:true,opacity:0}),0,2.94,.061,7,5)
+ let wipe=tile(p,new T.MeshBasicMaterial({map:fragments,transparent:true,opacity:0}),0,2.94,.061,7,5),spread={value:0}
  let uv=wipe.geometry.attributes.uv
  for(let k=0;k<uv.count;k++)uv.setXY(k,(i%3+uv.getX(k))/3,(1-(i/3|0)+uv.getY(k))/2)
  let u={value:new V()}
  wipe.material.onBeforeCompile=shader=>{
- shader.uniforms.beam=u
+ shader.uniforms.beam=u;shader.uniforms.spread=spread
  shader.vertexShader='varying vec3 worldP;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nworldP=(modelMatrix*vec4(position,1.)).xyz;')
- shader.fragmentShader='varying vec3 worldP; uniform vec3 beam;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','if(opacity<0.9) diffuseColor.a*=smoothstep(.921,.985,dot(normalize(worldP-cameraPosition),beam));\n#include <opaque_fragment>')
+ shader.fragmentShader='varying vec3 worldP; uniform vec3 beam;uniform float spread;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','if(opacity<0.9||spread>0.&&spread<1.) diffuseColor.a*=smoothstep(.921-spread*2.2,.985-spread*2.,dot(normalize(worldP-cameraPosition),beam));\n#include <opaque_fragment>')
  }
- boards.push({p,seal,core,wipe,u})
+ boards.push({p,seal,core,wipe,u,spread})
  }
  for(let i=0;i<6;i++){let j=i%2?1:-1
  for(let k=0;k<5;k++){
@@ -535,8 +543,12 @@ export function build(l=0,night=null){
  timber(p,gold,j*.76,.05,.16,2.02,.05,.052).rotation.z=j*.28
  for(let k=0;k<6;k++)timber(p,k%2?gold:red,j*(.37+.17*Math.sin(k)),-.5-k*.259,0,.12,.32,.071).rotation.z=j*Math.cos(k)*.48
  }
- badge(group(p,0,0,.22),o.c,.53)
- anims.push(t=>{p.position.set(o.x,o.y,o.z);p.visible=!o.done;p.rotation.z=.19*Math.sin(t*2+i)})
+ let eye=badge(group(p,0,0,.22),o.c,.53),flash=new T.Sprite(new T.SpriteMaterial({map:oil,color:colors[o.c],transparent:true,blending:T.AdditiveBlending,depthWrite:false})),gone=o.done?9:0,was=0
+ flash.position.z=.4;p.add(flash)
+ anims.push(t=>{
+ let dt=Math.min(.1,Math.max(0,t-was));was=t;if(o.done)gone+=dt
+ let e=gone;flash.visible=!!o.done;flash.scale.setScalar(2.4+9*Math.exp(-e*4)+e*1.2);flash.material.opacity=Math.max(0,1-e/1.7)
+ p.visible=e<1.7;p.position.set(o.x,o.y+4.2*e*e,o.z-2*e);p.rotation.z=.19*Math.sin(t*2+i)*(1+e*2);eye.scale.setScalar(.53*(1+.5*Math.exp(-e*5)*(e>0)))})
  }
  if(m===6){
  badge(p,o.c,.64)
@@ -662,9 +674,10 @@ export function build(l=0,night=null){
  }
  let ruby=mesh(new T.OctahedronGeometry(.39),rmat,relic)
  fire(relic,0,0,.11,4);mark.rotation.x=-PI/2
+ if(first)opening=stage({scene,anims,mesh,group,mat,basic,map,oil,tex})
  let pulse=new T.PointLight(0xffffff,0,6);scene.add(pulse)
  anims.push((t,g)=>{
- relic.visible=!!g.trial;mark.visible=halo.visible=false;pulse.intensity=0
+ relic.visible=!!g.trial;mark.visible=halo.visible=false;pulse.intensity=0;pulse.distance=6;if(opening?.rider(g,pulse))return
  if(g.trial){
  let b=lightState(g)
  let eye=cam.position
@@ -718,13 +731,19 @@ export function coords(x,y){
  let hit=ray.intersectObject(board)[0];if(hit)return [Math.floor(hit.uv.x*7),Math.floor((1-hit.uv.y)*5)]
 }
 export function render(g,mode,t,dt,settings){
- if(level!==g.level||nKey!==(g.night??null))build(g.level,g.night)
+ now=g;if(level!==g.level||nKey!==(g.night??null)||!g.night&&novice!==!!g.novice)build(g.level,g.night,!!g.novice&&!g.night&&!g.level)
+ let day=novice?brightness(g):1,late=novice&&g.first?Math.max(0,day-.6)*.75:0;dims.forEach(f=>f(day,late))
+ // Tall screens look past the wall while a mural is open. Keep that gap dark.
+ if(sky!==scene.background){sky=scene.background;sky.day=sky.clone()}
+ if(g.b&&cam.aspect<.8)sky.set(0x24140d);else if(!dims.length||!novice)sky.copy(sky.day)
  let title=mode==='title'||mode==='slots',s=g.b
  let pos=new V(g.x,1.84+floorY(level,g.x,g.z)+(settings.still?0:.034*Math.sin(g.steps*2)),g.z),a=g.a,p=g.p
  if(g.night?.mode===2){pos.y=g.night.alt;a=0;p=.08}
  if(g.night?.mode===5){pos.set(0,10.5,11.5);a=0;p=-.73}
  if(g.night&&[7,8,10].includes(g.night.mode)){a=0;p=.18}
  if(title){pos.set(-3.3,2.36,-2.6);a=-.11+.075*Math.sin(t*.12);p=.34}
+ let intro=g.first&&mode!=='title'&&mode!=='slots'?view(g.first,cam.aspect,settings.still):null
+ if(intro){pos.set(intro.x,intro.y,intro.z);a=0;p=intro.p}
  // Clip the nave and hanging banners in front of the wall during close inspection.
  let clip=s?Math.max(6.55,7.1/cam.aspect)-.46:.055
  if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
@@ -732,23 +751,24 @@ export function render(g,mode,t,dt,settings){
  let station=place(g.j,level),d=clip+.46
  pos.set(station.x+d*Math.sin(station.a),2.94+floorY(level,station.x,station.z),station.z+d*Math.cos(station.a));a=-station.a;p=0
  board.position.set(station.x+.09*Math.sin(station.a),2.94+floorY(level,station.x,station.z),station.z+.09*Math.cos(station.a));board.rotation.y=station.a
- let hash=[g.level,g.j,s.m,s.c,s.x,s.y,s.fail,s.win,(s.l===12?s.flash>0:s.l===4?s.live:s.l===2?s.stream>0:s.l===3?s.active:s.l===5?s.show<s.seq.length+1||s.flash>0:false)?Math.floor(t*24):0,s.l===12?!!s.flash:s.l===2?s.vol.join():0,s.l===5?s.bell+':'+!!s.flash:0,settings.en].join()
+ let hash=[g.level,g.j,s.m,s.c,s.x,s.y,s.fail,s.win,(s.l===12?s.flash>0||s.pop>0:s.l===4?s.live:s.l===2?s.stream>0:s.l===3?s.active:s.l===5?s.show<s.seq.length+1||s.flash>0:false)?Math.floor(t*24):0,s.l===12?!!s.flash:s.l===2?s.vol.join():0,s.l===5?s.bell+':'+!!s.flash:0,settings.en].join()
  if(hash!==prev){drawBoard(grid,s,settings.en);board.material.map.needsUpdate=true;prev=hash}
  }else prev=''
  let f=s||settings.still||g.night?.mode>=4||dt>.3?1:1-Math.exp(-dt*11)
  cam.position.lerp(pos,f);cam.rotation.x+=(p-cam.rotation.x)*f
  cam.rotation.y+=Math.atan2(Math.sin(-a-cam.rotation.y),Math.cos(-a-cam.rotation.y))*f
- board.visible=!!s;lamp.visible=!(s||title||g.night?.dark||g.night?.mode===5);lamp.rotation.y=.3+Math.sin(t)*.07;lamp.position.x=cam.aspect*.236;lamp.position.y=-.275+.006*Math.sin(t*2)
+ board.visible=!!s;lamp.visible=!(s||title||intro||g.night?.dark||g.night?.mode===5);lamp.rotation.y=.3+Math.sin(t)*.07;lamp.position.x=cam.aspect*.236;lamp.scale.setScalar(cam.aspect<.8?.66:1);lamp.position.y=(cam.aspect<.8?-.33:-.275)+.006*Math.sin(t*2)
  for(let i=0;i<6;i++){
- let {core,seal,wipe,u}=boards[i];cam.getWorldDirection(u.value);let active=open(g,i)
- core.visible=active&&!g.night;core.rotation.y=t*1.8;seal.material.color.setHex(active?0xffd885:g.done>>i&1?0x91ffd0:0x493021)
- wipe.material.opacity=s&&g.j===i?0:g.done>>i&1?.94:g.c===(i+1)%3?.87:0
+ let {core,seal,wipe,u,spread}=boards[i];cam.getWorldDirection(u.value);let active=open(g,i)
+ core.visible=active&&!g.night&&!g.first;core.rotation.y=t*1.8;seal.material.color.setHex(active?0xffd885:g.done>>i&1?0x91ffd0:0x493021)
+ wipe.material.opacity=s&&g.j===i?0:g.done>>i&1?.94:g.c===(i+1)%3&&!g.novice?.87:0
  }
+ if(g.novice&&!g.night&&!g.b)for(let i=1;i<6;i++){let v=boards[i].spread;if(!(g.done>>i&1))v.value=0;else if(v.value<1)v.value=Math.min(1,v.value+Math.min(dt,.1)*(v.value?.75:.01/Math.max(.001,Math.min(dt,.1))))}
  for(let [a,orig,k] of cloths){
  for(let i=0;i<a.count;i++){let h=(i/17|0)/32;a.array[i*3+2]=orig[i*3+2]+h*Math.sin(h*6-t*1.5+k)*.56}a.needsUpdate=true}
  anims.forEach(fn=>fn(t,g))
  if(light.castShadow&&!s&&!title)gl.shadowMap.needsUpdate=true
- light.position.copy(cam.position).add(new V(.24,-.15,-.19).applyQuaternion(cam.quaternion));light.color.set(colors[g.c]);light.intensity=s?18:title||g.night?.dark?0:g.night?.mode===1?11:g.night?.mode===5?0:g.night?.pulse>0?149:76
+ light.position.copy(cam.position).add(new V(.24,-.15,-.19).applyQuaternion(cam.quaternion));light.color.set(colors[g.c]);light.intensity=s?18:title||intro||g.night?.dark?0:g.night?.mode===1?11:g.night?.mode===5?0:g.night?.pulse>0?149:76
  light.target.position.copy(cam.position).add(cam.getWorldDirection(new V()).multiplyScalar(5))
  gl.render(scene,cam)
 }

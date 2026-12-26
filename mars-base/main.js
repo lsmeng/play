@@ -4,6 +4,7 @@ import {start,step,act,forecast,quota,mission,limit,dist,clamp,active,cost,tug,c
 import {sensors,names,stories,task,special} from './site.js'
 import {makeView} from './view.js'
 import {audio,cue,music,arrivals} from './audio.js'
+import {cold} from './open.js'
 const $=s=>document.querySelector(s),param=new URLSearchParams(location.search),small=()=>innerWidth<740||innerHeight<510
 const read=(k,d)=>JSON.parse(localStorage.getItem('rp-'+k)||'null')??d,write=(k,d)=>localStorage.setItem('rp-'+k,JSON.stringify(d))
 let opt=read('opt',{quality:small()?0:1,en:+!!window.startEnglish,volume:46,still:0,access:0,size:0,keys:['w','s','a','d','r',' ','q','e']}),meta=read('meta',{wins:{},badges:[],slot:1}),muted=param.has('mute')
@@ -20,7 +21,7 @@ const B=(id,x,y,c)=>btn(id,t(x,y),c),prime=(id,x,y)=>B(id,x,y,'prime'),field=(a,
 const back=()=>B('back','返回','Back'),homeBtn=()=>B('home','主菜单','Title'),wrap=x=>'<nav>'+x+'</nav>'
 const earn=i=>{if(!meta.badges.includes(i)){meta.badges.push(i);write('meta',meta);caption=now+3;selected=i}}
 const badges=['初次施工|First build','闭环|Closed loop','火星车手|Driver','冰下水|Ice water','合成氧|New air','现场抢修|Mechanic','赶上投送|Catch','临时隔离|Isolation','充满电池|Full charge','紧急救生|Reserve','抢先发货|Rush load','行驶千米|One kilometre','调度员|Dispatcher','强化改造|Retrofit','严酷胜利|Hard win','限材胜利|Lean win','无尽第四幕|Endless IV','完整远征|Expedition',...names]
-function save(){if(mode!='title'&&!s.end)write('slot'+slot,{s,rate,mode})}
+function save(){if(mode!='title'&&mode!='open'&&!s.end)write('slot'+slot,{s,rate,mode})}
 function apply(){
  write('opt',opt);document.documentElement.style.setProperty('--scale',opt.size?1.14:1)
  document.documentElement.style.setProperty('--a',opt.access?'#fff46e':'#9be8df')
@@ -41,6 +42,12 @@ function atlas(){
  return '<div class=atlasTitle>'+t('值守完成 ','Cleared ')+total+'/12　　'+t('◆ 依次标记值守、严酷、限材','◆ marks Watch, Harsh and Lean in order')+'</div><div class="grid atlas">'+names.map((n,i)=>btn('level'+i,profile(i)+'<strong>'+pad(i+1)+'　'+tr(n)+'</strong><small>'+tr(routeGoals[i])+'</small><small>'+[0,1,2].map(m=>meta.wins[i+'-'+m]?'◆':'◇').join(' ')+(meta.saved?.[i]?'　✚ '+meta.saved[i]:'')+'</small>')).join('')+'</div>'+wrap(homeBtn())
 }
 
+// Loss: how close it was. Win: what the next site asks for.
+function ending(){
+ if(s.end>0)return s.l<11?'<p><b>'+t('下一站　','Next　')+tr(names[s.l+1])+'</b>　'+tr(routeGoals[s.l+1])+'</p>':''
+ const left=Math.max(1,Math.ceil(quota(s)-s.work)),part=(s.stage*100+Math.min(99,Math.floor(s.work/quota(s)*100)))/3
+ return '<p><b>'+(s.mode==3?t('撑到第 '+(s.stage+1)+' 幕','You reached shift '+(s.stage+1)):t('第 '+(s.stage+1)+' 幕，全程走了 '+Math.floor(part)+'%','Shift '+(s.stage+1)+' of 3, '+Math.floor(part)+'% of the way'))+'</b>　'+(s.work>=quota(s)?t('货已装满，只差现场任务','Cargo was full. Only the field task was left'):t('这一幕还差 '+left+' 货','This shift was '+left+' cargo short'))+'</p>'
+}
 const keyLabel=i=>opt.keys[i]===' '?t('空格','Space'):opt.keys[i].toUpperCase()
 const driveKeys=()=>[0,2,1,3].map(keyLabel).join('')
 function menu(k){
@@ -86,7 +93,7 @@ function menu(k){
  out=(s.tugShift===s.stage-1?t('快船已交接 · 已加8件。','Tug docked · 8 parts added. '):'')+t('装载完成，选一项带入下一幕。另有7件可用。','Load secure. Keep one retrofit and 7 more parts.')+wrap(s.choice.map((x,i)=>btn('perk'+i,tr(perk[x])+(s.bonus.includes(x)&&x!==8?t('（已有，不叠加）',' (owned, no stacking)'):''))).join(''))
  }else if(k=='end'){
  title=s.end>0?(s.l==11?t('地面仍在呼吸','Still breathing'):t('交付完成','Cargo away')):t('值守中断','Station lost')
- out=tr(names[s.l])+'　'+timer(s.t)+'　'+t('快船 ','Tugs ')+(s.tugCount||0)+'　'+t('抢修','Repairs')+' '+s.repairs+'　'+s.km.toFixed(2)+' km　'+t('救援 ','Rescues ')+(s.saved||0)+(s.mode===3?'':'/3')+'<p>'+(s.end>0?s.l==11?t('最后一级划过盖尔的晨光。轨道上传来回音，下一艘船已经转向。地面的灯还亮着。','The last stage arcs across Gale. A second ship changes course. The lights below are still on.'):tr(stories[s.l+1]):tr(['失压。补断管，接电解器，及时开应急瓶。|Pressure loss. Repair, make oxygen or use a reserve.','断电。提前接入电池和热机。|Power loss. Add batteries and an RTG.','辐射。接入掩体。|Radiation. Connect shelter.','现场事故。检查本关任务。|Field accident. Check the site objective.','错过窗口。满足现场条件并保持生产。|Missed window. Finish field tasks and sustain production.'][s.reason]))+'</p>'+wrap((s.end>0&&s.l<11?prime('next','下一站','Next site'):'')+B('retry','立即重试','Retry')+homeBtn())
+ out=tr(names[s.l])+'　'+timer(s.t)+'　'+t('快船 ','Tugs ')+(s.tugCount||0)+'　'+t('抢修','Repairs')+' '+s.repairs+'　'+s.km.toFixed(2)+' km　'+t('救援 ','Rescues ')+(s.saved||0)+(s.mode===3?'':'/3')+'<p>'+(s.end>0?s.l==11?t('最后一级划过盖尔的晨光。轨道上传来回音，下一艘船已经转向。地面的灯还亮着。','The last stage arcs across Gale. A second ship changes course. The lights below are still on.'):tr(stories[s.l+1]):tr(['失压。补断管，接电解器，及时开应急瓶。|Pressure loss. Repair, make oxygen or use a reserve.','断电。提前接入电池和热机。|Power loss. Add batteries and an RTG.','辐射。接入掩体。|Radiation. Connect shelter.','现场事故。检查本关任务。|Field accident. Check the site objective.','错过窗口。满足现场条件并保持生产。|Missed window. Finish field tasks and sustain production.'][s.reason]))+'</p>'+ending()+wrap((s.end>0&&s.l<11?prime('next','接着去下一站','On to the next site'):'')+(s.end<0?prime('retry','马上再来','Go again'):B('retry','再打一次','Replay'))+homeBtn())
  }
  main.className=home?'home':'';main.innerHTML='<article class="'+(wide?'wide':'')+'">'+(title?'<h2>'+title+'</h2>':'')+out+'</article>';main.scrollTop=0
 }
@@ -100,6 +107,10 @@ function send(k,...p){
  return ok
 }
 let radioOpen=false,showFlow=false,dragBtn=null
+// First visit: straight into a live emergency, menus afterwards.
+const opened=()=>{meta.opened=1;write('meta',meta)}
+const co=cold({view,t:(a,b)=>t(a,b),still:()=>opt.still,done(){opened();level=diff=0;mode='base';begin(0,0);s.lite=1;save()},skip(){opened();menu('home')}})
+function openCold(beat=0){page='open';mode='open';main.hidden=hud.hidden=true;s=co.run(beat);view.render(s,'base',now,true);co.draw()}
 function choose(k){
  focus=null;first=-1;tool=0
  if(k==9){mode=mode=='car'?'base':'car';cam.orbit=0;if(mode==='car')earn(2)}
@@ -110,14 +121,21 @@ function choose(k){
  else{mode='base';tool=k}
 }
 function action(id){
- tip.textContent='';audio(muted?0:opt.volume);cue('tap')
+ tip.textContent='';audio(muted?0:opt.volume)
+ if(page=='open'){
+ if(id=='cen'){opt.en=1-opt.en;apply();document.title=opt.en?'Residual':'余压 / Residual';openCold(co.o.beat)}
+ else{const again=co.act(id);if(again)s=again}
+ return
+ }
+ cue('tap')
  let x=id.match(/^([^0-9]+)(\d+)?$/),k=x?.[1],i=Number(x?.[2])
  if(['en','size','access','still','quality'].includes(k)){opt[k]=1-opt[k];apply();view.resize();menu(page)}
  else if(k=='key'){listen=i;$('[data-do="'+id+'"]').textContent='…'}
  else if(k=='back')menu(mode=='title'?'home':'pause')
  else if(k=='save'||k=='cycle'){slot=k=='cycle'?slot%3+1:i;meta.slot=slot;write('meta',meta);if(k=='save')save();menu(page)}
  else if(k=='resume')resume(i)
- else if(k=='level'||k=='next'){level=k=='next'?s.l+1:i;menu('brief')}
+ else if(k=='next')begin(s.l+1,s.mode)
+ else if(k=='level'){level=i;menu('brief')}
  else if(k=='diff'){diff=i;menu('brief')}
  else if(k=='start')begin()
  else if(k=='manual')menu('help')
@@ -141,6 +159,7 @@ function action(id){
  else if(k=='drop'){send(k,i);focus=null}
  else if(k=='ride'){let o=i==6?sensors[2]:i==5?s.coring:i==4?s.fork:i==1?s.drop:i==2?s.target:i==3?s.pipes[focus[1]]:s.nodes[0];if(o){let keep=i==3?focus:null;if(mode!='car')choose(9);focus=keep;send('go',o.x,o.z)}}
  else if(k=='tips')guide=!guide
+ else if(id=='spot'){const n=lite(),q=n&&spotFor(n);if(q){if(n===8)send('link',...pairUp());else if(n===9||n===12){s.sprang=1;send('sprint')}else if(n>9)send('valve',litePipe);else send('build',n,q.x,q.z)}}
  else if(k=='spot'){mode='base';let o=s.nodes[i];if(o){cam.x=o.x;cam.z=o.z;cam.range=31;focus=['node',i]}}
  else send(k,i)
  paint()
@@ -168,6 +187,58 @@ function ticker(){
  let temp=f?'<span class="'+(frozen?'warn':'')+'">'+t('最低管温 ','Min ')+num(cold)+'°C</span>':''
  let urgent=s.net<0?Math.ceil(s.charge/(-s.net)):Infinity
  return '<div class=tele>'+lines+'<div><b class="'+(low?'warn':'')+'">'+n.p.toFixed(1)+' kPa</b>　'+temp+'</div></div><div class=track><i style="width:'+k*100+'%"></i></div><div class=diag>'+(bad||(s.work>=quota(s)?t('已装满','Full'):t('持续装载','Loading')))+'　'+Math.floor(s.work)+' / '+quota(s)+(urgent<140?'　<span class=warn>'+t('耗尽 ','Dry ')+urgent+'s</span>':'')+'</div>'
+}
+// People arriving from the opening build their first four units with one tap
+// each, on a marked spot, before the full console appears. Costs are unchanged.
+const order=[1,3,2,6]
+const pairUp=()=>[1,2].map(k=>s.nodes.findIndex(n=>n.k===k))
+const pairLinked=()=>{const [a,b]=pairUp();return s.pipes.some(e=>e.a===a&&e.b===b||e.a===b&&e.b===a)}
+// 1,3,2,6 build · 8 spare pipe · 9 express · 10 shut · 11 reopen · 12 ease off · -1 nothing to tap
+let litePipe=0
+function lite(){
+ if(!s.lite)return 0
+ if(s.l||s.stage||s.end||s.t>=72||s.pipes.some(e=>e.broken&&e.closed)){s.lite=0;return 0}
+ litePipe=s.pipes.findIndex(e=>(e.failAt||e.broken)&&!e.closed);if(litePipe>=0)return 10
+ litePipe=s.pipes.findIndex(e=>e.closed&&!e.failAt);if(litePipe>=0)return 11
+ const next=order.find(k=>!s.nodes.some(n=>n.k===k));if(next)return next
+ if(!pairLinked())return 8
+ if(s.fast&&s.water<13)return 12
+ return !s.fast&&!s.sprang&&!sprintIssue(s)?9:-1
+}
+function liteText(k){
+ if(k===10&&s.pipes[litePipe].broken)return t('漏气了!点一下关阀','It\u2019s leaking. Tap to shut the valve')
+ if(k===-1)return s.pipes.some(e=>e.closed)?t('关住了,等冰化开','Shut in time. Let it thaw'):s.fast?t('货涨得快,水也掉得快','Loading fast, and burning through water'):t('货装满就发车','The ship leaves when it\u2019s full')
+ return t(...liteLine[k])
+}
+function spotFor(k){
+ if(k<0)return null
+ if(k===10||k===11)return s.pipes[litePipe]
+ if(k===8||k===9||k===12){const [a,b]=pairUp().map(i=>s.nodes[i]);return dist(a,b)<=35?{x:(a.x+b.x)/2,z:(a.z+b.z)/2}:null}
+ if(k===1)return s.ice.filter(o=>!o.gone).sort((a,b)=>dist(a,s.nodes[0])-dist(b,s.nodes[0]))[0]
+ const [r,f]={3:[13,-4],2:[-13,8],6:[0,-14]}[k]
+ for(let i=0;i<40;i++){
+ const a=Math.atan2(f,r)+(i%2?1:-1)*Math.ceil(i/2)*.17,l=Math.hypot(r,f)+(i>20?3:0),u=Math.cos(a)*l,v=Math.sin(a)*l,q={x:Math.round(u*.925+v*.38),z:Math.round(-u*.38+v*.925)}
+ if(s.nodes.every(n=>dist(n,q)>9)&&s.ice.slice(0,4).every(n=>dist(n,q)>8))return q
+ }
+}
+const spot=document.createElement('button');spot.className='pin hint';spot.id='spot';spot.dataset.do='spot';spot.hidden=true
+spot.innerHTML='<span></span><i></i>'+co.hand;hud.append(spot)
+// While the hold fills, drift down towards the station until the player takes the camera.
+let liteCam=null,liteFast=false,spotKind=0
+function glide(k){
+ if(!k||opt.still){liteCam=null;return}
+ if(!liteCam||liteCam.s!==s)liteCam={s,range:cam.range,at:now,free:false}
+ if(liteCam.free||k>0&&k<9)return
+ const f=.012;cam.pitch+=(.4-cam.pitch)*f;cam.range+=(liteCam.range*(innerWidth<innerHeight?.98:.74)-cam.range)*f;cam.yaw+=(.39+.3-cam.yaw)*f*.5
+}
+function placeSpot(){
+ const k=page||mode=='car'?0:lite(),q=k&&(k>8||s.mat>=(cost[k]||3))?spotFor(k):null
+ hud.classList.toggle('lite',!!k);glide(k)
+ // Nothing to decide: run at the game's own double speed, back to normal for the next tap.
+ if(k===-1&&rate===1){rate=2;liteFast=true}else if(liteFast&&k!==-1){if(rate===2)rate=1;liteFast=false}
+ spot.hidden=!q;if(!q)return
+ if(spotKind!==k){spotKind=k;spot.querySelector('i').innerHTML=k<10?'<svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.4"><path d="'+paths[k===9?10:k]+'"/></svg>':''}
+ const [x,y,ok]=view.project(q,.6);spot.hidden=!ok;spot.setAttribute('aria-label',tr(namesK[k])||liteText(k));spot.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'
 }
 function suggest(){
  if(!guide||tool||mode=='car')return
@@ -205,6 +276,7 @@ function stressHint(p){
  if(cold||forecast(s).next>6)return t('先搭旁路，临近冲击再关。久关失温，加固挡不住寒潮和地震。','Bypass first. Shut near impact to avoid freezing. Wrap cannot stop frost or quake hits.')
  return t('现在关受力阀，冲击后立即开。','Shut stressed line now. Reopen on impact.')
 }
+const liteLine={1:['先打一口井:点冰面上的圈','Water first. Tap the ring on the ice'],3:['井要电:点圈,架光伏','The well needs power. Tap to set up solar'],2:['把水变成氧气:点圈,放电解器','Now turn water into oxygen. Tap the ring'],6:['夜里会冻裂:点圈,放热机','Pipes freeze at night. Tap to add a heater'],8:['再接一根备用管:断了一路,还有一路','One spare pipe, so a single break can\u2019t cut you off'],9:['开始装货了!点这根管,开足马力','Cargo is loading! Tap this pipe to rush it'],10:['这根管要冻裂!点一下关阀','This pipe is about to freeze and burst. Tap to shut it'],11:['冰化了,点一下重新打开','Thawed out. Tap to open it again'],12:['水快抽干了!点一下停','Water is almost gone! Tap to ease off']}
 function tutorial(){
  let has=k=>s.nodes.some(n=>n.k==k&&n.on&&!n.dead)
  if(gridAlarm())return gridAlarm()
@@ -267,7 +339,7 @@ function paint(){
  pump+='<br>'+(boat.ready?btn('tug',sign+t(' · 满载 −200电 +8件',' · Full −200 cell +8 parts'),'prime'):'<small>'+sign+t('　达标 + ','　Task + ')+boat.minimum+t('货 −200电 +8件',' load −200 cell +8 parts')+'</small>')
  }
  if(!rate)pump='<br><b>'+t('停表中 · 可下指令，点 ▶ 继续','On hold · Issue orders, ▶ to run')+'</b>'+pump
- put('#order','<strong>'+t('第','Shift ')+(s.stage+1)+t(' 幕','')+'　'+timer(limit(s)-s.t+s.begin)+'</strong>　'+(s.healthy?'<b>':'<span class=warn>')+t('装载 ','Load ')+progress+'%'+(s.healthy?'</b>':' ∥</span>')+'　'+(s.rate||0).toFixed(1)+'/s<br>'+(ok?'◆ ':'◇ ')+task(s,t)+pump+(ice?'<br>'+ice:'')+(guide&&mode!='car'&&!powerAlert?'<p>'+tutorial()+'</p>':'')+B('tips',guide?'收起':'提示',guide?'Hide':'Hint')+B('pause','手册','Guide').replace('pause','manual'))
+ put('#order','<strong>'+t('第','Shift ')+(s.stage+1)+t(' 幕','')+'　'+timer(limit(s)-s.t+s.begin)+'</strong>　'+(s.healthy?'<b>':'<span class=warn>')+t('装载 ','Load ')+progress+'%'+(s.healthy?'</b>':' ∥</span>')+'　'+(s.rate||0).toFixed(1)+'/s<br>'+(ok?'◆ ':'◇ ')+task(s,t)+pump+(ice?'<br>'+ice:'')+(guide&&mode!='car'&&!powerAlert?'<p>'+(lite()?liteText(lite())+'</p>'+(pairLinked()?'<div class=loadbar><i style="width:'+progress+'%"></i><b>'+t('装货 ','Cargo ')+progress+'%</b></div><div class="loadbar water'+(s.water<18?' low':'')+'"><i style="width:'+clamp(s.water/42*100,0,100)+'%"></i><b>'+t('水 ','Water ')+num(s.water)+'</b></div>':''):tutorial()+'</p>'):'')+B('tips',guide?'收起':'提示',guide?'Hide':'Hint')+B('pause','手册','Guide').replace('pause','manual'))
  let event=[t('寒潮','Frost'),t('沙墙','Dust'),t('火星震','Quake'),t('辐射','Radiation')]
  let alarm=[s.cold,s.storm,s.shake,s.rad].findIndex(v=>v>0)
  put('#weather','<b>'+timer(s.t)+'</b>　'+(alarm>=0?'<span class=warn>'+event[alarm]+'</span>':event[f.kind]+' −'+Math.ceil(f.next)+'s')+'<br>'+t('日照 ','Sun ')+num((s.sun??1)*100)+'%　'+num(s.gen)+' / '+num(s.load)+' kW'+(breach>=0?'<br>'+btn('pick'+breach,'⚠ '+t('断管','Leak')+' '+(breach+1),'warn'):repair>=0?'<br>'+btn('pick'+repair,t('待修 ','Patch ')+(repair+1)):'')+(s.drop?'<br>'+btn('ride1',t('补给 ','Cargo ')+num(dist(s.car,s.drop))+' m　'+Math.ceil(100-s.t%120)+'s','prime'):'')+(mode=='car'?'<br>'+t('车电 ','Rover ')+num(s.car.b)+'%　'+num(Math.abs(s.car.speed)*3.6)+' km/h<br>'+B('ride0','回站','Home')+B('tow',s.car.b?'拖回 −4件':'免费拖回',s.car.b?'Tow −4':'Free tow'):''))
@@ -345,7 +417,7 @@ function overlay(){
  }
  if(s.l==10&&!s.goal){c.fillStyle='#ff714c55';c.beginPath();for(let [u,v] of [[-6,-50],[6,-50],[6,50],[-6,50]]){let p=s.axis=='x'?{x:u+s.lane,z:v}:{x:v,z:u+s.lane},[x,y]=view.project(p,0);c.lineTo(x,y)}c.fill()
  s.nodes.forEach((n,i)=>{if(i&&Math.abs(n[s.axis]-s.lane)<6)diamond(n,4,'#'+i,red)})}
- if(tool==1||!s.nodes.some(n=>n.k==1))for(let n of s.ice)if(!n.gone&&s.nodes.every(o=>dist(o,n)>=8)&&s.nodes.some(o=>!o.fixed&&dist(o,n)<=35))diamond(n,.5,dist(n,s.nodes[0])<18?t('冰脉','Ice'):'')
+ if(!s.lite&&(tool==1||!s.nodes.some(n=>n.k==1)))for(let n of s.ice)if(!n.gone&&s.nodes.every(o=>dist(o,n)>=8)&&s.nodes.some(o=>!o.fixed&&dist(o,n)<=35))diamond(n,.5,dist(n,s.nodes[0])<18?t('冰脉','Ice'):'')
  for(let [i,n] of s.nodes.entries())if(tool==8||focus?.[0]=='node'&&focus[1]==i||showFlow||!n.live||branch.includes(i))diamond(n,4.4,(branch.includes(i)?'⚡ ':'')+tr(namesK[n.k])+(showFlow?' '+num(n.p):''),i==first?'white':n.live&&!branch.includes(i)?aqua:red)
  const feed=s.fast?crossFeed(s):null
  for(let [i,e] of s.pipes.entries()){
@@ -373,7 +445,7 @@ function overlay(){
  if(s.l==2&&!s.goal&&s.stage%3==2&&!s.synced)diamond(sensors[2],3,'C',red)
  if(s.car.to){c.beginPath();c.lineWidth=1.5;c.setLineDash([4,6]);c.strokeStyle=aqua
  for(let p of [s.car,s.car.to,...(s.car.path||[])]){let [x,y,d]=view.project(p,.26);if(d)c.lineTo(x,y)}c.stroke();c.setLineDash([]);diamond(s.car.to,.6,'')}
- if(mode=='car'||s.drop||s.target||s.call){
+ if(!s.lite&&(mode=='car'||s.drop||s.target||s.call)){
  let r=Math.min(w*.093,h*.124,114),x=r+20,y=h-r-(small()?112:136)-(s.call?54:0)
  c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#241916cd';c.fill();c.strokeStyle='#fbe1cc77';c.stroke();c.rotate(mode=='car'?s.car.yaw+Math.PI+cam.orbit:cam.yaw)
  let point=(o,color,b=4)=>{c.fillStyle=color;c.fillRect(o.x*r/138-b,o.z*r/138-b,b*2,b*2)}
@@ -385,7 +457,7 @@ function overlay(){
 function pause(){
  if(page=='pause')menu('')
  else if(!page){save();menu('pause')}
- else if(!['perk','end','home'].includes(page))action('back')
+ else if(!['perk','end','home','open'].includes(page))action('back')
 }
 const fingers=new Map()
 let pinch=null
@@ -399,6 +471,7 @@ function shift(dx,dy){
  cam.z=clamp(cam.z-scale*(-dx*Math.sin(cam.yaw)+dy*Math.cos(cam.yaw)),-97,97)
 }
 document.addEventListener('pointerdown',e=>{
+ if(page=='open')audio(muted?0:opt.volume)
  padMode=false;dragBtn=e.target.closest('button')
  if(page||e.target.id!='world')return
  if(e.pointerType=='touch'){fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(fingers.size>1){drag=null;pinch=pair();return}}
@@ -411,13 +484,13 @@ document.addEventListener('pointermove',e=>{
  if(fingers.has(e.pointerId)){
  fingers.set(e.pointerId,pointer)
  if(pinch&&fingers.size>=2&&mode=='base'){
- let p=pair();cam.range=clamp(cam.range*pinch.span/p.span,14,153);shift(p.x-pinch.x,p.y-pinch.y);pinch=p;return
+ let p=pair();if(liteCam)liteCam.free=true;cam.range=clamp(cam.range*pinch.span/p.span,14,153);shift(p.x-pinch.x,p.y-pinch.y);pinch=p;return
  }
  }
  if(!drag)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
  if(!drag.moved&&Math.hypot(dx,dy)<5)return
- Object.assign(drag,{x:e.clientX,y:e.clientY,moved:true})
+ Object.assign(drag,{x:e.clientX,y:e.clientY,moved:true});if(liteCam)liteCam.free=true
  if(mode=='car')cam.orbit-=dx*.008
  else if(drag.b==2)shift(dx,dy)
  else{cam.yaw-=dx*.006;cam.pitch=clamp(cam.pitch+dy*.005,.12,1.47)}
@@ -431,12 +504,13 @@ document.addEventListener('pointercancel',()=>{drag=null;dragBtn=null;pinch=null
 document.oncontextmenu=e=>e.preventDefault()
 document.onclick=e=>{let a=e.target.closest('button');if(a)action(a.dataset.do)}
 document.oninput=e=>{opt.volume=+e.target.value;apply();audio(muted?0:opt.volume)}
-document.onwheel=e=>{if(!page)cam.range=clamp(cam.range+e.deltaY*.03,12,146)}
+document.onwheel=e=>{if(liteCam)liteCam.free=true;if(!page)cam.range=clamp(cam.range+e.deltaY*.03,12,146)}
 document.onkeydown=e=>{
  if(e.repeat)return
  let k=e.key.toLowerCase()
  if(listen>=0){if(k==' '||k.length==1&&/^[a-z]$/.test(k)){let old=opt.keys.indexOf(k);if(old!=-1)opt.keys[old]=opt.keys[listen];opt.keys[listen]=k;apply()}menu('keys');return}
  if(k=='escape'||k==opt.keys[5]){e.preventDefault();pause();return}
+ if(page=='open'){if(/^[1-3]$/.test(k)){audio(muted?0:opt.volume);co.key(+k-1)}return}
  if(page){if(k=='enter'&&page=='end')action('retry');return}
  keys[k]=1
  if(k==opt.keys[4])choose(9)
@@ -455,7 +529,7 @@ function pollPad(){
  if(down.some(Boolean)||axes.some(Boolean))padMode=true
  if(hit(9)||hit(1))page||hit(9)?pause():choose(0)
  else if(page){
- let list=[...main.querySelectorAll('button,input')],idx=list.indexOf(document.activeElement)
+ let list=[...(page=='open'?$('#cold'):main).querySelectorAll('button:not([hidden]),input')],idx=list.indexOf(document.activeElement)
  if(hit(13)||hit(15)||hit(12)||hit(14)||hit(0)&&idx<0)list[(idx+(hit(12)||hit(14)?-1:1)+list.length)%list.length]?.focus()
  else if(hit(0))document.activeElement?.click()
  }else{
@@ -493,15 +567,19 @@ function loop(ms){
  let delta=clamp((ms-then)/1000,0,.35);then=ms;now=ms/1000
  if(!busy){
  pollPad()
+ if(page=='open'){co.step(delta);view.render(s,'base',now);co.draw();pen.clearRect(0,0,layer.width,layer.height);requestAnimationFrame(loop);return}
  if(!page){
  cam[mode==='car'?'orbit':'yaw']+=delta*((keys[opt.keys[7]]||0)-(keys[opt.keys[6]]||0))
  acc+=delta*rate
  while(acc>=.2&&!page){tick();acc-=.2}
  if(now-stamp>.14){paint();stamp=now}
  }
- view.render(s,mode,now);overlay()
+ view.render(s,mode,now);overlay();placeSpot()
  }
  requestAnimationFrame(loop)
 }
-if(param.has('qa'))window.game={get s(){return s},get mode(){return mode},get page(){return page},get opt(){return opt},view,begin,action,send,menu,tick,point,paint,overlay,save,set busy(v){busy=v},set mode(v){mode=v},draw(t,ui=true,discrete=true){now=t;view.render(s,mode,t,true,discrete);if(ui){paint();overlay()}}}
-apply();menu('home');view.render(s,mode,0,true);setInterval(()=>music(s,mode),415);requestAnimationFrame(loop)
+if(param.has('qa'))window.game={co,get s(){return s},get mode(){return mode},get page(){return page},get opt(){return opt},view,begin,action,send,menu,tick,point,paint,overlay,save,set busy(v){busy=v},set mode(v){mode=v},draw(t,ui=true,discrete=true){now=t;view.render(s,mode,t,true,discrete);if(ui){paint();overlay()}}}
+apply()
+if(!meta.opened&&!meta.badges.length&&!Object.keys(meta.wins).length&&![1,2,3].some(i=>read('slot'+i)))openCold()
+else menu('home')
+view.render(s,mode=='open'?'base':mode,0,true);setInterval(()=>music(s,mode),415);requestAnimationFrame(loop)

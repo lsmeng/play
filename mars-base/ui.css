@@ -128,6 +128,60 @@ aside{position:fixed;pointer-events:none;background:#251817f7;color:white;max-wi
  footer button:is(:hover,.active) small{color:inherit}
  footer button svg{margin-top:.36em}
 }
-#order strong.warn{display:block;padding:.35em .5em;line-height:1.3;border-left:4px solid #ffc781}
+#order strong.warn{display:block;padding:.35em .5em;line-height:1.3}
 #order:has(strong.warn) br:has(+strong.warn){display:none}
 @media(max-width:740px){header button{padding:.42em .31em}header [data-do=hold]{font-size:.9em;white-space:nowrap}header{gap:.35vw}}
+/* Opening: one gauge, one line, and wheels to turn. */
+#cold{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#cold .air{position:absolute;top:3.2vh;left:50%;transform:translateX(-50%);text-align:center;width:min(21em,64vw);text-shadow:0 1px 10px #1d0a06}
+#cold .air small{display:block;letter-spacing:.22em;font-size:.86em}
+#cold .air b{font:700 clamp(54px,8.4vh,104px)/1 Arial,sans-serif;color:var(--ink)}
+#cold .air i{font-style:normal;margin-left:.3em;font-size:1.1em}
+#cold .air u{display:block;height:9px;background:#1d0b08bb;margin-top:.3em;text-decoration:none}
+#cold .air s{display:block;height:100%;background:var(--a)}
+#cold .air.bad b{color:var(--red)}#cold .air.bad s{background:#ff6a45}
+#cold .air.low b{animation:beat .5s infinite alternate}
+@keyframes beat{to{transform:scale(1.08);opacity:.75}}
+#cold .line{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);margin:0;width:max-content;max-width:92vw;text-align:center;font-size:clamp(20px,3.5vh,38px);font-weight:700;line-height:1.3;padding:.4em .9em;background:#231210dd;color:var(--ink)}
+#cold .line:empty{display:none}#cold .line.warn{background:#8d2413ee}
+#cold .line.go{animation:rise .28s ease-out}
+@keyframes rise{from{opacity:0;translate:0 24px}}
+#cold .shout{position:absolute;left:50%;top:19vh;transform:translateX(-50%);font:900 clamp(40px,min(12vh,14.5vw),132px)/1 serif;white-space:nowrap;color:#fff4e4;text-shadow:0 .05em .3em #31060490;opacity:0}
+html[lang=en] #cold .shout{font-family:Arial,sans-serif;letter-spacing:-.04em}
+#cold .shout.go{animation:slam 1.5s both}
+@keyframes slam{0%{opacity:0;scale:1.7}12%{opacity:1;scale:1}72%{opacity:1;scale:1}100%{opacity:0;scale:.98}}
+#cold .dark{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse 46% 50% at 50% 52%,#3b000000,#2a0302cc 62%,#0c0000fa)}
+#cold .corner{position:absolute;right:max(1.4vw,env(safe-area-inset-right));top:2.2vh;margin:0;gap:.5em;flex-wrap:nowrap}
+#cold .corner button{min-height:44px;min-width:44px;text-align:center;background:#2a1512b8}
+#cold .marks{position:absolute;inset:0}
+.pin{--d:clamp(80px,15vh,116px);pointer-events:auto;position:absolute;left:calc(var(--d)/-2);top:calc(var(--d)/-2);width:var(--d);height:var(--d);padding:0;background:none;border:0;border-radius:50%;overflow:visible;color:var(--ink)}
+.pin span{position:absolute;inset:4px;border:4px solid #fff4e4;border-radius:50%;box-shadow:0 0 0 2px #29100b88,inset 0 0 0 2px #29100b55;animation:ping 1s infinite ease-out}
+.pin span:after{content:"";position:absolute;inset:-4px;border:3px solid #fff4e4;border-radius:50%;animation:wave 1s infinite ease-out}
+@keyframes ping{50%{scale:1.05}}
+@keyframes wave{to{scale:1.45;opacity:0}}
+.pin em{position:absolute;left:50%;top:100%;transform:translateX(-50%);white-space:nowrap;font-weight:700;font-size:clamp(17px,2.5vh,25px);color:var(--ink);background:#231210dd;padding:.12em .6em}
+.pin.plain em{display:none}
+.pin.shut span,.pin.shut span:after{border-color:var(--red)}
+.pin:active{transform-origin:center}.pin:hover span,.pin:focus-visible span{border-color:var(--a);background:#9be8df22}
+.hand{display:none;position:absolute;left:58%;top:52%;width:58px;height:72px;filter:drop-shadow(0 3px 5px #1d0a0699);animation:tap .85s infinite}
+.pin.hint .hand{display:block}
+@keyframes tap{0%,100%{translate:10px 14px}45%{translate:0 0;scale:.93}}
+#cold .card{left:50%;top:auto;bottom:7vh;transform:translateX(-50%);max-width:none;width:min(34em,92vw);padding:1.3em 1.6em 1.5em;background:#231210ee;border:1px solid var(--thin);pointer-events:auto;text-align:center;font-size:1em}
+#cold .card h2{font-size:2.3em;margin:0 0 .3em}#cold .card p{margin:0 0 1.1em;font-size:1.16em}
+#cold .card button{padding:.75em 1.7em;font-size:1.14em;font-weight:700;margin:0 .3em}
+#cold .card button:not(.prime){background:none;border-color:transparent;font-weight:400;font-size:1em}
+@media(max-height:510px){#cold .air b{font-size:40px}#cold .air small{display:none}#cold .shout{top:24vh}#cold .line{bottom:4vh}#cold .card{bottom:3vh}#cold .card h2{font-size:1.9em}}
+@media(prefers-reduced-motion:reduce){#cold *{animation-duration:2s!important}}
+/* First four units: marked spot, one line, nothing else to read. */
+#hud.lite :is(#weather,#extra,#trace,#radio,#select,#notice,footer,[data-do=tips],[data-do=manual],header [data-do=speed],header [data-do=hold]){display:none}
+#hud.lite #order{left:50%;top:auto;bottom:9vh;transform:translateX(-50%);width:max-content;max-width:92vw;max-height:none;padding:.4em .9em;font-size:clamp(20px,3.5vh,38px);font-weight:700;border:0;background:#231210dd;text-align:center}
+#hud.lite #order>:not(p):not(.loadbar){display:none}#hud.lite #order{font-size:0;padding:1.3vh 26px}#hud.lite #order p{margin:0;color:var(--ink);font-size:clamp(20px,3.5vh,38px);line-height:1.3}
+#spot{color:var(--ink)}#spot:hover,#spot:focus-visible{background:none}
+.pin.air2 em{top:auto!important;bottom:100%}
+#hud.lite .loadbar{position:relative;height:30px;margin-top:1vh;background:#120807;min-width:min(420px,80vw)}
+#hud.lite .loadbar i{position:absolute;inset:0 auto 0 0;background:#2f8f88;transition:width .3s linear}
+#hud.lite .loadbar b{position:relative;display:block;font:700 18px/30px Arial,"Microsoft YaHei",sans-serif;color:var(--ink)}
+#cold .shout.under{top:auto;bottom:20vh;font-size:clamp(38px,min(9vh,14vw),96px)}
+#hud.lite .loadbar.water{height:22px;margin-top:5px}#hud.lite .loadbar.water b{font-size:15px;line-height:22px}
+#hud.lite .loadbar.water i{background:#3f6f9a}#hud.lite .loadbar.water.low i{background:#c2472c}
+#spot i{position:absolute;inset:20% 24% 30%;opacity:.95;filter:drop-shadow(0 1px 3px #1d0a06)}#spot i svg{width:100%;height:100%}#spot .hand{left:64%;top:62%}

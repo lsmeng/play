@@ -12,15 +12,15 @@ export async function stage(){
  let opt={canvas,antialias:true,alpha:false,powerPreference:low?'low-power':'high-performance'}
  if(!location.search.includes('gl=1')&&navigator.gpu){
   try{
-   let {WebGPURenderer}=await import('./vendor/three.webgpu.js')
+   let {WebGPURenderer}=await /*again*/__again(()=>import('./vendor/three.webgpu.js')/*again*/)
    renderer=new WebGPURenderer(opt);await renderer.init();webgpu=renderer.backend.isWebGPUBackend
   }catch(e){console.warn(e);renderer=null}
  }
- if(!renderer){let {WebGLRenderer}=await import('./vendor/three.module.js');renderer=new WebGLRenderer(opt)}
+ if(!renderer){let {WebGLRenderer}=await /*again*/__again(()=>import('./vendor/three.module.js')/*again*/);renderer=new WebGLRenderer(opt)}
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.17
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,1,45)
- if(!low&&renderer.isWebGLRenderer)post=(await import("./lens.mjs")).lens(renderer,camera,scene)
+ if(!low&&renderer.isWebGLRenderer)post=(await /*again*/__again(()=>import("./lens.mjs")/*again*/)).lens(renderer,camera,scene)
  camera.up.set(0,1,0)
  scene.background=new T.Color(0x211910)
  let hdr=new Float32Array(256*128*4)

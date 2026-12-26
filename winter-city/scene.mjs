@@ -2,6 +2,7 @@ import {works} from './works.mjs'
 import {film} from './film.mjs'
 import * as T from './three.core.js'
 import {weather,day,rand} from './game.mjs'
+import {stage} from './stage.mjs'
 import {batch,town,paper,oak,wood,iron,slate,brick,copper} from './build.mjs'
 const PI=Math.PI
 function texture(size,fn,color=true){
@@ -9,10 +10,7 @@ function texture(size,fn,color=true){
  let t=new T.CanvasTexture(el);if(color)t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;return t
 }
 export async function setup(el,opt,par){
- let gpu=!par.has('gl')&&navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null)
- let r
- if(gpu)try{const {WebGPURenderer}=await import('./three.webgpu.js');r=new WebGPURenderer({antialias:true});await r.init()}catch{gpu=false}
- if(!gpu){const {WebGLRenderer}=await import('./three.module.js');r=new WebGLRenderer({antialias:true,powerPreference:'high-performance'})}
+ const {WebGLRenderer}=await /*again*/__again(()=>import('./three.module.js')/*again*/),r=new WebGLRenderer({antialias:true,powerPreference:'high-performance'}),gpu=false
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.55,650)
  el.append(r.domElement);r.shadowMap.enabled=!!opt.q;r.shadowMap.type=T.PCFShadowMap
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15
@@ -39,6 +37,21 @@ export async function setup(el,opt,par){
  grit.repeat.set(.27,.27);grit.anisotropy=4
  const mat=new T.MeshStandardMaterial({map:grit,bumpMap:grit,bumpScale:.18,roughness:.89,vertexColors:true})
  const glow=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color().setScalar(2.7)})
+ // Every pane knows its own centre, so the opening can light a street window by window.
+ const north={value:new T.Vector4(0,0,0,1e6)},south={value:new T.Vector4(0,0,0,1e6)}
+ function spread(m){
+ m.onBeforeCompile=sh=>{
+ sh.uniforms.north=north;sh.uniforms.south=south
+ sh.vertexShader='attribute vec3 mid;uniform vec4 north,south;varying float wake;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+ vec4 from=mid.z<8.?north:south;
+ float gone=from.w-distance(mid,from.xyz)-4.*fract(sin(dot(mid,vec3(12.98,78.2,37.7)))*4375.85);
+ wake=smoothstep(0.,1.2,gone)*(1.+1.1*exp(-max(0.,gone-1.)*.35));`)
+ sh.fragmentShader='varying float wake;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(vec3(.035,.05,.09),diffuseColor.rgb,wake);\n#include <color_fragment>')
+ }
+ return m
+ }
+ const awake=(p,rnd=0)=>{let v=(p.z<8?north:south).value;return Math.max(0,Math.min(1,(v.w-Math.hypot(p.x-v.x,p.y-v.y,p.z-v.z)-rnd)/1.5))}
+ spread(glow)
  const aura=texture(128,(c,n)=>{
  let g=c.createRadialGradient(64,64,0,64,64,64)
  for(let [u,a] of [[0,1],[.1,.7],[.3,.24],[.6,.07],[1,0]])g.addColorStop(u,'rgba(255,255,255,'+a+')')
@@ -57,7 +70,7 @@ export async function setup(el,opt,par){
  const iceMat=new T.MeshStandardMaterial({color:0x91bbca,map:grit,roughness:.44})
  let grade=!gpu&&opt.q?film(r,water,scene,cam):null
  const root=new T.Group();scene.add(root)
- let glints=[],smokes=[],wheels=[],windows=[],lamps=[],banks=[],people=[],ward=[],flash=[],flakes=[],crests=[],buried=[]
+ const panes=[];let glints=[],smokes=[],wheels=[],windows=[],lamps=[],banks=[],people=[],ward=[],flash=[],flakes=[],crests=[],buried=[]
  function sprite(tex,x,y,z,w,h,c,add=true){
  let o=new T.Sprite(new T.SpriteMaterial({map:tex,color:c,fog:!add,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))
  o.scale.set(w,h,1);o.position.set(x,y,z);root.add(o);return o
@@ -138,7 +151,7 @@ export async function setup(el,opt,par){
  for(let j=0;j<6;j++){
  let X=(j%3-1)*23,Z=j<3?-16:15,sign=j<3?-1:1
  ward.push(new T.Vector3(X,1.6,Z+5.6))
- let win=glow.clone(),b=batch(root,win);windows.push(win)
+ let win=spread(glow.clone()),b=batch(root,win);b.panes=panes[j]=[];windows.push(win)
  let h=[6.4,9,8.1,5,6.3,7][j],H=house(X,1.42,Z,8.3,h,7.9,2,j,b)
  for(let k of [-1,1]){
  let Y=Z+sign*(1+R()*3)
@@ -235,6 +248,7 @@ export async function setup(el,opt,par){
  for(let j of [-1,1]){deck.box(3,1.58,j*.84,.38,.65,.38,0xff9232);hull.cone(3,2,j*.84,.42,.03,.29,iron)}
  hull.finish();deck.finish(false)
  let dawn=sprite(aura,0,0,0,9,9,0xff9b55)
+ box(0,-1.52,123.5,310,5.8,80,paper) // near bank, seen only from the tall portrait camera
  const ground=A.finish(),lights=W.finish(false)
  const districts=works(root,mat,glow,cloud,aura)
  for(let k=0;k<22;k++){
@@ -244,10 +258,12 @@ export async function setup(el,opt,par){
  for(let j of [-1,1]){b.box(j*.126,.36,0,.154,.67,.2,iron,j*.18,0,j*.36);b.box(j*.29,1,0,.14,.67,.19,c,j*.18)}
  b.finish()
  }
+ const open=stage({root,mat,glow,aura,sprite,panes,batch,awake,lamps,north,south,people})
  const count=opt.q?4200:850,pts=new Float32Array(count*3)
  for(let i=0;i<count;i++)pts.set([R()*136-68,R()*68,R()*126-70],i*3)
  let geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pts,3))
  let snow=new T.Points(geo,new T.PointsMaterial({map:aura,color:0xffffff,size:.42,opacity:.95,transparent:true,depthWrite:false}));root.add(snow)
+ let veil=0,shade=new T.Color();const deep=new T.Color(0x141c33),blue=new T.Color(0x7f9ad8)
  let weatherTick=0,quality=opt.q,state,mode,time=0,old=0,close=0,frame=0,hot=[0,0,0,0,0,0]
  let eye=new T.Vector3(),target=new T.Vector3(),aim=new T.Vector3(),dest=new T.Vector3()
  function draw(s,m){
@@ -270,9 +286,9 @@ export async function setup(el,opt,par){
  for(let j=0;j<6;j++)buried[j].scale.y=.28+(s.clear===j?0:s.snow[j])*.78
  }
  function loop(t){
- let dt=Math.min(.06,(t-old)*.001);old=t;frame++;if(mode!=='pause')time+=dt;else dt=0
+ let dt=Math.min(.06,(t-old)*.001),slow=Math.min(.16,(t-old)*.001);old=t;frame++;if(mode!=='pause')time+=dt;else dt=0
  if(!state)return
- let s=state,home=mode==='home',task=mode==='task',street=home||close||task||['won','letter','end'].includes(s.status),osc=opt.still?0:Math.sin(time*.17)
+ let s=state,show=mode==='open'?open.frame(slow,time,cam):null,home=mode==='home',task=mode==='task',street=!!show||home||close||task||['won','letter','end'].includes(s.status),osc=opt.still?0:Math.sin(time*.17)
  const a=cam.aspect
  const ending=s.status==='end'&&!home
  ferry.visible=dawn.visible=ending
@@ -281,6 +297,8 @@ export async function setup(el,opt,par){
  ferry.rotation.x=Math.sin(time)*.04
  dawn.position.copy(ferry.position);dawn.position.add(new T.Vector3(3,1.55,.95))
  dest.set(24,5.15,7.5);aim.set(10,4.25,-6)
+ }else if(show){
+ dest.copy(show.eye);aim.copy(show.aim)
  }else if(task&&s.c>2){
  let presets=[
  null,null,null,
@@ -301,9 +319,9 @@ export async function setup(el,opt,par){
  let zoom=Math.max(1,1.65/a)
  let offset=s.c?Math.sin(s.c*4)*6:0;dest.set(offset,50*zoom,64*zoom);aim.set(0,3,0)
  }
- let f=(!opt.still&&frame>1)?1-Math.exp(-dt*5):1
+ let f=(!opt.still&&frame>1&&!show)?1-Math.exp(-dt*5):1
  eye.lerp(dest,f);target.lerp(aim,f);cam.position.copy(eye);cam.lookAt(target);sky.position.copy(cam.position);sky.position.y=0
- districts(s,time,home)
+ districts(s,time,home||!!show)
  let sunset=home?.85:.19+.8*((s.d+1)%4)/3
  if(!home){
  if(s.c===8)sunset=1.12
@@ -322,7 +340,15 @@ export async function setup(el,opt,par){
  sky.material.color.set(0xffcfad);scene.fog.color.set(0xefaf88);sun.color.set(0xffc28c)
  sun.intensity=3.6;hemi.intensity=1.25
  }else bridge.visible=snow.visible=true
- scene.fog.density=street?.010:.0046
+ // Night over the opening. It lifts off slowly, and the first two guided evenings keep some of it.
+ veil=show?1:Math.max(home?0:s.guide?[.62,.35,0][Math.min(2,s.d)]:0,veil*Math.exp(-dt*1.6));if(!show)open.march(dt)
+ if(veil>.01){
+ const k=show?show.dark:.42,m=(a,b)=>a+(b-a)*veil
+ hemi.intensity=m(hemi.intensity,.5*(1-k)+.1*k);sun.intensity=m(sun.intensity,.75*(1-k)+.13*k)
+ sun.color.lerp(blue,.75*veil);scene.fog.color.lerp(deep,(.45+.5*k)*veil);sky.material.color.lerp(shade.set(0x8d8fb4).lerp(deep,k),veil)
+ }
+ cam.fov+=((show?.fov||39)-cam.fov)*(show?1:f);cam.updateProjectionMatrix()
+ scene.fog.density=show?show.fog:street?.010:.0046/Math.max(1,1.65/cam.aspect/1.3)
  for(let i=0;i<6;i++){
  let ruin=s.ruins?.[i]&&!home
  for(let part of townParts[i]){
@@ -331,20 +357,20 @@ export async function setup(el,opt,par){
  part.position.y=1.42*(1-part.scale.y)
  }
  buried[i].position.y=townParts[i][0].scale.y*(i===1?14.96:[12.39,0,14.09,10.99,12.29,12.99][i])
- let on=home||ending||s.path.includes(i)||!s.path.length&&s.last?.path.includes(i)
- hot[i]+=((on?1:0)-hot[i])*Math.min(1,dt*6)
+ let on=show?show.hot[i]:home||ending||s.path.includes(i)||!s.path.length&&s.last?.path.includes(i)
+ hot[i]+=((+on||0)-hot[i])*Math.min(1,dt*(show?4:6))
  windows[i].color.setRGB(.1+hot[i]*3,.15+hot[i]*1.64,.27+hot[i]*.66)
- lamps[i].intensity=hot[i]*(41+Math.sin(time*8+i)*4)
+ if(!show||!show.held(i))lamps[i].intensity=hot[i]*(41+Math.sin(time*8+i)*4)*(show?1.5:1)
  }
- glints.forEach(({o,id})=>o.material.opacity=(id<0?.92:hot[id]*.66)*(.92+Math.sin(time*5+o.position.x)*.08))
+ glints.forEach(({o,id})=>o.material.opacity=(id<0?.92*(show?awake(o.position):1):hot[id]*.66)*(.92+Math.sin(time*5+o.position.x)*.08))
  for(let p of smokes){
  let u=p.u=(p.u+dt*.105)%1
  p.o.position.set(p.x+u*u*8+Math.sin(u*6+p.z)*u,p.y+u*11,p.z)
- p.o.scale.setScalar(1.55+u*6);p.o.material.opacity=(1-u)*.445*(p.id<0?.8:hot[p.id])
+ p.o.scale.setScalar(1.55+u*6);p.o.material.opacity=(1-u)*.445*(p.id<0?.8*(show?awake(p):1):hot[p.id])
  }
  for(let w of wheels)w.rotation.z-=dt*(.18+hot[2]*.55)
  people.forEach((o,k)=>{
- let u=(k*19+time*.93)%64;o.position.set(u-32,1.45+.04*Math.sin(time*10+k),k%2?-9-k%3*.56:20+k%4*.47);o.rotation.y=1.57;o.visible=street||hot[(k%2?0:3)+Math.floor(u/21.34)]>.5
+ let u=(k*19+time*.93)%64;o.position.set(u-32,1.45+.04*Math.sin(time*10+k),k%2?-9-k%3*.56:20+k%4*.47);o.rotation.y=1.57;o.visible=street&&!show||hot[(k%2?0:3)+Math.floor(u/21.34)]>.5
  })
  for(let {tube,spark,curve,forward} of roads){
  spark.visible=tube.visible&&!opt.still
@@ -362,6 +388,6 @@ export async function setup(el,opt,par){
  watertex.offset.x=time*.009
  if(grade&&quality)grade(frame,target);else r.render(scene,cam);if(api.onframe)api.onframe(dt)
  }
- let api={incoming,draw,crossing(){let p=new T.Vector3(bridge.position.x,3,0).project(cam);return [(p.x+1)*50,(1-p.y)*50]},point(i){let p=ward[i].clone().project(cam);return [(p.x+1)*50,(1-p.y)*50]},focus(k){close=k},stats:()=>[frame,r.info.render.calls,r.info.render.triangles,r.info.memory]}
+ let api={open,incoming,draw,crossing(){let p=new T.Vector3(bridge.position.x,3,0).project(cam);return [(p.x+1)*50,(1-p.y)*50]},spot(i){let p=open.spot(i).clone().project(cam);return [(p.x+1)*50,(1-p.y)*50]},point(i){let p=ward[i].clone().project(cam);return [(p.x+1)*50,(1-p.y)*50]},focus(k){close=k},stats:()=>[frame,r.info.render.calls,r.info.render.triangles,r.info.memory]}
  r.setAnimationLoop(loop);return api
 }

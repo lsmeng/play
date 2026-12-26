@@ -7,7 +7,7 @@ import {names,gameLines,strata} from './game.js'
 import {bat} from './physics.js'
 export async function setup(canvas,gl){
  let gpu=!gl&&navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null)
- let T=await import(gpu?'./vendor/three.webgpu.js':'./vendor/three.module.js')
+ let T=await /*again*/__again(()=>import(gpu?'./vendor/three.webgpu.js':'./vendor/three.module.js')/*again*/)
  let renderer=new (gpu?T.WebGPURenderer:T.WebGLRenderer)({canvas,antialias:!location.search.includes('noaa'),alpha:false,powerPreference:'high-performance'})
  if(gpu)await renderer.init()
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13

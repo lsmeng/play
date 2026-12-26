@@ -262,9 +262,32 @@ export async function atelier(){
  let trail=new T.InstancedMesh(geo('dot',()=>new T.SphereGeometry(.047,7,5)),chalk,2200);scene.add(trail);trail.frustumCulled=false
  let edge=new T.InstancedMesh(geo('dot'),silk,2200);scene.add(edge);edge.frustumCulled=false
  let template=''
+ const bone=geo('round',()=>new RoundedBoxGeometry(1,1,1,2,.09)),lay=new T.Object3D(),tip=new T.Object3D(),slab=new T.Object3D();lay.add(tip);tip.add(slab)
+ function domino(g,p){
+ const n=p.path.length,cols=[red,white,jade],parts=cols.map((m,c)=>[m,p.path.map((_,i)=>i).filter(i=>i%3===c),.41,.115,.82,.4])
+ parts.push([brass,p.path.map((_,i)=>i),.5,.131,.05,.41])
+ const list=parts.map(([m,ids,y,w,h,d])=>{let o=new T.InstancedMesh(bone,m,ids.length);o.castShadow=m!==brass;o.receiveShadow=true;o.frustumCulled=false;o.instanceMatrix.setUsage(T.DynamicDrawUsage);g.add(o);return {o,ids,y,w,h,d}})
+ let last=-1
+ return (tiles,fallen)=>{
+ const sum=tiles?tiles.reduce((a,f)=>a+f.u,0):fallen?-3:-2
+ if(sum===last)return
+ last=sum
+ for(const {o,ids,y,w,h,d} of list){
+ ids.forEach((i,j)=>{
+ const [x,z,a]=p.path[i],u=tiles?tiles[i].u:fallen?1.4:0
+ lay.position.set(x-p.x,.01,z-p.z);lay.rotation.y=-a*rad;tip.position.set(.057,0,0);tip.rotation.z=-u;slab.position.set(-.057,y,0);slab.scale.set(w,h,d)
+ lay.updateMatrixWorld(true);o.setMatrixAt(j,slab.matrixWorld)
+ })
+ o.instanceMatrix.needsUpdate=true
+ }}
+ }
+ // Open places on the first machines, and the glow under a part that still lies loose.
+ const wells=[0,1].map(()=>{let g=group(scene);disk(g,shade,0,.004,0,1);ring(g,lamp,0,.06,0,.94,.042);ring(g,gold,0,.05,0,1.13,.02);g.visible=false;return g})
+ const calls=[0,1].map(()=>{let g=group(scene);ring(g,gold,0,.04,0,1.12,.03);g.visible=false;return g})
+ const hemi=scene.children.find(o=>o.isHemisphereLight)
  function build(l){
  world(Math.floor(l.n/6));clear(objects)
- const signature=[l.n,l.book,l.free,l.arcade,l.concert].join(':')
+ const signature=[l.n,l.book,l.free,l.arcade,l.concert,...(l.first?['first']:[])].join(':')
  if(current!==signature){
  clear(frame);current=signature
  engine=works(l,frame,{combineShafts,group,box,cyl,ring,sphere,gear,disk,row,mat,batch,oak,nut,pine,gold,brass,copper,red,jade,iron,white,lamp,dark,leaf1,leaf2,glass:windowGlass,clock,ruby,water})
@@ -279,6 +302,15 @@ export async function atelier(){
  box(feed,water,d*.5,.017,0,d,.033,.22)
  for(let s of [-1,1])box(feed,brass,d*.5,.031,s*.137,d,.048,.046)
  batch(base)
+ }
+ // The road the ball should take through each gap, inlaid as studs: it bends where a rail belongs.
+ for(const q of l.spots||[]){
+ const ds=l.pieces.filter(p=>p.type==='dock'||p.type==='cup'),a=ds[q.leg],c=ds[q.leg+1],road=group(objects)
+ for(const [p,o,r0,r1] of [[a,q,1.25,.35],[q,c,.35,1]]){
+ const d=Math.hypot(o.x-p.x,o.z-p.z),n=Math.max(1,Math.round((d-r0-r1)/.42))
+ for(let j=0;j<=n;j++){const u=(r0+(d-r0-r1)*j/n)/d,x=p.x+(o.x-p.x)*u,z=p.z+(o.z-p.z)*u;if(!l.pieces.some(k=>k.type==='pit'&&Math.hypot(k.x-x,k.z-z)<.85))cyl(road,lamp,x,.03,z,.062,.05,1,10)}
+ }
+ batch(road)
  }
  const used=new Set()
  for(let [i,q] of l.pieces.entries()){
@@ -303,6 +335,16 @@ export async function atelier(){
  wires.push({arm,runner,i,d,k:q.need,glide:0})
  }
  
+ for(const [i,q] of l.pieces.entries())if(q.until)for(const w of l.pieces)if(w.type===q.until&&w.leg===q.leg-1){
+ let dx=q.x-w.x,dz=q.z-w.z,a=Math.atan2(dz,dx),d=Math.hypot(dx,dz),bus=group(objects,w.x,.023,w.z);bus.rotation.y=-a
+ for(let k of [-1,1]){box(bus,dark,d/2,0,.06*k,d,.036,.066);box(bus,copper,d/2,.022,.06*k,d,.019,.034)}
+ for(let j=1;j<d-.8;j+=.51)box(bus,brass,j,.027,0,.065,.044,.2)
+ batch(bus)
+ const port=group(objects,q.x,0,q.z);port.rotation.y=-a
+ for(let k of [-1,1]){cyl(port,iron,-.63,.28,k*.442,.082,.52);boll(port,-.63,.54,k*.442,.089)}
+ const arm=group(port,-.63,.41,-.442);box(arm,red,0,0,.442,.086,.105,.884)
+ wires.push({arm,runner:sphere(bus,lamp,0,.083,0,.1),i,d,mill:l.pieces.indexOf(w),glide:0})
+ }
  items=l.pieces.map((p,i)=>{
  let extra={},g=group(objects,p.x,0,p.z),h=group(g),m=group(g)
  if(p.need==='boat'){cyl(h,oak,0,.084,0,1,.16,1.15,8).scale.z=.64;for(let i of [-1,1])box(h,brass,i*.831,.23,0,.14,.12,.65)}
@@ -356,6 +398,8 @@ export async function atelier(){
  sphere(m,gold,0,0,0,.145);box(h,copper,-.86,.93,-.1,.18,1.86,.21);box(h,brass,-.68,1.84,0,.55,.159,.298)
  cyl(h,water,0,.063,0,.65,.091)
  extra.water=Array.from({length:26},(_,j)=>sphere(g,j%2?water:glass,-.51,1.8,0,.092))
+ }else if(p.path){
+ extra.run=domino(g,p)
  }else if(p.type==='line'){
  extra.line=Array.from({length:7},(_,j)=>{
  let a=group(g);a.rotation.y=-p.a*rad;let t=group(a,j*.367,.01,0)
@@ -388,18 +432,18 @@ export async function atelier(){
  return ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V())
  }
  function screen(p,h=.3){let v=new V(p.x,h,p.z).project(camera);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]}
- function draw({l,b,sel,mode,t,delta,trace=[],zoom=1,cursorAt=-1,forecast,plan,lap,cleared=0}){
- let ps=b?b.pieces:l.pieces,source=b||ps[0],p=ps[sel]||ps[0],title=mode==='title',run=mode==='ride',edit=mode==='edit'
+ function draw({l,b,sel,mode,t,delta,trace=[],zoom=1,cursorAt=-1,forecast,plan,lap,cleared=0,shot,open=[],call=[],wake=1}){
+ let ps=b?b.pieces:l.pieces,source=b||ps[l.first?l.from:0],p=ps[sel]||ps[0],title=mode==='title',run=mode==='ride',edit=mode==='edit'
  engine.animate(t,delta,b,lap,cleared)
  for(let w of wires){
- const active=b&&(b.index>=w.i||(b.index===w.i-1&&b.keys[w.k]))
+ const active=w.mill!=null?b&&(b.pieces[w.mill].open||b.index>w.i):b&&(b.index>=w.i||(b.index===w.i-1&&b.keys[w.k]))
  w.glide=active?Math.min(1,w.glide+delta*5.8):0
  w.runner.visible=w.glide>0&&w.glide<1
  w.runner.position.x=w.d*w.glide
  w.arm.rotation.x=-1.6*w.glide
  }
  items.forEach(({g,m},i)=>{
- let q=ps[i];g.position.set(q.x,0,q.z);m.rotation.y=-q.a*rad
+ let q=ps[i];g.position.set(q.x,q.off?.09+(q.held?.34:.05*Math.sin(t*3.4)):0,q.z);m.rotation.y=-q.a*rad
  let ex=items[i]
  // Only the receiving dock is raised. Retract other mechanisms flush
  // with the board as the ball approaches, keeping their numbers readable.
@@ -412,7 +456,8 @@ export async function atelier(){
  if(ex.gear){m.rotation.y-=q.u||0;ex.gear.rotation.y=q.u||0}
  if(q.type==='rope')m.rotation.y=q.u??.97
  if(ex.line)ex.line.forEach((o,j)=>o.rotation.z=-(q.tiles?.[j].u||0))
- if(ex.water){m.rotation.z=q.u??t*.67;ex.water.forEach((o,j)=>{let y=q.water?q.water[j]?.y:(j/26-t%1+1)%1*1.8;o.visible=y>0;if(o.visible){o.position.y=y;o.position.z=.093*Math.cos(j*4.76);o.scale.y=.15}})}
+ if(ex.run)ex.run(q.tiles,q.leg<l.from)
+ if(ex.water){m.rotation.z=q.u??(q.tile!=null?0:t*.67);ex.water.forEach((o,j)=>{let y=q.water?q.water[j]?.y:q.tile!=null?0:(j/26-t%1+1)%1*1.8;o.visible=y>0;if(o.visible){o.position.y=y;o.position.z=.093*Math.cos(j*4.76);o.scale.y=.15}})}
  if(ex.steam)ex.steam.forEach((o,j)=>{let f=(t*1.84+j/12)%1;o.position.set(Math.cos(q.a*rad)*f,.36+f*.63,Math.sin(q.a*rad)*f);o.scale.setScalar(.045+.116*f);o.visible=!b||b.power})
  if(q.type==='star'){g.visible=!q.on;m.rotation.y=.63*Math.sin(t*2);m.position.y=.084*Math.sin(t*3)}
  if(q.type==='cup')m.rotation.z=b?.status==='win'?Math.sin(t*12)*.31:0
@@ -427,11 +472,14 @@ export async function atelier(){
  let next=b?.stops[b.index+1]
  beacon.visible=!!next&&b.status==='run'&&!l.arcade
  if(next){beacon.position.set(next.x,.029,next.z);beacon.scale.setScalar(1+.092*Math.sin(t*5))}
- halo.visible=edit;halo.position.set(p.x,.052,p.z);halo.scale.setScalar(1+Math.sin(t*4)*.03)
+ halo.visible=edit&&(!l.first||!!p.aim&&!p.aimed);halo.position.set(p.x,.052,p.z);halo.scale.setScalar(1+Math.sin(t*4)*.03)
+ wells.forEach((g,i)=>{let q=open[i];g.visible=!!q;if(q){g.position.set(q.x,0,q.z);g.scale.setScalar(1+.05*Math.sin(t*4+i))}})
+ calls.forEach((g,i)=>{let q=call[i];g.visible=!!q&&!q.held;if(q){g.position.set(q.x,0,q.z);g.scale.setScalar(1+.07*Math.sin(t*5))}})
+ light.intensity=2.55*(.34+.66*wake);hemi.intensity=1.12*(.5+.5*wake);fill.intensity=1.1*(.62+.38*wake);scene.environmentIntensity=1.06*(.52+.48*wake)
  let a=p.a*rad,v=speed[p.p]
  dots.forEach((o,i)=>{
- let u=(i+1)/40,x=p.x+Math.cos(a)*v*u,z=p.z+Math.sin(a)*v*u+1.3*u*u
- o.visible=edit&&p.type==='dock'&&u*v>1.07&&Math.abs(x)<8.7&&Math.abs(z)<5
+ let u=(i+1)/(l.first?26:40),x=p.x+Math.cos(a)*v*u,z=p.z+Math.sin(a)*v*u+1.3*u*u
+ o.visible=edit&&p.type==='dock'&&(!l.first||!!p.aim)&&u*v>1.07&&Math.abs(x)<8.7&&Math.abs(z)<5
  o.position.set(x,.23,z)
  })
  ghost.visible=cursorAt>=0&&trace.length>0
@@ -469,7 +517,9 @@ export async function atelier(){
   particles=particles.filter(o=>{o.life-=delta;if(o.life<=0){o.f.removeFromParent();return false}
  o.v.y-=8*delta;o.f.position.addScaledVector(o.v,delta);o.f.rotation.z+=delta*9;o.f.scale.setScalar(Math.min(.041,o.life*.16));o.f.scale.y*=1.56;return true})
  let to=new V(),from=new V(),amount=0,f=1,aspect=camera.aspect
- if(lap&&run){
+ if(shot){
+ to.fromArray(shot.to);from.fromArray(shot.from);amount=shot.amount;f=shot.f||1
+ }else if(lap&&run){
  let {x,y,z}=engine.route.at(lap.u),u=lap.u
  f=Math.max(1,1.64/aspect)
  let mix=clip(Math.sin(u*pi)*1.8,0,1)
@@ -493,7 +543,7 @@ export async function atelier(){
  if(aspect<1)to.z=-.14
  amount=3.2
  }
- let k=(!started||last==='title'&&!title||title||mode==='story'&&last!=='story')?1:1-Math.exp(-delta*(run?winTime>0?3.6:6.5:11))
+ let k=(!started||last==='title'&&!title||title||mode==='story'&&last!=='story')?1:1-Math.exp(-delta*(shot?shot.k:run?winTime>0?3.6:6.5:11))
  started=true;last=mode;target.lerp(to,k);eye.lerp(from,k);camera.position.copy(eye);camera.lookAt(target);camera.updateMatrixWorld()
  const shadow=lens.renderer.shadowMap
  shadow.autoUpdate=false

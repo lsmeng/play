@@ -37,6 +37,9 @@ export function orchestra(opt,mute,get){
  let t=c.currentTime
  if(a==='night'){air(t,1.38,700,.41);tone(t,130,.93,.32,'sine',.32)}
  else if(a==='bell'||a[0]==='p'){let f=220*Math.pow(2,[0,3,5,7,10,12][k%6]/12);tone(t,f,1,.26);tone(t,f*2.03,.77,.08);air(t,.21,4900,.12)}
+ else if(a==='hush')return
+ else if(a==='take'){air(t,.5,1800,.09);tone(t,196,.6,.08,'triangle')}
+ else if(a==='blaze'){air(t,.7,2600,.5);air(t+.1,2.6,700,.28);tone(t,98,1.6,.3,'sine',.6);[0,3,7,10,12,15,19,24].slice(0,k?5:8).forEach((n,i)=>{let u=t+.35+i*(.42-.028*i),f=220*2**(n/12);tone(u,f,1.7,.17);tone(u,f*2.01,1.1,.05)});if(k)tone(t+1.5,147,2.4,.17,'triangle',.5)}
  else if(a==='hit'){air(t,.85,1200,.7);tone(t,91,.74,.5,'triangle',.36)}
  else {tone(t,360,.105,.08,'triangle',.5);air(t,.105,4500,.13)}
  }

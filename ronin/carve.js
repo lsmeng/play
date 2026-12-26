@@ -1,6 +1,6 @@
 const T = await (new URLSearchParams(location.search).has('gl') || !navigator.gpu
-  ? import('./vendor/three.module.js')
-  : import('./vendor/three.webgpu.js'))
+  ? /*again*/__again(()=>import('./vendor/three.module.js')/*again*/)
+  : /*again*/__again(()=>import('./vendor/three.webgpu.js')/*again*/))
 import { sin, cos, tau, rand, beasts } from './game.js'
 export { T }
 export const V = (...a) => new T.Vector3(...a),

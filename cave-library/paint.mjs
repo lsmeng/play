@@ -280,17 +280,19 @@ function reveal(g,s){
  reveal.wall=s.hall;reveal.ink=fresco(s.hall,true,true)
  }
  let wash=g.createRadialGradient(x,y,30,x,y,500)
- wash.addColorStop(0,tone+'1a');wash.addColorStop(.3,'#20100733');wash.addColorStop(1,'#10070380')
+ let bright=s.pop!==undefined||s.gleam;wash.addColorStop(0,tone+(bright?'30':'1a'));wash.addColorStop(bright?.45:.3,bright?'#20100712':'#20100733');wash.addColorStop(1,bright?'#1007034a':'#10070380')
  g.fillStyle=wash;g.fillRect(0,0,840,600)
  for(let i=0;i<s.at;i++){
  let m=s.marks[i],xx=m.x*120+60,yy=m.y*120+60
+ let grow=i===s.at-1&&s.pop>0?1-(s.pop/.7)**3:1
  g.save()
  g.beginPath()
  for(let j=0;j<=140;j++){
- let a=j*TAU/140,r=166+Math.sin(a*7)*12+Math.cos(a*21)*6+Math.cos(a*51)*3
+ let a=j*TAU/140,r=grow*((s.gleam?206:166)+Math.sin(a*7)*12+Math.cos(a*21)*6+Math.cos(a*51)*3)
  g.lineTo(xx+r*Math.sin(a),yy+r*Math.cos(a))}
  g.closePath();g.strokeStyle='#ffdf84';g.lineWidth=4;g.stroke();g.clip()
  g.drawImage(reveal.ink,0,0,840,600)
+ if(grow<1){g.globalAlpha=1-grow;g.fillStyle='#fff3c8';g.fillRect(0,0,840,600)}
  g.restore()
  }
  for(let i=s.at;i<s.marks.length;i++){

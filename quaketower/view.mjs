@@ -153,9 +153,9 @@ export const view={
   s=state
   let canvas=document.querySelector('#world'),opts={canvas,antialias:true,powerPreference:'high-performance'}
   if(navigator.gpu&&!new URLSearchParams(location.search).has('gl')){
-   try{let api=await import('./vendor/three.webgpu.js');ren=new api.WebGPURenderer(opts);await ren.init()}catch(e){console.warn(e);ren=null}
+   try{let api=await /*again*/__again(()=>import('./vendor/three.webgpu.js')/*again*/);ren=new api.WebGPURenderer(opts);await ren.init()}catch(e){console.warn(e);ren=null}
   }
-  if(!ren){let api=await import('./vendor/three.module.js');ren=new api.WebGLRenderer(opts)}
+  if(!ren){let api=await /*again*/__again(()=>import('./vendor/three.module.js')/*again*/);ren=new api.WebGLRenderer(opts)}
   view.resize=resize;view.renderer=ren;resize();addEventListener('resize',resize);input(select)
   ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.08
   ren.shadowMap.enabled=true;ren.shadowMap.autoUpdate=false;ren.shadowMap.type=T.PCFShadowMap

@@ -3,7 +3,7 @@ import * as T from './three.core.js'
 const vec=new T.Vector3(),col=new T.Color(),rot=new T.Euler(),q=new T.Quaternion(),m=new T.Matrix4(),size=new T.Vector3(),pos=new T.Vector3()
 let shapes={}
 export function batch(root,material){
- let coords=[],colors=[],normals=[],uv=[],idx=[]
+ let mids=[],coords=[],colors=[],normals=[],uv=[],idx=[]
  const obj={emit(g,x,y,z,w,h,d,c,rz=0,ry=0,rx=0){
  let offset=coords.length/3,a=g.attributes
  if(rz.isQuaternion)q.copy(rz);else q.setFromEuler(rot.set(rx,ry,rz,'YXZ'))
@@ -11,7 +11,7 @@ export function batch(root,material){
  for(let i=0;i<a.position.count;i++){
  vec.fromBufferAttribute(a.position,i).applyMatrix4(m);coords.push(vec.x,vec.y,vec.z)
  vec.fromBufferAttribute(a.normal,i).applyQuaternion(q);normals.push(vec.x,vec.y,vec.z)
- colors.push(col.r,col.g,col.b);uv.push(a.uv.getX(i)*w,a.uv.getY(i)*h)
+ colors.push(col.r,col.g,col.b);if(material.isMeshBasicMaterial)mids.push(x,y,z);uv.push(a.uv.getX(i)*w,a.uv.getY(i)*h)
  }
  if(g.index)for(let i of g.index.array)idx.push(offset+i);else for(let i=0;i<a.position.count;i++)idx.push(offset+i)
  },box(...v){obj.emit(shapes.box??=new T.BoxGeometry(),...v)},
@@ -19,9 +19,9 @@ export function batch(root,material){
  beam(x,y,z,X,Y,Z,w,c,d=w){let a=new T.Vector3(X-x,Y-y,Z-z);obj.box((x+X)/2,(y+Y)/2,(z+Z)/2,w,a.length(),d,c,new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),a.normalize()))},
  finish(shadow=true){
  let g=new T.BufferGeometry()
- for(let [key,v,n] of [['position',coords,3],['normal',normals,3],['color',colors,3],['uv',uv,2]])g.setAttribute(key,new T.Float32BufferAttribute(v,n))
+ for(let [key,v,n] of [['position',coords,3],['normal',normals,3],['color',colors,3],['uv',uv,2],...(mids.length?[['mid',mids,3]]:[])])g.setAttribute(key,new T.Float32BufferAttribute(v,n))
  g.setIndex(idx);let mesh=new T.Mesh(g,material);mesh.castShadow=shadow;mesh.receiveShadow=true;root.add(mesh)
- coords=[];colors=[];normals=[];uv=[];idx=[];return mesh
+ mids=[];coords=[];colors=[];normals=[];uv=[];idx=[];return mesh
  }}
  return obj
 }
@@ -53,6 +53,7 @@ export function town(root,mat,glow,random,glint,smoke,wheels,quality){
  const b=(u,v,t,W,H,D,c,o=A)=>o.box(X+u*(1-side)+side*t,Y+v,Z+side*u+t*(1-side),side?D:W,H,side?W:D,c)
  b(0,0,.025,1.13,1.68,.12,trim)
  b(0,0,.108,.72,1.2,.06,litUp?P([0xff9952,0xffcc76,0xffdb97,0xffa960]):0x263446,litUp?lit:A)
+ if(litUp&&!side&&level===2)lit.panes?.push([X,Y,Z])
  if(level>1){
  b(0,0,.16,.055,1.35,.05,trim);b(0,.24,.16,.9,.065,.05,trim)
  b(0,-.71,.16,1.22,.13,.39,paper)

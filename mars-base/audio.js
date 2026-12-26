@@ -13,6 +13,9 @@ function tone(hz,duration,amp,wave='sine',delay=0,bend=1){
  o.connect(g).connect(master);o.start(now);o.stop(now+duration+.05)
 }
 export function cue(k){
+ if(k=='wheel'){tone(410,.16,.2,'square',0,.55);tone(1240,.3,.1,'triangle',.05,.8);tone(92,.4,.34,'sine',.12,.5);return}
+ if(k=='burst'){tone(120,.7,.5,'triangle',0,.28);tone(61,.9,.42,'sine',0,.5);return}
+ if(k=='fill'){tone(180,1.5,.2,'sawtooth',0,2.1);return}
  if(k=='break'||k=='alarm'||k=='bad'){tone(131,1,.28,'triangle',0,.33);tone(523,.38,.1,'sine',.24,.7);return}
  tone(k=='build'?158:750,.17,.15,'triangle',0,.62)
  if(k=='build'||k=='loot'){tone(96,.61,.3,'sine',0,.4);tone(630,.54,.11,'sine',.12,1.5)}
@@ -29,3 +32,15 @@ export function music(s,mode){
 export function arrivals(delays){
  delays.forEach((ms,i)=>{tone(98+i*49,.65,.28,'triangle',ms*.1,.65);tone(62,.8,.21,'sine',ms*.1+.08,.42)})
 }
+// Escaping gas for the opening: band-passed noise whose level follows the leaks.
+let gas
+export function hiss(level){
+ if(!ctx)return
+ if(!gas){
+ if(!level)return
+ const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),v=b.getChannelData(0);for(let i=0;i<n;i++)v[i]=Math.random()*2-1
+ const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();src.buffer=b;src.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.45;gas=ctx.createGain();gas.gain.value=0;src.connect(f).connect(gas).connect(master);src.start()
+ }
+ gas.gain.setTargetAtTime(Math.min(.5,level*.42),ctx.currentTime,.07)
+}
+export function thump(){tone(74,1.1,.6,'sine',0,.32);tone(147,.35,.3,'triangle',0,.3);[523,659,784].forEach((f,i)=>tone(f,1.5,.11,'sine',.5+i*.13))}

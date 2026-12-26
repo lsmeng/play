@@ -65,3 +65,19 @@ h1{font-size:clamp(49px,6vw,144px);letter-spacing:.055em;line-height:1.22;text-s
 #mark{pointer-events:none}
 
 #toast:has(+ #ui .scrub),body:has(.scrub) #toast{bottom:27vh}
+
+/* first three machines */
+#hand{position:fixed;left:0;top:0;width:58px;height:68px;margin:-6px 0 0 -26px;opacity:0;pointer-events:none;transform-origin:26px 6px;filter:drop-shadow(0 4px 5px #1f0a16aa);z-index:4}
+.pips{display:flex;gap:.42em}.pips b{width:.62em;height:.62em;border-radius:50%;border:2px solid #d9ad74}.pips b.on{background:#d9ad74}.pips b.now{background:var(--accent);border-color:var(--accent)}
+.note.say{font-size:clamp(20px,1.75vw,32px);padding:.45em 1.2em;outline:1px solid #d9ad7499;outline-offset:-4px;white-space:normal;text-wrap:balance}
+.won{position:fixed;left:50%;bottom:3.2vh;transform:translateX(-50%);width:max-content;max-width:96vw;display:flex;align-items:stretch;gap:6px;padding:9px;background:var(--ink);outline:1px solid #d9ad7499;outline-offset:-4px;box-shadow:0 5px 18px #26151466;pointer-events:auto;animation:rise .45s .85s both}
+.won>div{padding:.3em 1.2em;align-self:center}
+.won h2{font-size:clamp(28px,2.5vw,50px);line-height:1.2;color:var(--accent);white-space:nowrap}.won p{white-space:nowrap}
+.won>button:not(.go){background:#ffffff13}
+.won .go{display:flex;align-items:center;gap:1em;text-align:left;font-size:1.25em;padding:.4em 1.1em .4em .4em}
+.won .go svg{width:9.4em;background:#fff4df;pointer-events:none}.won .go span{pointer-events:none}.won .go small{display:block;font-size:.76em;font-weight:400}
+.won .go:hover{background:#fff29a;color:var(--ink)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:1250px){.note.say{top:1.7vh}}
+@media(max-aspect-ratio:1/1){.note.say{top:72px;width:90vw}.won{bottom:4vh;flex-direction:column;width:92vw;text-align:center}.won .go{order:1;justify-content:center;padding:.5em}.won>button:not(.go){order:2}}
+@media(max-height:560px) and (min-aspect-ratio:1/1){.note.say{font-size:16px}.won{bottom:2vh;padding:6px}.won h2{font-size:24px}.won p{font-size:12px}.won .go svg{width:7em}}

@@ -1,1 +1,0 @@
-function i(e){return!!(e.mode==="field"&&e.save&&!e.save.replay&&e.map&&e.field?.map===e.map&&!e.field.lock&&!e.field.falling&&!e.play&&!e.story?.on&&!e.ui?.busy)}function l({now:e,last:r,quality:n,stored:t}){const o=r>0&&e-r<12e4;return!t||o&&n==="low"?"stop":o?n==="high"?"mid":"low":"retry"}export{i as canSnapshot,l as planRecovery};

@@ -15,6 +15,9 @@ function noteAt(f,len,pow,wave='sine',delay=0,end=f){
 export function fx(k,c=0){
  let f=[294,330,392,440,523,587,660][c%7]
  if(k==='win'||k==='page'){[1,1.5,2,2.5].forEach((a,i)=>noteAt(261*a,2,.25,'sine',i*.11));noteAt(94,1.9,.32,'triangle',0,43)}
+ else if(k==='chain'){let v=[196,220,261.6,294,349,392,440,523,587,698,784,880][c%12];noteAt(v,1.9,.2);noteAt(v*2.76,.7,.07);noteAt(v*5.4,.26,.035,'triangle')}
+ else if(k==='open'){noteAt(98,1.3,.34,'triangle',0,49);[392,523,784].forEach((f,i)=>noteAt(f,1.2,.13,'sine',i*.07))}
+ else if(k==='dawn'){[131,196,261.6,392,523,659,784].forEach((f,i)=>noteAt(f,4.2-i*.3,.17-.012*i,'sine',i*.05));noteAt(65,3.4,.4,'triangle',0,49);noteAt(1568,2.2,.04,'sine',.4)}
  else if(k==='fail'){noteAt(156,.9,.42,'triangle',0,58);noteAt(110,.5,.28)}
  else if(k==='step')noteAt(100,.13,.12,'triangle',0,36)
  else if(k==='turn'){noteAt(f,.4,.09);noteAt(80,.09,.2,'triangle',0,42)}

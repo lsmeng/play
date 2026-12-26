@@ -1,5 +1,155 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>灰烬誓约</title><!--share--><meta name="description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="灰烬誓约 · Ash Oath"><meta property="og:description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta property="og:url" content="https://lsmeng.github.io/play/ash-oath/"><meta property="og:image" content="https://lsmeng.github.io/play/share/ash-oath.jpg?v=658e3049"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="灰烬誓约 · Ash Oath"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="灰烬誓约 · Ash Oath"><meta name="twitter:description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/ash-oath.jpg?v=658e3049"><!--/share--><link rel="icon" href="data:,"><link rel="stylesheet" href="./main.css"><body style="margin:0;background:#120f10;color:#efdfc0"><!--share-img--><img src="../share/ash-oath-s.jpg?v=b826fb71" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="world"></div><div id="shade"></div><main id="ui">灰烬誓约 …</main><div id="fx"></div><div id="tip" hidden></div><script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>灰烬誓约</title><!--share--><meta name="description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="灰烬誓约 · Ash Oath"><meta property="og:description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta property="og:url" content="https://lsmeng.github.io/play/ash-oath/"><meta property="og:image" content="https://lsmeng.github.io/play/share/ash-oath.jpg?v=658e3049"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="灰烬誓约 · Ash Oath"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="灰烬誓约 · Ash Oath"><meta name="twitter:description" content="A deck-building expedition under an eclipse. 日食之下的牌组远征。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/ash-oath.jpg?v=658e3049"><!--/share--><!--again--><script>(function(G){/* 坏网自救(again,1226)。没取到(5xx、断线、只来一半)的数据、图片、样式、字体、临时载入的模块隔 0.5、1.5、4 秒再取,最多 3 次;404 不再取。
+   开头那串脚本浏览器不让单独重取,就整页重开一次(10 分钟内只一次),还不行给一句话和一个按钮。
+   平时只看,不多发请求。换版后头 10 分钟,旧缓存先问一声服务器再用。G:id=游戏 v=整包内容号 own=游戏自己会重取文件(这里就不插手 fetch 和图片) */
+var W=window,D=document,N='again.'+G.id,gaps=[500,1500,4000],F=W.fetch,here=location.origin+'/',P=W.performance,
+ NET=/dynamically imported module|Importing a module script failed|error loading dynamically/i,
+ MIX=/provide an export named|Importing binding name|import not found|ambiguous (star|indirect) export|indirectly exported binding/i;
+function nap(ms,s){return new Promise(function(y,n){var t=setTimeout(y,ms);if(s)s.addEventListener('abort',function(){clearTimeout(t);n(s.reason||new DOMException('Aborted','AbortError'))},{once:true})})}
+function mine(u){return u.indexOf(here)===0}
+function abs(u){try{return new URL(u,D.baseURI).href}catch(e){return ''}}
+/* 浏览器记下的状态码:200、404、503;看不出来是 0 */
+function code(u){try{var a=P.getEntriesByName(abs(u));return a.length&&a[a.length-1].responseStatus||0}catch(e){return 0}}
+async function peek(u){var c=code(u);if(c)return c;try{return (await F.call(W,u,{method:'HEAD',cache:'no-store'})).status}catch(e){return 0}}
+
+/* ---- 整页重开一次,再不行给一句话 ---- */
+var over=false,card=null;
+function once(){try{var t=+sessionStorage.getItem(N)||0;if(Date.now()-t<6e5)return false;t=String(Date.now());sessionStorage.setItem(N,t);return sessionStorage.getItem(N)===t}catch(e){return false}}
+function tell(){if(card)return;var en=/^en/i.test(D.documentElement.lang||navigator.language||'');card=D.createElement('div');card.id='again';card.setAttribute('role','alert');
+ card.style.cssText='position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:#14181a;color:#f2ead8;font:20px/1.7 "LXGW WenKai","Kaiti SC",KaiTi,Georgia,serif;text-align:center;cursor:default';
+ var p=D.createElement('div'),b=D.createElement('button');p.style.maxWidth='30em';p.textContent=en?'Part of the game did not download. Your save is safe. Check your connection, then open it again.':'游戏没下载完，可能是网断了一下。存档还在。看一眼网络，再点下面重新打开。';
+ b.type='button';b.textContent=en?'Open it again':'重新打开';b.style.cssText='font:inherit;color:#14181a;background:#f2ead8;border:0;padding:10px 30px;min-height:44px;cursor:pointer';
+ b.onclick=function(){try{sessionStorage.removeItem(N)}catch(e){}location.reload()};card.appendChild(p);card.appendChild(b);D.documentElement.appendChild(card);try{b.focus()}catch(e){}}
+async function reopen(){if(over)return;over=true;if(!once())return tell();
+ /* 服务器答应了才重开,免得没网时换成浏览器的断网页 */
+ for(var i=0;i<3;i++){await nap(gaps[i]);try{if((await F.call(W,location.href,{method:'HEAD',cache:'no-store'})).status<500)return location.reload()}catch(e){}}tell()}
+W.__again=async function(f){for(var n=0;;n++)try{return await f()}catch(e){var m=String(e&&e.message),u=/https?:[^\s'"]+/.exec(m);if(n>2||!NET.test(m)||u&&code(u[0])===404)throw e;await nap(gaps[n])}};
+
+/* 刚打开就报错:看一眼首页是不是已经换过版(旧首页配了新文件),是就重开拿新的 */
+var asked=false;function aged(){if(asked||over||P.now()>12e4)return;asked=true;F.call(W,location.href.split('#')[0],{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){if(t&&t.indexOf('"v":"'+G.v+'"')<0)reopen()}).catch(function(){})}
+
+/* ---- 没载到的东西 ---- */
+function redo(e){/* 图片 */var el=e.target,u=el.currentSrc||el.src;if(el.__pass){el.__pass=0;return}
+ if(!u||!mine(u)||/\/share\//.test(u))return;var s=el.__try&&el.__try.u===u?el.__try:el.__try={u:u,n:0},c=code(u);
+ /* 取到了还报错:可能只来了一半,再取一次;还不行就是格式认不得,不归这里管 */if(s.k||c&&c<500&&c!==200){el.__try=null;end(s);return}
+ e.stopImmediatePropagation();(async function(){var c=s.n>2?404:await peek(u);if(c&&c<500&&c!==200){el.__try=null;end(s);el.__pass=1;el.dispatchEvent(new Event('error'));return}
+  if(c===200)s.k=1;await nap(gaps[s.n]);s.n++;if((el.currentSrc||el.src)!==u){end(s);return}src.set.call(el,u)})()}
+function end(s){if(s&&s.end)s.end()}
+function wait(s){return s.p||(s.p=new Promise(function(y){s.end=y}))}
+var IM=W.HTMLImageElement&&HTMLImageElement.prototype,src=IM&&Object.getOwnPropertyDescriptor(IM,'src');
+function css(l){var n=+(l.__n||0),u=l.href;if(n>2)return;peek(u).then(function(c){if(c&&c<500&&c!==200)return;nap(gaps[n]).then(function(){var k=l.cloneNode();k.__n=n+1;l.parentNode&&l.parentNode.replaceChild(k,l)})})}
+W.addEventListener('error',function(e){var t=e.target;
+ if(t&&t.tagName==='IMG')return G.own||t.__hk?0:redo(e);
+ if(t&&t.tagName==='LINK'){if(/stylesheet/i.test(t.rel)&&mine(t.href))css(t);return}
+ if(t&&t.tagName==='SCRIPT'){/* 游戏用代码加的脚本自己会管;playlog 只记试玩,少了不碍事 */if(!mine(t.src||'')||/playlog\.js/.test(t.src))return;var own=t.getAttribute('onerror');if(t.onerror&&!own)return;
+  /* 游戏自己有话说:重开过了就让它说 */if(own){if(over||!once())return;try{sessionStorage.removeItem(N)}catch(x){}}e.stopImmediatePropagation();reopen();return}
+ if(t===W||!t||!t.tagName){var m=String(e.message||'');if(MIX.test(m)||NET.test(m)&&P.now()<12e4){e.stopImmediatePropagation();reopen()}else aged()}},true);
+W.addEventListener('unhandledrejection',function(e){var m=String(e.reason&&e.reason.message||e.reason);if((MIX.test(m)||NET.test(m))&&P.now()<12e4){e.stopImmediatePropagation();reopen()}else aged()},true);
+
+/* ---- 样式表里的字体:浏览器不会自己再取,替它取来加上 ---- */
+var FS=D.fonts,did={},bus=[],wt=function(x){return {normal:'400',bold:'700'}[x]||x||'400'},nm=function(x){return String(x).replace(/["']/g,'')};
+function face(f){for(var i=0;i<D.styleSheets.length;i++){var s=D.styleSheets[i],L=null;try{L=s.cssRules}catch(e){}for(var j=0;L&&j<L.length;j++)if(L[j].type===5){var p=L[j].style,g=function(k){return p.getPropertyValue(k)},m=/url\((["']?)([^"')]+)\1\)/.exec(g('src'));
+ if(!m||nm(g('font-family'))!==nm(f.family)||wt(g('font-weight'))!==wt(f.weight)||(g('font-style')||'normal')!==(f.style||'normal'))continue;var u=new URL(m[2],s.href||D.baseURI).href;if(did[u]||!mine(u))continue;var c=code(u);if(c&&c<500&&c!==200)continue;/* 200 也报错:多半只来了一半 */did[u]=1;return {u:u,d:{style:g('font-style')||'normal',weight:g('font-weight')||'normal',unicodeRange:g('unicode-range')||'U+0-10FFFF'}}}}return null}
+if(FS&&FS.addEventListener)FS.addEventListener('loadingerror',function(e){(e.fontfaces||[]).forEach(function(f){var x=face(f);if(x)bus.push((async function(){for(var n=0;n<3;n++){await nap(gaps[n]);try{var r=await F.call(W,x.u);if(r.ok){var k=new (FF||FontFace)(nm(f.family),await r.arrayBuffer(),x.d);await k.load();FS.add(k);return}if(r.status<500)return}catch(e){if(!(e instanceof TypeError))return}}})())})});
+/* 游戏用代码载入的字体:没取到就替它取来加上,它手里那份坏的再加也无妨 */
+var FF=W.FontFace;if(FF&&FS&&FF.prototype.load){W.FontFace=function(n,s,d){var f=new FF(n,s,d),m=typeof s==='string'&&/url\((["']?)([^"')]+)\1\)/.exec(s),u=m&&abs(m[2]);if(u&&mine(u)){var ld=f.load;f.load=function(){return ld.call(f).catch(async function(e){var c=code(u);if(c&&c<500&&c!==200)throw e;for(var n0=0;n0<3;n0++){await nap(gaps[n0]);try{var r=await F.call(W,u);if(r.ok){var k=new FF(n,await r.arrayBuffer(),d);await k.load();FS.add(k);return f}if(r.status<500)break}catch(x){if(!(x instanceof TypeError))break}}throw e})}}return f};W.FontFace.prototype=FF.prototype}
+/* 有的游戏等不到字体就停住不开:等替它取完;真没有就用系统字,游戏照开 */
+if(FS&&FS.load){var fl=FS.load;FS.load=function(){var a=arguments;return fl.apply(FS,a).catch(async function(){await nap(60);await Promise.all(bus);return fl.apply(FS,a).catch(function(){return []})})}}
+
+/* ---- 后台线程的脚本也带上版本;脚本没取到就换一条再来,游戏手里还是原来那个(不然它会把活挪到主线程,卡住画面) ---- */
+if(W.Worker){var map=null,WK=W.Worker,ver=function(u){try{if(!map){var x=D.querySelector('script[type=importmap]');map=x?JSON.parse(x.textContent).imports||{}:{}}var a=abs(u),b=new URL('./',D.baseURI).href,k='./'+a.slice(b.length);return a.indexOf(b)===0&&map[k]?abs(map[k]):u}catch(e){return u}};
+ W.Worker=function(u,o){var a=ver(u),w=new WK(a,o);if(mine(abs(a)))try{again(w,a,o)}catch(e){}return w};
+ var again=function(w,a,o){var P0=WK.prototype,cur=w,sent=[],got=false,n=0,dead=false,wire=function(k){k.addEventListener('message',function(e){if(dead)return;got=true;sent=null;if(k!==w)w.dispatchEvent(new MessageEvent('message',{data:e.data,ports:e.ports}))});
+   k.addEventListener('error',function(e){if(dead)return;if(got||!sent||e.message||n>2){if(k!==w)w.dispatchEvent(e.message?new ErrorEvent('error',{message:e.message,filename:e.filename,lineno:e.lineno,cancelable:true}):new Event('error',{cancelable:true}));return}
+    e.stopImmediatePropagation();e.preventDefault();peek(abs(a)).then(function(c){if(dead)return;if(c&&c<500&&c!==200){sent=null;w.dispatchEvent(new Event('error',{cancelable:true}));return}
+     return nap(gaps[n++]).then(function(){if(dead)return;cur=new WK(a,o);wire(cur);(sent||[]).forEach(function(m){P0.postMessage.call(cur,m)})})})})};
+  w.postMessage=function(m,t){if(sent){/* 带着东西过去的,第二次就没得给了 */if(t&&(t.length||t.transfer&&t.transfer.length))sent=null;else if(sent.push(m)>99)sent=null}return P0.postMessage.apply(cur,arguments)};
+  w.terminate=function(){dead=true;P0.terminate.call(cur);if(cur!==w)P0.terminate.call(w)};wire(w)};W.Worker.prototype=WK.prototype}
+
+/* 换过版:10 分钟里旧缓存先问一声(没变就 304,不重新下) */
+var fresh=false;try{var a=JSON.parse(localStorage.getItem(N)||'[]'),now=Date.now();if(a[0]!==G.v){a=[G.v,a[0]?now:0];localStorage.setItem(N,JSON.stringify(a))}fresh=now-a[1]<6e5}catch(e){}
+if(G.own&&F&&fresh)W.fetch=function(i,o){return mine(W.Request&&i instanceof Request?i.url:abs(i))&&!(o&&o.cache)&&!(o&&o.method&&o.method!=='GET')&&!(W.Request&&i instanceof Request&&i.cache!=='default')?F.call(W,i,Object.assign({},o,{cache:'no-cache'})):F.apply(W,arguments)};
+if(!G.own&&F){
+ var get=async function(i,o,s){for(var n=0;;n++){var r=null,x=null;try{r=await F.call(W,i,o)}catch(e){x=e;if(!(e instanceof TypeError)||s&&s.aborted)throw e}
+  if(r&&r.status<500||n>2){if(x)throw x;return r}await nap(gaps[n],s)}},
+ same=function(a,b){var h=function(r,k){return r.headers.get(k)};return b.ok&&h(a,'etag')===h(b,'etag')&&h(a,'content-length')===h(b,'content-length')},
+ /* 正文只来了一半:从头再取,交出去过的跳过 */
+ wrap=function(r,i,o,s){if(!r.ok)return r;var more=async function(n){await nap(gaps[n],s);var q=await get(i,o,s);if(!same(r,q))throw new TypeError('changed');return q},cut=function(e){return e instanceof TypeError&&!(s&&s.aborted)};
+  ['arrayBuffer','blob','json','text'].forEach(function(k){var f=r[k];r[k]=async function(){if(r.bodyUsed)return f.call(r);var e;try{return await f.call(r)}catch(x){e=x}for(var n=0;n<3&&cut(e);n++)try{return await (await more(n))[k]()}catch(x){e=x}throw e}});
+  var cl=r.clone;r.clone=function(){return wrap(cl.call(r),i,o,s)};
+  var raw=r.body,st=null;if(raw)Object.defineProperty(r,'body',{configurable:true,get:function(){if(st)return st;var rd=null,got=0,n=0;return st=new ReadableStream({pull:async function(c){for(;;)try{if(!rd)rd=raw.getReader();var x=await rd.read();if(x.done)return c.close();got+=x.value.length;return c.enqueue(x.value)}catch(e){if(!cut(e)||n>2)throw e;
+    for(;;)try{var q=await more(n++);rd=q.body.getReader();for(var sk=got;sk>0;){var y=await rd.read();if(y.done)throw new TypeError('short');if(y.value.length>sk){var z=y.value.subarray(sk);got+=z.length;c.enqueue(z);sk=0;return}sk-=y.value.length}break}catch(e2){if(!cut(e2)||n>2)throw e2}}},cancel:function(w){return rd?rd.cancel(w):raw.cancel(w)}},{highWaterMark:0})}});
+  return r};
+ W.fetch=function(i,o){var q=W.Request&&i instanceof Request,u=q?i.url:abs(i),m=(o&&o.method||(q?i.method:'GET')).toUpperCase();if(m!=='GET'||!mine(u))return F.apply(W,arguments);
+  var s=o&&o.signal||(q?i.signal:null);if(fresh&&!(o&&o.cache)&&(!q||i.cache==='default'))o=Object.assign({},o,{cache:'no-cache'});return get(i,o,s).then(function(r){return wrap(r,i,o,s)})};
+ if(src&&src.set){var hook=function(el){if(!el.__hk){el.__hk=1;el.addEventListener('error',redo,true);el.addEventListener('load',function(){end(el.__try);el.__try=null},true)}};
+  Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
+  var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
+}
+})({"id":"ash-oath","v":"1c50854afb"})</script><script type="importmap">{"imports":{"./main-tc26.js":"./main-tc26.js?ver=63efcb2f","./part-chunk.js":"./part-chunk.js?ver=d63fd2c6","./part-three.webgpu.js":"./part-three.webgpu.js?ver=b64d8a4d"}}</script><script>(function(){
+/* 灰烬誓约:每一步都存,点「继续远征」回来 */
+var G={id:'ash-oath',where:function(){return window.snapshot().screen==='menu'?null:1},
+back:function(){if(!window.snapshot)return false;return window.snapshot().screen!=='menu'||void tap('.resume')},
+low:function(){edit('ash-prefs',function(o){o.quality=2})}};
+/* 画面丢了自己回来(relost,1225)。显卡把画布收走时:盖一句话 → 自动重开 → 接回刚才那一关。
+   五分钟内第 3 次降一档画质,第 4 次停下来给一个按钮,不无限重开。只听事件,不改玩法和画面。
+   G 是这一款自己的部分:where() 说现在在哪(标题返回 null),back(在哪) 接回去、成了返回 true,
+   low() 降一档画质,heal=true 表示浏览器把画布还回来时原地就能好,press 是游戏自己那个「重新打开」按钮,
+   own=true 表示游戏自己会存、会重开、会接回去,这里只管说一句话、数次数、降档和停下。 */
+var K='relost.'+G.id,D=document,W=window,was=null,at=null,gone=false,box=null,cvs=[],Z=null;
+function read(){try{return JSON.parse(sessionStorage.getItem(K)||'null')}catch(e){return null}}
+function keep(o){try{sessionStorage.setItem(K,JSON.stringify(o));return true}catch(e){return false}}
+/* 刚重开时游戏还没换好语言:用断开前的 */
+function zh(){if(Z!==null)return Z;var l=G.lang?G.lang():D.documentElement.lang;return !/^en/i.test(l||'')}
+function seen(e){if(!e||!e.isConnected)return false;var r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>2&&r.height>2&&s.visibility!=='hidden'&&s.display!=='none'}
+function $(q){var a=D.querySelectorAll(q);for(var i=0;i<a.length;i++)if(seen(a[i])&&!a[i].disabled)return a[i];return null}
+function tap(q){var e=typeof q==='string'?$(q):q;if(!e)return false;e.click();return true}
+function txt(q,re){var a=D.querySelectorAll(q);for(var i=0;i<a.length;i++)if(seen(a[i])&&re.test(a[i].textContent))return a[i];return null}
+function key(c,k,ms){var o={code:c,key:k||c,bubbles:true,cancelable:true};(D.activeElement||D.body).dispatchEvent(new KeyboardEvent('keydown',o));setTimeout(function(){(D.activeElement||D.body).dispatchEvent(new KeyboardEvent('keyup',o))},ms||60)}
+function say(a,b,button){if(!box){box=D.createElement('div');box.id='relost';box.setAttribute('role','alert');
+ box.style.cssText='position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;background:#14181a;color:#f2ead8;font:20px/1.7 "LXGW WenKai","Kaiti SC",KaiTi,Georgia,serif;text-align:center;opacity:1;transition:opacity .35s;cursor:default';D.documentElement.appendChild(box)}
+ box.textContent='';var p=D.createElement('div');p.style.maxWidth='30em';p.textContent=zh()?a:b;box.appendChild(p);
+ if(button){var t=D.createElement('button');t.type='button';t.textContent=zh()?'重新打开':'Open it again';t.style.cssText='font:inherit;color:#14181a;background:#f2ead8;border:0;padding:10px 30px;cursor:pointer;pointer-events:auto';t.onclick=button;box.appendChild(t);try{t.focus()}catch(e){}}}
+function hide(){Z=null;if(!box)return;var b=box;box=null;b.style.opacity=0;b.style.pointerEvents='none';setTimeout(function(){b.remove()},400)}
+/* where() 返回 undefined 表示看不出来(菜单、暂停页),沿用上一次 */
+function here(){try{var w=G.where?G.where():null;return w===undefined?at:w||null}catch(e){return at}}
+/* 改游戏设置里的一项;还没有设置就不碰,免得缺别的项 */
+function edit(k,f){try{var o=JSON.parse(localStorage.getItem(k)||'null');if(!o)return;f(o);localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
+function stop(s){say('画面连着断了几次，显卡可能太忙。存档还在。先关掉别的网页或大程序，再点下面的按钮。','The picture dropped out several times. Your graphics card may be overloaded. Your save is safe. Close other tabs or heavy apps, then click below.',function(){s.n=0;s.stop=0;s.t=Date.now();keep(s);(G.top||W).location.reload()})}
+function cut(){if(gone)return;gone=true;var o=read(),now=Date.now(),n=o&&now-o.t<3e5?o.n+1:1,low=o&&o.low||0,b=here();
+ /* 刚重开、还没接回去又断了:还是回原来那一处 */if(!b&&was&&was.back&&!was.done)b=was.back;
+ var sv=null;try{sv=G.save&&G.save()}catch(e){}
+ if(n===3)low++;
+ var s={n:n,t:now,z:zh(),back:b,low:low,set:n===3?0:o&&o.set||0,stop:n>3?1:0};
+ /* 有的存档是慢慢写的:写完了记下是哪一份 */if(sv&&sv.then)sv=sv.then(function(i){if(i&&s.back){s.back.id=i;keep(s)}},function(){});else sv=null;
+ if(!keep(s)||n>3)return stop(s);
+ n===3?say('画面又断了。画质调低一档，马上接回来。','The picture dropped out again. Lowering the graphics quality and coming right back.'):say('画面断了一下，马上接回来。','The picture dropped out. Coming right back.');
+ var once=0,open=function(){if(once++)return;if(G.press&&tap(G.press))return;(G.top||W).location.reload()};
+ setTimeout(function(){sv?sv.then(open):open()},G.own?5e3:G.hold||700);if(sv)setTimeout(open,3500)}
+function big(c){if(!seen(c))return false;var r=c.getBoundingClientRect();return r.width*r.height>innerWidth*innerHeight*.08}
+function dead(c){if(c.__relostGpu)return c.__relostGpu.dead;var g=null;try{g=c.getContext('webgl2')||c.getContext('webgl')}catch(e){}return !g||g.isContextLost()}
+/* 等一小会儿再看:游戏自己换画布、关掉旧画布不算丢 */
+function lost(c){if(gone||cvs.indexOf(c)>=0)return;cvs.push(c);var t0=Date.now(),/* 有的游戏一断就先把画布藏起来 */b0=G.hid&&G.hid(c)&&big(c);(function look(){if(gone)return;if(!c.isConnected||!dead(c)){cvs.splice(cvs.indexOf(c),1);return}
+ if((b0||big(c))&&Date.now()-t0>=(G.own?0:G.heal?1500:350))return cut();setTimeout(look,250)})()}
+D.addEventListener('webglcontextlost',function(e){lost(e.target)},true);
+if(W.GPUCanvasContext){var cf=GPUCanvasContext.prototype.configure;GPUCanvasContext.prototype.configure=function(d){var c=this.canvas,m={dead:false};if(c&&c.style&&d&&d.device&&(!c.__relostGpu||c.__relostGpu.d!==d.device)){m.d=d.device;c.__relostGpu=m;d.device.lost.then(function(){m.dead=true;m.d=null;if(c.__relostGpu===m)lost(c)})}return cf.call(this,d)}}
+W.addEventListener('pagehide',function(){gone=true});W.addEventListener('pageshow',function(e){if(e.persisted)gone=false});
+was=read();if(was&&Date.now()-was.t<3e4||was&&was.stop)Z=was.z==null?null:was.z;
+/* 该停了,游戏自己又重开了一遍:后面的都不载入,只留按钮 */
+if(was&&was.stop){gone=true;W.stop();stop(was);return}
+if(was&&was.low){/* 游戏自己的画质档只在这里改一次 */if(!was.set){was.set=1;keep(was);try{G.low&&G.low()}catch(e){}}
+ /* 降过一档:这个标签页里画布少画一些像素 */var pr=W.devicePixelRatio||1;try{Object.defineProperty(W,'devicePixelRatio',{configurable:true,get:function(){return pr*Math.pow(.7,was.low)}})}catch(e){}}
+if(was&&Date.now()-was.t<3e4){
+ /* 没有人点过,声音要等下一次点击才响 */var A=W.AudioContext,L=[];if(A){W.AudioContext=function(o){var a=new A(o);L.push(a);return a};W.AudioContext.prototype=A.prototype;var wake=function(){L.forEach(function(a){a.state==='suspended'&&a.resume().catch(function(){})});W.removeEventListener('pointerup',wake,true);W.removeEventListener('keyup',wake,true)};W.addEventListener('pointerup',wake,true);W.addEventListener('keyup',wake,true)}
+ /* 浏览器暂时不给三维画布:算又断一次 */var t=D.createElement('canvas'),g=null;try{g=t.getContext('webgl2')}catch(e){}if(!g&&!W.GPUCanvasContext)cut();else if(g){try{g.getExtension('WEBGL_lose_context').loseContext()}catch(e){}}
+ if(!gone&&!(was.back&&G.back))setTimeout(function(){gone||box||(Z=null)},9e3);
+ if(!gone&&was.back&&G.back){say('正在接着刚才的地方……','Picking up where you left off…');var T0=Date.now(),mem={};(function go(){if(gone)return;if(G.shell&&G.shell())return hide();var ok=false;try{ok=G.back(was.back,mem)}catch(e){}
+  if(ok||Date.now()-T0>(G.wait||9e4)){was.done=1;/* 停在暂停页或开场页又断,仍回这里;真在标题的话下一秒就会改掉 */at=was.back;setTimeout(function(){gone||hide()},ok?G.settle||500:0);return}
+  /* 等得久了给一条出路:不接了,从标题进 */if(!mem.slow&&Date.now()-T0>35e3){mem.slow=1;say('载入比平时慢,还在接着刚才的地方。不想等就点下面,从标题重新进,存档还在。','This is taking longer than usual. Still picking up where you left off. Or start again from the title below; your save is safe.',function(){was.back=null;keep(was);(G.top||W).location.reload()})}
+  setTimeout(go,150)})()}}
+
+setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
+})();</script><!--/again--><link rel="icon" href="data:,"><link rel="stylesheet" href="./main.css?ver=7223d185"><body style="margin:0;background:#120f10;color:#efdfc0"><!--share-img--><img src="../share/ash-oath-s.jpg?v=b826fb71" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><div id="world"></div><div id="shade"></div><main id="ui">灰烬誓约 …</main><div id="fx"></div><div id="tip" hidden></div><script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en={en:true,zh:false}[localStorage.getItem('oath-language')]}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Ash Oath';document.querySelector('#ui').textContent='Ash Oath …';}}</script>
-<script type="module" src="./main.js"></script></body></html>
+<script type="module" src="./main-tc26.js?ver=63efcb2f"></script></body></html>

@@ -34,12 +34,12 @@ for(let p of cells){
 export async function boot(opt){
  if(navigator.gpu&&!location.search.includes('gl=1')){
   try{
-   const {WebGPURenderer}=await import('./lib/three.webgpu.js')
+   const {WebGPURenderer}=await /*again*/__again(()=>import('./lib/three.webgpu.js')/*again*/)
    render=new WebGPURenderer({antialias:true});await render.init()
   }catch(e){render?.dispose();render=null}
  }
  if(!render){
-  const {WebGLRenderer}=await import('./lib/three.module.js')
+  const {WebGLRenderer}=await /*again*/__again(()=>import('./lib/three.module.js')/*again*/)
   render=new WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:false})
  }
  render.shadowMap.type=T.PCFShadowMap
@@ -137,6 +137,66 @@ function updateStage(cfg){
 }
 function coords(p){return V(x(p)-3,heights[p]+.018,y(p)-2.5)}
 let schedule=[]
+// Newcomer camera: the board sits centred while the side column is folded,
+// and leans in on a decisive blow.
+let open=false,rise=0,lean=0,leanTo=0,leanAt=V(0,0,0),leanFrom=V(0,0,0),orbiting=0,held=null,aside=0,asideTo=0
+export function frame(on,up=0){if(open!==on||rise!==up){open=on;rise=up;projKey='';dirty=true}}
+export function close(p,strong=1,from=p){leanAt=coords(p).lerp(coords(from),.42);leanTo=strong;if(lean<.05)leanFrom.copy(leanAt)}
+export function wide(){leanTo=0;asideTo=0}
+// Make room for the result beside the winner.
+export function beside(p){if(!leanTo)return;asideTo=1;if(p!=null)leanAt=coords(p)}
+export function plan(rows){schedule=rows;if(rows.length)arrows();else $('arrows').innerHTML=''}
+// A jade ghost walks the suggested move, over and over, so no one has to read.
+let lure=null
+const ghostMat=new T.MeshStandardMaterial({color:0x62e8cc,emissive:0x0d5a50,roughness:.6,transparent:true,opacity:.5})
+const beaconMat=new T.MeshBasicMaterial({color:0x5dffe0,transparent:true,opacity:.8,depthWrite:false,depthTest:false,side:T.DoubleSide})
+const beaconGeo=new T.RingGeometry(.4,.485,40),beacons=[0,1].map(()=>{const m=new T.Mesh(beaconGeo,beaconMat);m.rotation.x=-Math.PI/2;m.visible=false;scene.add(m);return m})
+// hint(0,tile) only taps a tile, for the volley.
+export function hint(id,to){
+ if(lure?.id===id&&lure?.to===to)return
+ if(lure?.ghost)scene.remove(lure.ghost)
+ lure=null;$('hand').style.display='none';for(const m of beacons)m.visible=false
+ if(id==null)return
+ lure={id,to,t:clock};beaconMat.color.setHex(id?0x5dffe0:0xff5a26)
+}
+function beckon(){
+ if(!lure)return
+ if(!lure.id){
+  const z=coords(lure.to),k=((clock-lure.t)%1.1)/1.1,press=Math.sin(k*Math.PI),[X,Y]=project(z.clone().add(V(.06,.02,.12))),el=$('hand')
+  beaconMat.opacity=1;beacons[1].visible=true;beacons[1].position.copy(z).setY(z.y+.03);beacons[1].scale.setScalar(1.25-.35*press)
+  el.style.cssText='display:block;left:'+X+'px;top:'+(Y+14*(1-press))+'px;transform:scale('+(1.15-.15*press)+')';return
+ }
+ const u=units.find(a=>a.u.id===lure.id);if(!u)return
+ if(!lure.ghost){lure.ghost=new T.Mesh(u.mesh.geometry,ghostMat);scene.add(lure.ghost)}
+ const a=u.end,z=coords(lure.to),k=((clock-lure.t)%2.3)/2.3,q=Math.min(1,Math.max(0,(k-.2)/.5)),e=q*q*(3-2*q),fade=k>.86?(1-k)/.14:1
+ const g=lure.ghost;g.position.lerpVectors(a,z,e);g.position.y+=.42*Math.sin(e*Math.PI)+.01;g.rotation.set(0,u.angle,0);g.scale.setScalar(1.03)
+ g.visible=k>.2&&!held;ghostMat.opacity=.62*fade
+ const beat=.5+.5*Math.sin(clock*5)
+ beaconMat.opacity=.55+.42*beat
+ beacons[0].visible=beacons[1].visible=true
+ beacons[0].position.copy(a).setY(a.y+.012);beacons[1].position.copy(z).setY(z.y+.012)
+ beacons[0].scale.setScalar(1.12+.1*beat);beacons[1].scale.setScalar(.9+.14*beat)
+ const [X,Y]=project(g.position.clone().add(V(.16,.3,.1))),el=$('hand')
+ el.style.cssText='display:'+(held?'none':'block')+';left:'+X+'px;top:'+Y+'px;opacity:'+(k<.06?k/.06:fade)+';transform:scale('+(k<.2?1.18-Math.min(1,k/.14)*.18:1)+')'
+}
+const ray=new T.Raycaster(),deckPlane=new T.Plane(V(0,1,0),-.05)
+export function hold(id,X,Y){
+ if(id==null){held=null;dirty=true;return}
+ ray.setFromCamera(new T.Vector2(X/innerWidth*2-1,1-Y/innerHeight*2),cam)
+ const at=ray.ray.intersectPlane(deckPlane,V());if(at)held={id,at};dirty=true
+}
+export function burst(p){
+ const point=coords(p)
+ for(let i=0;i<46;i++){
+  const ob=new T.Mesh(fxGeo,new T.MeshBasicMaterial({color:[0xffca60,0xfc5627,0xfff1c4][i%3]}))
+  const a=rng()*6.283,s=1.2+rng()*2.6
+  scene.add(ob);particles.push({ob,point,v:V(Math.cos(a)*s,rng()*3.4+.8,Math.sin(a)*s),t:clock+.24})
+ }
+ for(let i=0;i<2;i++){
+  const ring=new T.Mesh(waveGeo,new T.MeshBasicMaterial({color:i?0xffe9b0:0xff7233,transparent:true,depthWrite:false,side:T.DoubleSide}))
+  scene.add(ring);particles.push({ob:ring,ring:true,point,angle:0,t:clock+.2+i*.09})
+ }
+}
 export function show(b,home=false,anim=false,plan=[]){
  schedule=plan
  if(!plan.length)$('arrows').innerHTML=''
@@ -167,7 +227,9 @@ export function show(b,home=false,anim=false,plan=[]){
   let target=e?coords(e.p):end
   let angle=e?Math.atan2(target.x-end.x,target.z-end.z):u.side?-.28:Math.PI-.31
   let via=anim?paths.filter(q=>q.id===u.id).flatMap(q=>q.tiles).slice(0,-1).map(coords):[]
-  units.push({...obj,u,from,end,via,angle,target,moving:from.distanceTo(end)>.1,attack:!!e,hit:b.events.some(e=>e.to===u.id&&e.type!=='heal')})
+  units.push({...obj,u,from,end,via,angle,target,moving:from.distanceTo(end)>.1,attack:!!e,hit:b.events.some(e=>e.to===u.id&&e.type!=='heal'),dead:!u.hp})
+  // Those who fell on an earlier beat stay down.
+  if(!u.hp&&prior?.dead)obj.mesh.visible=obj.shadow.visible=false
  }
  // Cap inactive carvings across chapter changes and long endless runs.
  let cached=0
@@ -193,7 +255,7 @@ export function show(b,home=false,anim=false,plan=[]){
   const key=e.to+'/'+good
   let group=totals.get(key)
   if(!group){
-   const el=document.createElement('strong');el.className='float '+(good?'good':'')
+   const el=document.createElement('strong');el.className='float '+(good?'good':'')+(open&&!good&&e.d>=80?' heavy':'')
    $('effects').append(el)
    group={el,point,t:clock+.24,offset:good?.25:-.2,amount:0}
    totals.set(key,group);hits.push(group)
@@ -244,11 +306,12 @@ function arrows(){
   const X=x-dx*r*offset,Y=y-dy*r*offset
   const path=pts.slice(0,-1).map(([x,y],i)=>(i?'L':'M')+x+','+y).join(' ')+'L'+X+','+Y
   html+='<path d="'+path+'" stroke="#24130f" stroke-width="'+r*.4+'"/><path d="'+path+'" stroke="'+stroke+'" stroke-width="'+r*.24+'" '+(beat===2?'stroke-dasharray="'+r*.47+' '+r*.28+'"':'')+'/>'
-  html+='<g transform="translate('+X+' '+Y+')"><circle r="'+r+'" fill="#281712" stroke="'+stroke+'" stroke-width="'+r*.18+'"/><path d="M 0,-.55 L .82,0 L 0,.55 Z" transform="rotate('+(Math.atan2(dy,dx)*180/Math.PI)+') scale('+r+') translate(1 0)" fill="'+stroke+'"/><text y="'+r*.46+'" font-size="'+r*1.36+'" fill="white" text-anchor="middle">'+beat+'</text></g>'
+  if(lure)html+='<path d="M 0,-.8 L 1.3,0 L 0,.8 Z" transform="translate('+X+' '+Y+') rotate('+(Math.atan2(dy,dx)*180/Math.PI)+') scale('+r*1.25+')" fill="'+stroke+'" stroke="#24130f" stroke-width=".22"/>'
+  else html+='<g transform="translate('+X+' '+Y+')"><circle r="'+r+'" fill="#281712" stroke="'+stroke+'" stroke-width="'+r*.18+'"/><path d="M 0,-.55 L .82,0 L 0,.55 Z" transform="rotate('+(Math.atan2(dy,dx)*180/Math.PI)+') scale('+r+') translate(1 0)" fill="'+stroke+'"/><text y="'+r*.46+'" font-size="'+r*1.36+'" fill="white" text-anchor="middle">'+beat+'</text></g>'
  }
  $('arrows').innerHTML=html
 }
-export function draw(t){
+export function draw(t,real=0){
  if(opts.quality===1&&adaptive>.72&&t-clock<.09&&t>clock){
   sample+=t-clock;ticks++
   if(sample>=4.5){
@@ -259,17 +322,28 @@ export function draw(t){
  clock=t;current(t)
  const portrait=innerHeight>innerWidth,ratio=innerWidth/innerHeight
  let focus=V(0,0,0),a=title?.47:game.cfg.c===8?1.02:.924
- let distance=title?(portrait?11:8.15):Math.max(portrait?15.8:13.63,(portrait?14.45:18.4)/ratio)
+ let distance=title?(portrait?11:8.15):open?Math.max(12.9+(portrait?0:rise*17),(portrait?14.2:18)/ratio):Math.max(portrait?15.8:13.63,(portrait?14.45:18.4)/ratio)
  let orbit=title?-.55+.09*Math.sin(t*.17):game.cfg.c%3===1?-.047:.04
  if(title)focus=V(-.2,.33,.46)
+ if(open&&portrait)a=1.1
+ lean+=(leanTo-lean)*(1-Math.exp(-real*(leanTo?5.5:3)));if(!leanTo&&lean<.002)lean=0
+ aside+=(asideTo-aside)*(1-Math.exp(-real*4))
+ leanFrom.lerp(leanAt,1-Math.exp(-real*6))
+ if(lean){
+  orbiting+=real*.16
+  const near=(portrait?8.6:6.4)
+  focus.lerp(leanFrom.clone().add(V(0,.35,0)),lean)
+  distance+=(near-distance)*lean;a+=(.56-a)*lean;orbit+=(-.42+orbiting-orbit)*lean
+ }else orbiting=0
  cam.position.set(Math.sin(orbit)*Math.cos(a),Math.sin(a),Math.cos(orbit)*Math.cos(a)).multiplyScalar(distance).add(focus)
  if(shake>.001){cam.position.x+=Math.sin(t*174)*shake;shake*=.8}else shake=0
  cam.lookAt(focus)
- cam.setViewOffset(innerWidth,innerHeight,Math.round(innerWidth*(portrait?0:title?-.18:.102)),Math.round(innerHeight*(portrait?(title?.18:.193):title?0:.062)),innerWidth,innerHeight)
+ cam.setViewOffset(innerWidth,innerHeight,Math.round(innerWidth*(open?(portrait?0:-.2*aside):portrait?0:title?-.18:.102)),Math.round(innerHeight*(open?((portrait?-.045:-.01)+rise)*(1-lean)+(portrait?.17*aside:0):portrait?(title?.18:.193):title?0:.062)),innerWidth,innerHeight)
  cam.updateMatrixWorld()
  const f=Math.min(1,(t-last)*2.55),j=Math.sin(f*Math.PI),swing=Math.sin(Math.max(0,f-.48)*Math.PI*1.92)
+ const grow=open&&innerHeight>innerWidth?1.17:1
  for(let {u,mesh,shadow,end,from,via,angle,moving,attack,hit,target} of units){
-  let size=(u.boss?1.23:u.s===3?1.09:1)*(u.hp?1:1-f)
+  let size=grow*(u.boss?1.23:u.s===3?1.09:1)*(u.hp?1:1-f)
   const path=[from,...via,end], progress=f*f*(3-2*f)*(path.length-1),i=Math.min(path.length-2,Math.floor(progress))
   mesh.position.lerpVectors(path[i],path[i+1],progress-i)
   shadow.position.copy(mesh.position);shadow.position.y-=.009;shadow.scale.setScalar(size)
@@ -278,6 +352,7 @@ export function draw(t){
   mesh.scale.setScalar(size)
   mesh.rotation.set(attack?.19*j:0,angle,hit?swing*.31:0,'YXZ')
   if(!u.hp)mesh.rotation.z+=f*1.36
+  if(held?.id===u.id){mesh.position.set(held.at.x,held.at.y+.3,held.at.z);shadow.position.set(held.at.x,.03,held.at.z);mesh.scale.setScalar(size*1.12)}
  }
  for(let i=particles.length-1;i>=0;i--){
   let {ob,start,ring,arc,angle,point,v,t:st}=particles[i],d=t-st
@@ -299,13 +374,14 @@ export function draw(t){
   let [X,Y]=project(point.clone().add(V(offset,.42+d,0)))
   el.style.cssText='left:'+X+'px;top:'+Y+'px;opacity:'+(d<0?0:Math.min(1,(.52-d)*5))
  }
+ beckon()
  let tmp=new T.Object3D()
  for(let i=0;i<leaves.count;i++){
   let [X,Y,Z,A]=leafPos[i];tmp.position.set(X+.47*Math.sin(t+A),(Y+8000-t*.47)%8-.43,Z+Math.cos(t*.75+A))
   tmp.rotation.set(t+A,A+t*2,t*.61);tmp.updateMatrix();leaves.setMatrixAt(i,tmp.matrix)
  }
  leaves.instanceMatrix.needsUpdate=true
- const key=[innerWidth,innerHeight,orbit].join()
+ const key=[innerWidth,innerHeight,orbit,open,rise,lean.toFixed(4),aside.toFixed(3),lean?leanFrom.x+leanFrom.z:0].join()
  if(!title&&(projKey!==key||shake>.0001)){
   projKey=shake>.0001?'':key
   if(schedule.length)arrows()

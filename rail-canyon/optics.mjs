@@ -2,7 +2,7 @@ import * as T from './three.module.js'
 export async function optics(){
  let gpu=false,renderer
  if(!location.search.includes('gl=1')&&navigator.gpu)try{
- let mod=await import('./three.webgpu.js')
+ let mod=await /*again*/__again(()=>import('./three.webgpu.js')/*again*/)
  renderer=new mod.WebGPURenderer({antialias:true});await renderer.init();gpu=true
  }catch(e){console.warn('Using GL',e)}
  renderer??=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})

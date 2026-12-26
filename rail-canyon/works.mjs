@@ -131,7 +131,9 @@ export function works(l,root,A){
  // Set flush gear wells in the unused parts of the felt. The rolling plane is glass.
  let avoid=l.pieces.filter(p=>!p.user).map(p=>({...p,r:p.type==='dock'||p.type==='cup'?1.13:.85}))
  avoid.push({x,z,r:1.79})
- for(let j=0;j<13;j++){
+ for(let p of l.pieces)if(p.path)for(let i=0;i<p.path.length;i+=2)avoid.push({x:p.path[i][0],z:p.path[i][1],r:.42})
+ for(let q of l.spots||[])avoid.push({x:q.x,z:q.z,r:1.3})
+ for(let j=0;j<(l.first?4:13);j++){
   let best=null,r=.46
   for(let i=0;i<70;i++){
    let a=rand()*16-8,b=rand()*8.4-4.2
@@ -167,7 +169,7 @@ export function works(l,root,A){
  let balls=Array.from({length:8},(_,i)=>sphere(root,i===0?ruby:i%2?brass:jade,0,0,0,i===0?.255:.176))
  let turns=0
  return {x,z,route,animate(t,dt,b,lap,cleared){
-  turns+=dt*(lap?2.6:b?1.52:.46+.055*cleared)
+  turns+=dt*(lap?2.6:l.first&&b?.status==='win'?4.4:b?1.52:.46+.055*cleared)
   for(let fn of drive)fn(turns)
   turn()
   for(let i=0;i<balls.length;i++){

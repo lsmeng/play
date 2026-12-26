@@ -33,7 +33,7 @@ export function scene(r){
  let pools=[]
  function pool(geo,max,opt){
  let obj=new T.InstancedMesh(geo,opt.isMaterial?opt:new T.MeshBasicMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,...opt}),max)
- obj.frustumCulled=false;obj.instanceMatrix.setUsage(T.DynamicDrawUsage);world.add(obj);pools.push(obj)
+ obj.frustumCulled=false;obj.instanceMatrix.setUsage(T.DynamicDrawUsage);/*again+*/obj.instanceColor=new T.InstancedBufferAttribute(new Float32Array(max*3).fill(1),3);/*again-*/world.add(obj);pools.push(obj)
  obj.addOne=(x,y,z,w,h=w,d=w,c=0xffffff,ry=0,rx=0,rz=0)=>{
  if(obj.count>=max)return
  tmp.position.set(x,y,z);tmp.scale.set(w,h,d);tmp.rotation.set(rx,ry,rz,'YXZ');tmp.updateMatrix()

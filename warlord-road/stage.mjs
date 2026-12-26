@@ -8,9 +8,9 @@ export async function init(q){
  let low=q.has('low')||q.get('tier')==='low'||(q.get('tier')!=='high'&&(innerWidth<900||navigator.maxTouchPoints>0)),renderer,gpu=false
  let params={antialias:!low,powerPreference:'high-performance'}
  if(!q.has('gl')&&navigator.gpu){
- try{let {WebGPURenderer}=await import('./res/three.webgpu.js');renderer=new WebGPURenderer(params);await renderer.init();gpu=!!renderer.backend.isWebGPUBackend}catch(e){console.warn(e);renderer=null}
+ try{let {WebGPURenderer}=await /*again*/__again(()=>import('./res/three.webgpu.js')/*again*/);renderer=new WebGPURenderer(params);await renderer.init();gpu=!!renderer.backend.isWebGPUBackend}catch(e){console.warn(e);renderer=null}
  }
- if(!renderer){let {WebGLRenderer}=await import('./res/three.module.js');renderer=new WebGLRenderer(params)}
+ if(!renderer){let {WebGLRenderer}=await /*again*/__again(()=>import('./res/three.module.js')/*again*/);renderer=new WebGLRenderer(params)}
  let scene=new T.Scene,camera=new T.PerspectiveCamera(36,1,.06,150)
  document.getElementById('view').append(renderer.domElement)
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15

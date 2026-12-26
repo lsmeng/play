@@ -1,6 +1,8 @@
 import lib from './score.mjs'
 import {part,clip,rng} from './sim.mjs'
-export function level(n,book=0){
+import {first} from './first.mjs'
+export function level(n,book=0,old=false){
+ if(!book&&n<3&&!old)return first(n)
  const l=structuredClone(lib[n+book*72]);l.book=book
  // The third score is a locked jig when it has missing pieces. The fifth
  // comes pre-tuned for a live performance. The last score drops both aids.
