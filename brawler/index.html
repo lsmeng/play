@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<title>骨潮 BONETIDE</title><!--share--><meta name="description" content="A brawler on the docks on a rainy night. Use the rain to crack armour. Two can play. 雨夜码头横版格斗。借雨破甲,引敌人撞柱子,可以两个人一起打。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="骨潮 · BONETIDE"><meta property="og:description" content="A brawler on the docks on a rainy night. Use the rain to crack armour. Two can play. 雨夜码头横版格斗。借雨破甲,引敌人撞柱子,可以两个人一起打。"><meta property="og:url" content="https://lsmeng.github.io/play/brawler/"><meta property="og:image" content="https://lsmeng.github.io/play/share/brawler.jpg?v=b1e192e7"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="骨潮 · BONETIDE"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="骨潮 · BONETIDE"><meta name="twitter:description" content="A brawler on the docks on a rainy night. Use the rain to crack armour. Two can play. 雨夜码头横版格斗。借雨破甲,引敌人撞柱子,可以两个人一起打。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/brawler.jpg?v=b1e192e7"><!--/share-->
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#20282a;color:#e9e2d2;touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#load{position:fixed;inset:0;background:#20282a;display:flex;flex-direction:column;justify-content:flex-end;padding:0 7vw 9vh;z-index:50;transition:opacity .45s;font-family:"Noto Serif SC","Songti SC",serif}
+#load.off{opacity:0;pointer-events:none}
+#load b{font-weight:600;font-size:min(9vw,84px);line-height:1;letter-spacing:.06em}
+#ltxt{margin:18px 0 14px;font-size:16px;color:#b9b3a4}
+#track{height:3px;background:#3a4547;width:min(520px,70vw)}
+#bar{height:3px;background:#c8553d;transform-origin:0 50%;transform:scaleX(0);transition:transform .2s}
+#track.wait #bar{transform:none;animation:w 1.1s ease-in-out infinite alternate}
+@keyframes w{from{transform:scaleX(.06)}to{transform:scaleX(.34)}}
+#display-retry{color:#20282a;background:#e1c7a1;min-height:48px;align-self:flex-start;max-width:100%;border:0;padding:12px 22px;font:600 17px/1.35 system-ui;cursor:pointer}
+#display-retry:focus-visible{outline:2px solid #f7edcc;outline-offset:4px}
+#ltxt[role=alert]{line-height:1.55;max-width:40em}
+</style>
+</head>
+<body><!--share-img--><img src="../share/brawler-s.jpg?v=b3eb1b35" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img-->
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="load"><b>骨潮</b><div id="ltxt"></div><div id="track" class="wait"><div id="bar"></div></div></div>
+<noscript>需要打开 JavaScript 才能玩。 JavaScript is required to play.</noscript>
+<script>
+(function(){
+ // 语言:网址里写明的 > 存档里选过的 > 浏览器语言(列表里有一项中文就中文,一项都没有才英文)
+ var pick=(/[?&]lang=(\w+)/.exec(location.search)||[])[1],m=document.getElementById('ltxt');
+ try{pick=pick||(JSON.parse(localStorage.getItem('bonetide.save.v2')||'{}').settings||{}).lang}catch(e){}
+ var L=window.__lang=[].concat(navigator.languages&&navigator.languages.length?[].slice.call(navigator.languages):navigator.language||'').some(function(x){return /^zh/i.test(x)})?'zh':'en',en=(pick||L)==='en';
+ document.documentElement.lang=en?'en':'zh-CN';if(en)document.querySelector('#load b').textContent='BONETIDE';
+ m.textContent=en?'Downloading the game':'正在下载游戏';
+ function stop(t){m.textContent=t;document.getElementById('track').hidden=true}
+ if(typeof DecompressionStream==='undefined'){stop(en?"This browser is too old. Please update it, or use a recent version of Chrome, Edge, Firefox or Safari.":'浏览器太旧了，请更新，或换新版的 Chrome、Edge、Firefox、Safari。');return}
+ var n=0;(function go(){
+  var s=document.createElement('script');s.type='module';s.src='./js/game.js?e=6ea17841&v=008df29c'+(n?'-'+n:'');
+  s.onerror=function(){
+   if(++n<3){setTimeout(go,1000*n);return}
+   stop(en?'The download was interrupted. Check your connection, then try again.':'没下载完，网络断了。检查一下网络，再点重试。');
+   var b=document.createElement('button');b.id='display-retry';b.textContent=en?'Try again':'重试';b.onclick=function(){location.reload()};m.after(b);b.focus();
+  };document.body.appendChild(s);
+ })();
+})();
+</script>
+</body>
+</html>

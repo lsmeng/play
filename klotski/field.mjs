@@ -352,24 +352,26 @@ export function field(A){
  const leaf=group(board), foil=new Carve(leaf)
  foil.box('ffda73',0,0,0,.058,.122,.008,.003)
  foil.finish(false)
- const shower=Array.from({length:42},()=>{const g=leaf.clone();board.add(g);return g})
+ const gala=group(A.scene),shower=Array.from({length:42},()=>{const g=leaf.clone();gala.add(g);return g})
  leaf.visible=false
  let flash=null,finishAt=0
  function fanfare(){
   let t=A.win<0?-1:A.time-A.win
-  if(!board.visible)return
-  const x=finishAt%4-1.5,y=2-(finishAt>>2)
+  gala.visible=board.visible||A.chapter===0&&!A.sidePiece&&A.mode==='play'
+  if(!gala.visible)return
+  const gate=!board.visible,x=gate?0:finishAt%4-1.5,y=gate?-3:2-(finishAt>>2)
+  if(gate)t-=.55
   for(let [i,g] of shower.entries()){
    let v=(t-.17-(i%7)*.049)/1.04
    g.visible=!A.calm&&v>0&&v<1
    if(!g.visible)continue
    let a=i*2.4,u=1-(1-v)**2
-   g.position.set(x*(1-u)+u*(1.95*sin(a)+.18*sin(v*6+i)),y*(1-u)+u*2.3*cos(a)-1.1*v*v,.49+v*(4.4-4.74*v))
+   g.position.set(x*(1-u)+u*(1.95*sin(a)+.18*sin(v*6+i)),gate?y+u*1.7*cos(a)-1.3*v*v:y*(1-u)+u*2.3*cos(a)-1.1*v*v,.49+v*(4.4-4.74*v))
    g.rotation.set(a+8*v,7*v+i,4*v+a)
-   g.scale.setScalar(Math.min(1,(1-v)*6)*(.72+.26*cos(a)))
+   g.scale.setScalar(Math.min(1,(1-v)*6)*(.72+.26*cos(a))*(gate?1.7:1))
   }
   if(t>.27&&t<1.24&&!A.calm){
-   glow.position.set(x*(1-t),y*(1-t),1.45)
+   glow.position.set(x*(1-t),gate?y:y*(1-t),1.45)
    glow.intensity=3.1*sin((t-.27)*PI/.97)
   }
  }
@@ -401,7 +403,7 @@ export function field(A){
   A.finale=game.story>=50
   A.section=game.story>=0?A.finale?5:game.story%5:0
   A.sidePiece=board.visible=!!game.l
-  if(!game.l)return
+  if(!game.l){finishAt=17.5;return}
   A.mounted=game.s.p!=null
   if(animate)impact(game)
   A.landing=finishAt=game.s.p??game.history.at(-1)??9

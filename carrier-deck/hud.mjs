@@ -1,9 +1,9 @@
-import {delay,onStrip,taxi} from './traffic.mjs'
-import {warning,occupying} from './corridor.mjs'
+import {delay,taxi} from './traffic.mjs'
+import {warning,forecast,eta} from './corridor.mjs'
 import {keyName} from './routes.mjs'
 import {extraWords} from './duty.mjs'
-import {by,crossing,at,contention,need,name,check,target,good,stations} from './sim.mjs'
-export const words={approach:'救援机临近，清空斜跑道|Clear angled strip for rescue',waveOff:'复飞，延后 20 秒|Wave off, delayed 20s',lifelineBusy:'救援通道|Reserved',blockedLane:'跑道受阻，救援失败 +1 失联|Runway blocked. One loss',lifeline:'救援成功 +400　支援 +1|Rescue +400   Assist +1',fold:"折翼|Folding",...extraWords,
+import {duration,by,crossing,at,contention,need,name,check,target,good,stations} from './sim.mjs'
+export const words={approach:'救援机临近，清空斜跑道|Clear angled strip for rescue',waveOff:'复飞，延后 20 秒|Wave off, delayed 20s',lifelineBusy:'救援通道|Reserved',passSoon:'等救援机过|Wait for rescue',blockedLane:'跑道受阻，救援失败 +1 失联|Runway blocked. One loss',lifeline:'救援成功 +400　支援 +1|Rescue +400   Assist +1',fold:"折翼|Folding",...extraWords,
  E:'升降机|Lift',A:'挂弹|Arms',F:'加油|Fuel',H:'待机坪|Apron',R:'回收区|Trap',C:'弹射一|Cat I',D:'弹射二|Cat II',M:'检修|Repair',go:'放飞|Fire',aid:'支援|Assist',air:'盘旋|Orbit',bay:'机库|Hangar',home:'入库|Stow',
  raise:'升起|Rising',lower:'入库|Stowing',taxi:'拖行|Towing',land:'进场|Final',fuel:'加油|Fueling',arm:'挂弹|Arming',fix:'修复|Repair',launch:'弹射|Launch',perfect:'精准放飞 +90|Perfect +90',ready:'就绪|Ready',radio:'请求着舰|Inbound',away:'离舰|Airborne',safe:'已入库|Secured',caught:'拦阻成功|Trapped',queued:'已预约|Queued',cancel:'撤令|Cancel',reject:'预约取消|Order void',dry:'燃油耗尽|Fuel out',late:'超时撤离|Missed slot',accept:'接应|Accept',refuse:'转场|Divert',
  occupied:'机位已占|Occupied',traffic:'滑行道交叉|Crossing',busy:'作业中|Busy',debris:'清理跑道|Debris',empty:'支援用尽|No assists',entry:'先升起或降落|Use lift or trap',repair:'伤机需要先检修|Repair damaged craft first',invalid:'检查机位|Check bay',cat:'先上弹射轨|Move to rail',prep:'检查油弹或回库|Check stores or stow',bonus:'接应成功 +320|Rescue +320'}
@@ -26,6 +26,8 @@ export function hud(cv,g,world){
   hit(k,x,y,w,ht,tip)
  }
  const tutor=!s.l&&!s.w&&!s.m&&g.cfg.tutor
+ // The opening watch starts nearly bare. Panels arrive with the things they describe.
+ const stage=!g.first?3:s.t<24?0:s.t<46?1:s.t<62?2:3
  const risk=k=>warning(s)&&(k==='R'||k==='C'||k==='H')
  const needs=p=>{
   if(p.mask)return T('待识别|Unscanned')
@@ -46,16 +48,16 @@ export function hud(cv,g,world){
  label(T(g.title),78,41,23,fg,800,'left',163)
  label((s.w+1)+'/3',251,42,18);label(clock(t),314,42,21)
  label(T('归队|Clear')+'  '+s.done+'/'+s.total,415,42,20)
- label(T('失联|Lost')+'  '+s.miss+'/'+(s.m===2?1:3),565,42,20,s.miss?amber:fg)
- label('×'+s.chain+'   '+s.score,713,42,22,hi)
- key('cam',T(close?'俯视|Top':'甲板|Deck'),913,18,94,ink,fg,keyName(g.cfg,11))
- key('speed',g.rush?'» 4×':g.speed+'×',1012,18,72,ink,fg,keyName(g.cfg,12))
- key('freeze',T(g.freeze?'继续|Run':'计划|Plan'),1089,18,103,g.freeze?amber:ink,g.freeze?bg:fg,keyName(g.cfg,10)+T(' 暂停下令| to plan'))
- key('help','?',1197,18,53)
+ if(stage||s.miss)label(T('失联|Lost')+'  '+s.miss+'/'+(s.m===2?1:3),565,42,20,s.miss?amber:fg)
+ if(stage>1||s.score)label('×'+s.chain+'   '+s.score,713,42,22,hi)
+ if(stage>2)key('cam',T(close?'俯视|Top':'甲板|Deck'),913,18,94,ink,fg,keyName(g.cfg,11))
+ if(stage>2)key('speed',g.rush?'» 4×':g.speed+'×',1012,18,72,ink,fg,keyName(g.cfg,12))
+ if(stage>2)key('freeze',T(g.freeze?'继续|Run':'计划|Plan'),1089,18,103,g.freeze?amber:ink,g.freeze?bg:fg,keyName(g.cfg,10)+T(' 暂停下令| to plan'))
+ if(stage>2)key('help','?',1197,18,53)
  key('pause',T('暂停|Pause'),1255,18,100,ink,fg,'Esc')
  key('sound',g.cfg.vol?'♪':'∅',1360,18,54)
  let next=s.plan[0],incoming=next?T('下一架|Next')+'  '+T(next.air?'air':'bay')+'   '+Math.ceil(next.at-t)+'s':T('最后一批|Final wave')
- box(23,75,222,37,ink);label(incoming,34,94,16,fg,600,'left',199)
+ if(stage>1){box(23,75,222,37,ink);label(incoming,34,94,16,fg,600,'left',199)}
  if(s.offer){
   const risk=contention(s),cargo=s.contract===1
   const path=cargo?'E → A → C/D':s.contract===2?'2 × R → E':'R → E'
@@ -71,6 +73,7 @@ export function hud(cv,g,world){
  }
  let keys=stations.filter(k=>k!=='M'||s.l===8)
  for(let [j,k] of keys.entries()){
+  if(g.lift)break // the first hand-fired launch is shown clean
   let q=at(s,k),[u,v]=pt(k),[x,z]=s.layout[k]
   let w=small?131:113,ht=small?55:39
   let yy=v+(z>=0?42:-42-ht)
@@ -80,8 +83,9 @@ export function hud(cv,g,world){
   const hover=g.over===k,lock=g.blocked?.(k)
   const err=p&&!p.job?check(s,p,k):''
   const allowed=p&&!p.job&&!err
-  const active=tutor&&(k===reco||reco==='C'&&k==='D')&&!risk(k)&&!lock&&(!p?.job?allowed:!q)
+  const active=tutor&&!p?.queue&&(k===reco||reco==='C'&&k==='D')&&!risk(k)&&!lock&&(!p?.job?allowed:!q)
   const queued=k===p?.queue
+  if(stage<2&&!active&&!queued&&!q&&!(stage&&allowed))continue
   const warn=risk(k)||['bridge','traffic'].includes(err)
   const fill=hover?fg:active?hi:queued?'#254f50':lock?'#243038f5':ink
   const type=hover||active?bg:lock||warn?amber:allowed||queued?hi:fg
@@ -125,7 +129,7 @@ export function hud(cv,g,world){
   }
  }
  if(warning(s)||s.clearAt>t||s.wave>t){
-  const warn=warning(s),obstacle=occupying(s),failed=s.wave>t
+  const warn=warning(s),obstacle=forecast(s),failed=s.wave>t
   const tone=failed||obstacle&&warn?amber:hi
   const left=Math.ceil((warn?s.relief[0]:failed?s.wave:s.clearAt)-t)
   if(!close){
@@ -139,8 +143,13 @@ export function hud(cv,g,world){
   box(x,141,400,80,ink)
   label(T(warn?'救援机  /  禁穿斜跑道 · 受阻失联|Rescue  /  Crossing = loss':failed?'受阻  /  失联 +1|Blocked  /  One loss':'救援中  /  +400 分  +1 支援|Rescue  /  +400 & assist')+'   '+left+'s',x+15,162,17,tone,800,'left',370)
   if(warn){
-   let wait=obstacle&&delay(s,obstacle)
-   let msg=obstacle?name(obstacle.i)+T(onStrip(s,obstacle)?' 占道| on strip':' 将穿道| crossing')+(isFinite(wait)?'  '+Math.ceil(wait)+'s':''):T('斜跑道净空|Strip clear')
+   // Who will be in the way when it gets here, counting planes already moving.
+   let msg=T(eta(s)<8?'净空 · 新移机会等它过|Clear. New moves will wait':'斜跑道净空|Strip clear')
+   if(obstacle){
+    const out=clearing(s,obstacle),spare=eta(s)-out,who=name(obstacle.i)
+    msg=who+(obstacle.job?.left>=eta(s)?T(' 到时会挡道| will block it'):!isFinite(out)?T(' 占道| on strip'):
+     spare>0?T(' 占道，| on strip, ')+Math.ceil(spare)+T('s 内挪走|s to move'):T(' 来不及挪，点复飞| too late, delay it'))
+   }
    label(msg,x+15,199,16,fg,600,'left',187)
    key('waveOff',T('复飞 +20s  −1支援|Delay 20s  −1 assist'),x+208,180,183,bg,fg,'',38)
   }else label(T(failed?'下一次留出跑道|Keep the strip free next time':'R、C 和横穿暂停，可尝试 D|8s pass, use D if clear'),x+15,199,16,fg)
@@ -166,8 +175,9 @@ export function hud(cv,g,world){
   }
   box(25,y-62,509,51,ink)
   label(name(p.i)+'  '+T(p.job?.kind||p.loc),40,y-36,19,fg,800,'left',172)
-  label(help,222,y-36,17,hi,700,'left',294)
-  key('aid',T('aid')+'  '+s.spare,544,y-62,123,bg,fg,T('延时24秒，当前作业加急|+24s and rush current job'),51)
+  if(stage)label(help,222,y-36,17,hi,700,'left',294)
+  else if(p.job){box(222,y-41,290,8,'#506467');box(222,y-41,290*(1-p.job.left/p.job.dur),8,hi)}
+  if(stage>1||p.due-t<20)key('aid',T('aid')+'  '+s.spare,544,y-62,123,bg,fg,T('延时24秒，当前作业加急|+24s and rush current job'),51)
   if(p.queue)key('cancel',T('cancel'),676,y-62,111,ink,fg,'',51)
   if(reco==='go'&&!p.job){
    box(966,y-62,247,51,ink);box(983,y-41,208,8,'#506467');box(983,y-41,208*(s.perk===2?1.85:1.18)/4,8,hi)
@@ -175,7 +185,7 @@ export function hud(cv,g,world){
    key('go',T('go')+(good(s,p)?' +90':''),1219,y-62,195,good(s,p)?hi:bg,good(s,p)?bg:fg,T('指针进亮段放飞加分|Fire in the highlighted zone for bonus'),51)
   }
  }else{box(25,y-62,380,51,ink);label(T('等候呼号，可加速|Stand by or speed up')+'    '+incoming,39,y-36,16,fg,600,'left',350)}
- let list=s.planes,showFuture=list.length<=5,ww=Math.min(276,(showFuture?940:1392)/Math.max(1,list.length))
+ let list=s.planes,showFuture=list.length<=5&&stage>1,ww=Math.min(276,(showFuture?940:1392)/Math.max(1,list.length))
  box(0,y-2,W,118,'#07161bf2')
  for(let [j,q] of list.entries()){
   const x=24+j*ww,sel=q===p,col=sel?fg:bg,black=sel?bg:fg,left=Math.max(0,Math.ceil(q.due-t))
@@ -215,12 +225,12 @@ export function hud(cv,g,world){
   }
  }
  if(p&&tutor){
-  let txt=p.i===0?(p.loc==='bay'&&!p.job?'点 E 升起 101 号机|Tap E to raise 101':p.job?.kind==='launch'?'弹射成功，下一架等你接应|Launched. Watch for an inbound':p.loc==='C'||p.loc==='D'?'指针进入亮段时点放飞|Fire in the highlighted zone':p.f||p.job?.kind==='fuel'?'点 C 或 D 预约弹射位|Reserve rail C or D':'点 F 加油，可提前预约|Tap F to reserve fuel'):p.home?'点 E 入库|Stow at E':p.extra?'急件要挂弹，再上轨放飞|Arm express cargo and launch':p.i<4?'点下方换机。油弹齐备才能放飞|Select below. Fuel and arm first':p.i<7?'冲突时点 H 让路，支援可延时|Use H as a buffer. Assist buys time':'用计划暂停下令，抢救低油机|Plan orders to save low fuel flights'
-  if(p.home&&p.job?.to==='E')txt='等待入库完成|Wait for stowage'
-  if(p.home&&p.job?.kind==='land')txt='点 E 提前预约入库|Reserve E while landing'
-  if(p.loc==='air'&&!p.job)txt='注意剩余油量，点 R 回收|Check fuel. Tap R to recover'
+  let txt=p.i===0?(p.loc==='bay'&&!p.job?'点 E，把 101 号升上来|Tap E to bring up 101':p.job?.kind==='launch'?'101 号离舰，下一架要落|101 is away. One more coming in':p.loc==='C'||p.loc==='D'?'指针进入亮段时点放飞|Hit Fire while the needle is in the green':['C','D'].includes(p.job?.to)?'正往弹射器去|On its way to the catapult':p.f||p.job?.kind==='fuel'?'点 C 或 D，去弹射器|Tap C or D for a catapult':p.job?'点 F 加油，不用等它停稳|Tap F for fuel. No need to wait':'点 F 加油|Tap F for fuel'):p.home?'点 E 入库|Tap E to send it below':p.extra?'急件要挂弹，再上轨放飞|Arm express cargo and launch':p.i<4?'点下方换机。油弹齐备才能放飞|Select below. Fuel and arm first':p.i<7?'冲突时点 H 让路，支援可延时|Use H as a buffer. Assist buys time':'用计划暂停下令，抢救低油机|Plan orders to save low fuel flights'
+  if(p.home&&p.job?.to==='E')txt='正在入库，跑道空出来了|Going below. The strip is free'
+  if(p.home&&p.job?.kind==='land')txt='点 E，落稳就送回机库|Tap E to send it below after landing'
+  if(p.loc==='air'&&!p.job)txt='它的油在掉，点 R 让它降落|It is burning fuel. Tap R to land it'
   if(warning(s)&&!p.home&&p.i===0&&txt.startsWith('点 C'))txt='救援临近，改走 D|Rescue near, use D'
-  if(p.queue)txt='已预约，机位空出后自动执行|Reserved. Orders run when clear'
+  if(p.queue)txt='已预约，轮到它会自己去|Booked. It goes as soon as it can'
   tip=tip||T(txt)
  }
  if(s.offer&&!tip){
@@ -239,8 +249,19 @@ export function hud(cv,g,world){
   box(568,132,300,37,red);label(text,718,151,17,fg,800,'center')
   hit('p'+urgent.i,568,132,300,37)
  }
- if(hover?.tip&&performance.now()-g.hoverAt>450)tip=hover.tip
+ if(stage>1&&hover?.tip&&performance.now()-g.hoverAt>450)tip=hover.tip
  if(tip){let len=Math.min(s.offer?440:620,Math.max(175,tip.length*(en?11:21)*safe+51));box(720-len/2,79,len,46,ink);label(tip,720,102,18*safe,fg,700,'center',len-15)}
+}
+// Shortest time in which a plane parked at (or arriving on) the strip can be off it.
+function clearing(s,p){
+ const at={...p,loc:p.job?.to||p.loc,job:null}
+ let best=at.loc==='C'?3.4:Infinity
+ for(const to of ['H','D','F','A','E','M']){
+  if(to==='M'&&s.l!==8||check(s,at,to))continue
+  const d=duration(s,at.loc,to)
+  best=Math.min(best,delay(s,{...at,job:{kind:'taxi',to,left:d,dur:d}}))
+ }
+ return best+(p.job?.left||0)
 }
 export function targetAfter(p){
  let a={...p,loc:p.job.to,job:null}

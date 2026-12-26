@@ -7,7 +7,7 @@ import {escortText,icon,work,teach,report} from './ui.mjs'
 import {needsEscort,launch,homes,mission,required,convoy,charter,contracts,names,wards,days,day,start,weather,preview,effects,cost,ember,tomorrow,select,night,answer,advance,near,quota} from './game.mjs'
 import {setup} from './scene.mjs'
 const $=id=>document.getElementById(id),par=new URLSearchParams(location.search)
-let opt=JSON.parse(localStorage.emberOpt||'null')||{en:false,q:innerWidth<900?0:1,vol:60,big:false,safe:false,still:false,keys:'123456sznt'}
+let opt=JSON.parse(localStorage.emberOpt||'null')||{en:!!window.startEnglish,q:innerWidth<900?0:1,vol:60,big:false,safe:false,still:false,keys:'123456sznt'}
 const L=t=>String(t).split('|')[+opt.en]??String(t).split('|')[0]
 const B=(key,t,cl='',tip='')=>`<button data-a="${key}" class="${cl}" data-tip="${L(tip)}">${L(t)}</button>`
 let s=start(),mode='home',dig=false,slot=Number(localStorage.emberSlot||0),checkpoint,undo,toastT

@@ -8,7 +8,7 @@ import {fx,sound,music} from './music.mjs'
 const ui=document.querySelector('main'),touch=matchMedia('(pointer:coarse)').matches||innerWidth<700,params=new URLSearchParams(location.search)
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('dune.'+k))||f}catch{return f}}
 const write=(k,v)=>{try{localStorage.setItem('dune.'+k,JSON.stringify(v))}catch{storage=false}}
-let subtitle=null,storage=true,opt=read('opt',{en:0,vol:6,quality:touch?0:2,still:0,blind:0,font:1,layout:0}),g=start(),mode='',slot=-1,book={},dest='title',page=0,selection=0,buttons=[],fxTime=0,msg='',help=false,clock=0,auto=-1,keys={},stick=[0,0],gamepad=[0,0,0,0],pointer={},padOld=[],repeat=0,freeze=false
+let subtitle=null,storage=true,opt=read('opt',{en:+!!window.startEnglish,vol:6,quality:touch?0:2,still:0,blind:0,font:1,layout:0}),g=start(),mode='',slot=-1,book={},dest='title',page=0,selection=0,buttons=[],fxTime=0,msg='',help=false,clock=0,auto=-1,keys={},stick=[0,0],gamepad=[0,0,0,0],pointer={},padOld=[],repeat=0,freeze=false
 const L=t=>String(t).split('|')[opt.en]??String(t).split('|')[0],N=i=>L(names[i]),ch=i=>opt.en?'Cave '+(i+1):'第'+numerals[i]+'窟',pop=(t,d=2)=>{msg=t;fxTime=d},count=n=>n.toString(2).split('1').length-1
 function resize(){size([.59,.79,1][opt.quality]);document.documentElement.style.setProperty('--fs','clamp('+[13,15,17][opt.font]+'px,'+[2.1,2.55,3.1][opt.font]+'vh,34px)')}
 onresize=resize;resize()
@@ -60,6 +60,7 @@ function highlight(i){
  selection=(i+list.length)%list.length;list.forEach((x,j)=>x.classList.toggle('sel',selection===j));list[selection].scrollIntoView({block:'nearest'})}
 function choose(i){sound(opt.vol/10);fx('turn');buttons[i]?.()}
 function show(m,sel=0){
+ document.documentElement.lang=opt.en?'en':'zh'
  document.body.classList.remove('photo');keys={};auto=-1;stick=[0,0];pointer={};buttons=[];mode=m;ui.className=m;ui.innerHTML=''
  if(m==='walk'){hud(true);return}
  let html='',l=g.level,b=(label,fn,off=false)=>'<button data-i="'+(buttons.push(fn)-1)+'" '+(off?'disabled':'')+'>'+L(label)+'</button>',h=t=>'<h2>'+L(t)+'</h2>',p=t=>'<p>'+L(t)+'</p>',small=t=>'<small>'+L(t)+'</small>',ret=()=>b('返回|Back',back),menu=t=>()=>{dest=m;show(t)}

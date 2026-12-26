@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='5' fill='%23bd9259'/%3E%3Crect x='4' y='1' width='24' height='27' rx='4' fill='%23fff0c9'/%3E%3Cpath d='M16 5v19M9 10h14v8H9z' fill='none' stroke='%239b2217' stroke-width='3'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#0C0906">
-<meta name="robots" content="noindex"><title>雀定三国 · 明牌交锋</title>
+<meta name="robots" content="noindex"><title>雀定三国 · 明牌交锋</title><!--share--><meta name="description" content="Fight the Three Kingdoms with mahjong tiles. Every set you complete is an attack. 用麻将牌打三国,凑出牌型就是一次进攻。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="雀定三国 · Mahjong Warlords"><meta property="og:description" content="Fight the Three Kingdoms with mahjong tiles. Every set you complete is an attack. 用麻将牌打三国,凑出牌型就是一次进攻。"><meta property="og:url" content="https://lsmeng.github.io/play/mahjong3d/"><meta property="og:image" content="https://lsmeng.github.io/play/share/mahjong3d.jpg?v=118e3289"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="雀定三国 · Mahjong Warlords"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="雀定三国 · Mahjong Warlords"><meta name="twitter:description" content="Fight the Three Kingdoms with mahjong tiles. Every set you complete is an attack. 用麻将牌打三国,凑出牌型就是一次进攻。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/mahjong3d.jpg?v=118e3289"><!--/share-->
 <link rel="stylesheet" href="./src/ui/styles.css">
 <link rel="stylesheet" href="./src/ui/court.css">
-<link rel="stylesheet" href="./src/ui/chronicle.css">
+<link rel="stylesheet" href="./src/ui/chronicle.css"><link rel="stylesheet" href="./src/ui/first.css?v=f60a">
 </head>
-<body>
+<body><!--share-img--><img src="../share/mahjong3d-s.jpg?v=cc62a8be" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img-->
 <div id="stage">
 <div class="scene-bg" id="scene-bg"></div>
 <div class="title-bg" id="title-bg"></div>
@@ -36,7 +37,7 @@
     <label class="seed-row">
       <span data-i18n="title.seed">牌局军令</span>
       <input id="seed-input" type="text" placeholder="留空＝随机开局" data-i18n-ph="title.seedPlaceholder" maxlength="16">
-      <button type="button" class="seed-help" id="seed-help" title="说明">?</button>
+      <button type="button" class="seed-help" id="seed-help" title="说明 · Help">?</button>
     </label>
     <div class="title-btns"><button class="btn btn-red" id="war"></button>
       <button class="btn" id="btn-start" data-i18n="btn.start">起　兵</button>
@@ -354,6 +355,10 @@
 <div id="toast"></div>
 </div>
 
-<script type="module" src="./src/ui/app.js"></script>
+<script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
+{const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
+let en;try{en=localStorage.getItem('sanguo-mahjong-locale')?false:null}catch{}
+if(en??startEnglish){document.documentElement.lang='en';document.title='Mahjong Warlords';}}</script>
+<script type="module" src="./src/ui/app.js?v=f60a"></script>
 </body>
 </html>

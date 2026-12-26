@@ -3,7 +3,7 @@ import * as T from 'three/tsl'
 const {vec2,vec3,vec4,Fn,uniform,float,positionWorld:P,normalWorld:N,cameraPosition:C,screenUV,uv,texture,dot,normalize,length,sin,cos,abs,mix,exp,pow,min,max,smoothstep:ss,clamp,reflect,atan,acos,fract,screenCoordinate,step}=T
 const v=()=>uniform(new THREE.Vector3()),U={sun:v(),light:v(),air:v(),amb:v(),sea:v(),time:uniform(0),level:uniform(0),day:uniform(0),dark:uniform(0),rain:uniform(0),flash:uniform(0),wide:uniform(0),fog:uniform(0),eye:v(),inside:uniform(0),wake:v(),wakeDir:v()}
 const {time:t,level,h=0,sun,air,light,amb,day,dark,rain,flash}=U
-const camera=new THREE.PerspectiveCamera(),depth=new THREE.MeshBasicMaterial({side:THREE.DoubleSide})
+const camera=new THREE.PerspectiveCamera(),depth=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,blending:THREE.NoBlending})
 let shadowTime=-2,lastShadow=-1,shade,mirror,sky,sea,rt,bloom,post,blur,low,grain,surf,coast,dawn,storm,star,dropsTex
 const rtOf=(w=1,h=1,ms=0)=>new THREE.RenderTarget(w,h,{type:THREE.HalfFloatType,samples:ms})
 const mat=(f,opt={})=>Object.assign(new THREE.MeshBasicNodeMaterial(),{fragmentNode:Fn(f)(),lights:false,fog:false},opt)
@@ -156,6 +156,25 @@ export async function lighting(scene,mobile){
   return vec4(col.add(dither().sub(.5).mul(.007)),1)
  })
 }
+// Soft steam and sparks. Quads are rebuilt on the CPU, so a few hundred cost almost nothing.
+export function puffs(n){
+ let g=new THREE.BufferGeometry(),ix=[]
+ for(let i=0;i<n;i++)ix.push(i*4,i*4+1,i*4+2,i*4+2,i*4+1,i*4+3)
+ for(let [k,w] of [['position',3],['puff',4],['tone',2]]){let a=new THREE.BufferAttribute(new Float32Array(n*4*w),w);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,a)}
+ g.setIndex(ix);g.setDrawRange(0,0)
+ let m=new THREE.Mesh(g,mat(()=>{
+  let a=T.attribute('puff','vec4'),k=T.attribute('tone','vec2'),r=length(a.xy)
+  let q=a.xy.mul(.052).add(vec2(a.w.mul(7.31),a.w.mul(3.77))),n1=noise(q).r.sub(.5),n2=noise(q.mul(2.7).add(.37)).g.sub(.5)
+  let body=ss(.16,1,r.add(n1.mul(.62)).add(n2.mul(.4))).oneMinus()
+  let up=clamp(a.y.mul(.5).add(.5).add(n1.mul(.5)))
+  let toSun=highlight(dot(normalize(P.sub(C)),sun).max(0),6)
+  let col=amb.mul(up.mul(.42).add(.78)).add(light.mul(up.mul(.3).add(.12).add(toSun.mul(.36)))).mul(vec3(1,.985,.97)).mul(k.y)
+  let ember=vec3(6,2.7,.62)
+  let c=mix(fog(col,length(P.sub(C))),ember,k.x)
+  return vec4(c,a.z.mul(mix(body,ss(.1,1,r).oneMinus(),k.x)))
+ },{transparent:true,depthWrite:false,side:THREE.DoubleSide}))
+ m.frustumCulled=false;m.renderOrder=5;return m
+}
 export function resize(w,h){
  rt.setSize(w,h);mirror.setSize(w*(low?.32:.55)|0,h*(low?.32:.55)|0);bloom.setSize(w>>2,h>>2)
 }
@@ -182,13 +201,14 @@ export function film(R,scene,cam,tm,style,y,target,train,wide,cab){
  shade.bias.value=wide?.00049:.00024
  let mountains=scene.userData.horizon
  mountains.visible=false
+ let mist=scene.userData.mist,misty=mist?.visible;if(mist)mist.visible=false
  sky.visible=sea.visible=false;scene.overrideMaterial=depth
  if(!wide||lastShadow!==style||tm-shadowTime>.044){
   R.setRenderTarget(shade.rt);R.render(scene,shade.cam)
   lastShadow=wide?style:-1;shadowTime=tm
  }
  scene.overrideMaterial=null
- mountains.visible=true;sky.visible=true
+ mountains.visible=true;sky.visible=true;if(mist)mist.visible=misty
  camera.copy(cam);camera.position.y=2*y-cam.position.y
  let d=cam.getWorldDirection(new THREE.Vector3());d.y*=-1;camera.lookAt(camera.position.clone().add(d))
  sky.position.copy(camera.position)

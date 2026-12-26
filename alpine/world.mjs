@@ -82,6 +82,7 @@ export function caster(items){
  c.fillStyle='#000';c.fillRect(0,0,512,6144)
  c.fillStyle='#fff'
  for(let [x,d,r,tree,h] of items){
+  if(tree==='span'){c.globalAlpha=.5;c.fillRect((x-h/2)*2+256,(d-8)*2+128,h*2,8);continue}   // 桥的影子
   let dx=-light.value.x,dz=-1,sz=tree===2?h:tree?r*3.9:r*1.35
   c.save();c.translate(x*2+256,d*2+128);c.rotate(Math.atan2(dz,dx))
   c.scale(2,2);c.globalAlpha=.62
@@ -183,7 +184,7 @@ function slope(m,low,world,material){
    let d=start+j/rows*144,c=m.center(d)
    for(let i=0;i<=cols;i++){
     let u=i/cols*2-1,offset=u*76+Math.pow(u,15)*444,r=Math.abs(offset),x=c+offset
-    let h=m.ground(x,d),f=sat((r-43)/93),roll=sat((d-m.len-10)/320)
+    let h=m.base(x,d),f=sat((r-43)/93),roll=sat((d-m.len-10)/320)
     let edge=Math.sin(x*.088+d*.062)+Math.sin(.159*d-.112*x)+.56*Math.sin(.393*x-.17*d)
     h+=f*(edge*3.15-r*.94)-roll*roll*440
     if(m.i===1||m.i===3)h-=f*r*.32
@@ -234,6 +235,16 @@ export function landscape(m,low){
  return world
 }
 
+// 跳台:和雪坡同一套光,贴红色箭头
+export function deckMaterial(map){
+ const c=texture(map,uv()).rgb,lum=smoothstep(-.21,.39,dot(normalWorld,light).add(.15)).mul(.52).add(clamp(dot(normalWorld,light).add(.15)).mul(.42))
+ const mat=layer(mix(air,mix(blue,snow,lum.add(.1)).mul(c),exp(dist.mul(fog).mul(-2.4))));mat.side=T.DoubleSide;return mat
+}
+// 雪面上喷的弯线。贴近镜头的一截淡掉,免得竖屏里一大块蓝
+export function dyeMaterial(){
+ const mat=layer(mix(air,mix(vec3(.03,.33,.86),vec3(.26,.62,1),night),exp(dist.mul(fog).mul(-2.4))))
+ mat.transparent=true;mat.depthWrite=false;mat.side=T.DoubleSide;mat.opacityNode=smoothstep(4.5,12,dist).mul(.8);return mat
+}
 export function rockMaterial(){
  let albedo=attribute('color','vec3')
  let st=P.xz.add(vec2(P.y.mul(.72),P.y.mul(.44)))

@@ -1,0 +1,5 @@
+Data in this folder was derived from the following sources and simplified for the game.
+Streets, shorelines, land use, metro lines, building outlines: (c) OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
+Some building outlines: Overture Maps Foundation, ODbL / CDLA Permissive 2.0, https://overturemaps.org
+Building heights: 3D-GloBFP, CC BY 4.0
+Construction years of ordinary buildings are mostly estimates, not records.

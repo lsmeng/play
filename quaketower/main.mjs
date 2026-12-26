@@ -11,6 +11,8 @@ import {field,pages} from './field.mjs'
 import {collapseLimit,levels,costs,cost,blank,change,model,period,run,motion,spectrum,g,dt,end} from './sim.mjs'
 import {view} from './view.mjs'
 import {sound} from './sound.mjs'
+import {intro,fresh,settle} from './intro.mjs'
+import {gauges,verdict,nudge,uses} from './plain.mjs'
 const params=new URLSearchParams(location.search),$=s=>document.querySelector(s),ui=$('#ui')
 const s={phase:'title',i:0,l:levels[0],floor:0,clock:0,speed:1,pause:false,t:0,silent:params.get('mute')==='1',lab:false,old:null,undo:[],save:{field:{},en:false,best:{},draft:{},last:0}}
 let slot=1;try{slot=+localStorage.getItem('qt-current')||1}catch{}
@@ -64,12 +66,13 @@ function inverse(i){
  s.l.P=periods[3];wave();edit()
 }
 function liveHeight(l){return l.n*3.4}
+const plain=()=>!s.save.expert&&!s.lab&&!s.reverse
 function go(){
  s.prevAt=0;s.r=run(s.l,s.p,s.ag);
  s.checked=s.conditions.map((v,j)=>j===s.index?s.r:run(v,s.p,motion(v),false))
  s.r.single=s.r.ok;s.r.ok=s.checked.every(a=>a.ok)
  if(!s.lab){s.save.attempts[s.key]=(s.save.attempts[s.key]||0)+1;save()}
- s.len=s.r.hit<0?end:s.r.hit*dt+Math.max(4,Math.sqrt(liveHeight(s.l)/4.905)+.9+.026*s.l.n);s.t=0;s.speed=1;s.pause=false;s.phase='run';sound('start');draw()
+ s.len=s.r.hit<0?end:s.r.hit*dt+Math.max(4,Math.sqrt(liveHeight(s.l)/4.905)+.9+.026*s.l.n);if(plain()&&s.r.hit<0)s.len=settle(s.r,s.l.n);s.t=plain()?.9:0;s.speed=1;s.pause=false;s.phase='run';sound('start');draw()
 }
 function finish(){
  s.phase='report';s.t=s.len
@@ -92,6 +95,7 @@ function finish(){
 }
 const efficient=[3,7,5,12,7,6,12,12,16,15,24,30]
 function advice(){
+ if(plain()&&!s.helped&&!s.mode)return nudge(s,tr,parts)
  let {s:{l,p,old,T,sp}}=window.game
  if(s.helped&&s.batch>1)return tr('切回单层后查看分层提示。|Select a single floor for hints.')
  if(s.key!==7&&s.helped&&p.isoT&&p.isoT!==3.8&&p.iso)return tr('样例支座周期为 3.8 秒。|Reference bearings use 3.8 s.')
@@ -140,6 +144,10 @@ function visitStep(step){
 function act(a){
  let n=+a.slice(1),{i,l,p,r}=s
  if(menu.action(a))return
+ if(s.pro&&a==='home'){s.pro=null;s.save.pro=1;save()}
+ if(s.pro&&!['en','mute'].includes(a)){opening.act(a);return}
+ if(a==='intro'||a==='start'&&fresh(s.save)){sound('tap');opening.begin();return}
+ if(a==='expert'){s.save.expert=!s.save.expert;save();draw();return}
  sound('tap')
  if(a==='album'){s.auto=false;visit(Number(Object.keys(s.save.letters)[0]));return}
  if(a==='following'||a==='prior'){s.auto=false;visitStep(a==='prior'?-1:1);return}
@@ -246,7 +254,7 @@ function ruler(){
   let value=Math.round(Math.min(d/l.limit,1.6)*62)
   return btn('^'+i,'<b>'+marks[p.b[i]]+'</b><i style="width:'+value+'%"></i><span>'+(i+1)+'</span>',(d>l.limit?'high ':'')+(i>=floor&&i<floor+s.batch?'picked':''),'aria-label="F'+(i+1)+'"')
  }).reverse().join('')
- return '<section class="ruler"><span>'+tr(s.inspect?'本案峰值|New drift':old?'上次峰值|Last drift':'原楼峰值|Stock drift')+'</span><div>'+rows+'</div><span>F'+(floor+1)+'　'+measured(q.worst[floor],l.limit)+'%</span></section>'
+ return '<section class="ruler"><span>'+tr(plain()?old&&!s.inspect?'上次歪斜|Last bend':'各层歪斜|Bend':s.inspect?'本案峰值|New drift':old?'上次峰值|Last drift':'原楼峰值|Stock drift')+'</span><div>'+rows+'</div><span>F'+(floor+1)+'　'+(plain()?Math.round(q.worst[floor]/l.limit*100):measured(q.worst[floor],l.limit))+'%</span></section>'
 }
 function proposal(n){
  const {l,p,floor,batch}=s
@@ -268,7 +276,7 @@ function panel(){
   if(s.batch>1&&j!==5)return q?(cost(q)-cost(p))+(s.save.en?'':'万'):tr('超支|Over')
   return ((j===5?p.iso:p.b[f]===j)?'✓ ':'')+costs[j]+(s.save.en?'':'万')
  }
- return '<aside class="left"><div class="row"><b>'+tr('余款 / 万|Funds / 10k')+'</b><strong>'+(l.budget-cost(p))+' / '+l.budget+'</strong></div><div class="row choose">'+btn('@'+(f-1),'−')+'<b>'+(s.batch===1?tr('选层 |Floor ')+(f+1):(f+1)+'–'+Math.min(l.n,f+s.batch)+' F')+'</b>'+btn('@'+(f+1),'+')+'</div><div class="kit">'+tools.map((d,j)=>j?btn('+'+j,'<svg viewBox="0 0 32 32"><path d="'+d+'"/></svg><span>'+tr(parts[j])+'</span><b>'+price(j)+'</b>',!plans[j]?'over':(j===5?p.iso:s.batch===1&&p.b[f]===j)?'on':''):'').join('')+'</div><div class="row">'+btn('undo','↶ 撤销|↶ Undo')+btn('reset','清空|Clear')+(!s.lab?btn('mentor','提示|Hint',s.helped?'on':''):'')+'</div>'+(l.mount?btn('relocate',tr(l.id===5?'手术室 → |Surgery → ':'接收机 → |Radio → ')+(f+1)+'F · '+measured(s.trial.pfa[f],l.cap)+'g','tune'):'')+(p.iso&&(s.lab||!s.mode&&[7,9,11].includes(l.id))?btn('tune',tr('支座周期 |Bearing T ')+(p.isoT||3.8)+' s ↻','tune'):'')+'<small id="note">'+tr(advice())+'</small></aside>'
+ return '<aside class="left"><div class="row"><b>'+tr('余款 / 万|Funds / 10k')+'</b><strong>'+(l.budget-cost(p))+' / '+l.budget+'</strong></div><div class="row choose">'+btn('@'+(f-1),'−')+'<b>'+(s.batch===1?tr('选层 |Floor ')+(f+1):(f+1)+'–'+Math.min(l.n,f+s.batch)+' F')+'</b>'+btn('@'+(f+1),'+')+'</div><div class="kit">'+tools.map((d,j)=>j?btn('+'+j,'<svg viewBox="0 0 32 32"><path d="'+d+'"/></svg><span>'+tr(parts[j])+'</span><b>'+price(j)+'</b>',!legal(l,blank(l),f,j)&&plain()?'over barred':!plans[j]?'over':(j===5?p.iso:s.batch===1&&p.b[f]===j)?'on':''):'').join('')+'</div><div class="row">'+btn('undo','↶ 撤销|↶ Undo')+btn('reset','清空|Clear')+(!s.lab?btn('mentor','提示|Hint',s.helped?'on':''):'')+'</div>'+(l.mount?btn('relocate',tr(l.id===5?'手术室 → |Surgery → ':'接收机 → |Radio → ')+(f+1)+'F · '+measured(s.trial.pfa[f],l.cap)+'g','tune'):'')+(p.iso&&(s.lab||!s.mode&&[7,9,11].includes(l.id))?btn('tune',tr('支座周期 |Bearing T ')+(p.isoT||3.8)+' s ↻','tune'):'')+'<small id="note">'+tr(advice())+'</small></aside>'
 }
 function easy(){return !s.mode&&!s.lab&&s.i===0&&!s.save.attempts[0]}
 function meter(){
@@ -299,6 +307,7 @@ function bidButton(){
  return btn('district',tr('三站联保 |District ')+(ok?'✓':count+'/3'),'bidlink')
 }
 function report(){
+ if(plain())return verdict(s,{tr,btn,bid:!s.mode&&s.r.ok?bidButton():'',story:!s.mode&&s.i&&pages[s.i]?.[3],star:!s.mode&&cost(s.p)<=efficient[s.l.id]})
  let {r,old,p,l}=s,why=r.failed>=0?'结构倒塌|Collapse':r.base>l.travel?'支座超程|Travel exceeded':r.peak>l.limit?'层间角超限|Drift exceeded':r.roof>l.roofLimit?'塔顶超限|Roof travel':'设备超限|Equipment at risk'
  let result=r.ok?'通过验收|Passed':s.mode===6&&!p.iso?'缺隔震支座|Fit bearings':r.single?'其他波超限|Other motion failed':why
  let test=(label,value,lim,u)=>'<div class="measure '+(value>lim?'red':'')+'"><span>'+tr(label)+'</span><b>'+measured(value,lim)+u+'</b><span>'+num(lim)+u+'</span></div>'
@@ -307,9 +316,10 @@ function report(){
  '<hr>'+tr('最大层间角 |Critical ')+(r.crit+1)+' F'+(l.cap?'<br>'+tr(l.mount?'设备位置 |Location ':'设备峰值层 |Equipment ')+((r.station??r.bad)+1)+' F':'')+(s.conditions.length>1?'<small>'+s.checked.map((q,j)=>(j+1)+' '+((q.single??q.ok)?'✓':'×')+' '+measured(q.peak,l.limit)+'% '+measured(q.equip,l.cap)+'g').join('<br>')+'</small>':'')+'<small>'+tr(old?'上次 |Last ':'原楼 |Stock ')+measured((old||s.baseline).peak,l.limit)+'%　'+measured((old||s.baseline).equip,l.cap)+' g</small>'+'<p class="explain">'+(r.ok?tr(s.lab?'试验结束|Test complete':!s.mode&&cost(p)<=efficient[l.id]?'人员安全　优选方案|Safe · Efficient':'人员安全|People protected'):diagnosis(r))+'</p>'+(r.ok&&!s.lab&&!s.mode?bidButton():'')+(r.ok&&!s.lab&&!s.mode&&pages[l.id]?'<small>'+tr(pages[l.id][3])+'</small>':'')+'</aside>'
 }
 function draw(){
+ if(s.pro){opening.draw();return}
  let {phase:p,l,i}=s
  let top='<nav>'+btn('settings','设置|Settings')+btn('help','?')+btn('mute',s.silent?'静音|Muted':'声音|Sound')+btn('en',s.save.en?'中文':'EN')+'</nav>'
- if(p==='title')ui.innerHTML=top+'<section class="cover">'+logo+'<span class="serial">'+tr('十二站来信|TWELVE LETTERS')+'</span><h1>'+tr('抗震<br>高楼|QUAKE<br>TOWER')+'</h1>'+btn('start',Object.keys(s.save.draft).length?'继续建造|Continue':'开始建造|Build','main')+btn('list','关卡|Levels')+btn('lab','实验室|Lab')+'<div class="links">'+btn('slots',tr('档案 |File ')+s.save.slot)+btn('book',tr('签章|Journal'))+btn('daily','今日委托|Daily')+btn('inquest','鉴定|Forensics')+btn('inverse','压线|Inverse')+btn('credits','制作|Credits')+'</div>'+'</section>'
+ if(p==='title')ui.innerHTML=top+'<section class="cover">'+logo+'<span class="serial">'+tr('十二站来信|TWELVE LETTERS')+'</span><h1>'+tr('抗震<br>高楼|QUAKE<br>TOWER')+'</h1>'+btn('start',Object.keys(s.save.draft).length?'继续建造|Continue':'开始建造|Build','main')+btn('list','关卡|Levels')+btn('lab','实验室|Lab')+'<div class="links">'+btn('slots',tr('档案 |File ')+s.save.slot)+btn('book',tr('签章|Journal'))+btn('intro','开场|Intro')+btn('daily','今日委托|Daily')+btn('inquest','鉴定|Forensics')+btn('inverse','压线|Inverse')+btn('credits','制作|Credits')+'</div>'+'</section>'
  else if(p==='visit')ui.innerHTML=album()
  else if(p==='field')ui.innerHTML=top+'<header>'+btn('home',logo)+btn('list',tr(l.name)+'　⌄')+'</header>'+s.f.html()
  else if(p==='help')ui.innerHTML='<section class="list guide"><div class="row"><h2>'+tr('振动台手册|Shake table')+'</h2>'+btn('close','✕')+'</div>'+[
@@ -332,11 +342,11 @@ function draw(){
  }
  else{
   ui.innerHTML=top+'<header>'+btn('home',logo)+btn('list',(s.reverse?tr('逆向|Inverse'):s.lab?tr('实验室|Lab'):pad(i+1))+'　'+tr(l.name)+'　⌄')+'</header>'+
-  (p==='edit'?s.reverse?booth(s,{btn,tr}):panel()+ruler()+scope():p==='report'?s.reverse?output(s,{tr}):report():'<div class="time"></div><aside class="left damage"></aside>')+meter()+
-  (p==='edit'&&!s.lab?'<div class="ticker">'+tr(pages[i][0])+'　/　'+tr(s.mode?routes[s.mode][0]:orders[i].split('　')[0])+'</div>':'')+'<footer>' +(s.reverse&&p!=='run'?btn('returnWork','回施工|Build')+(p==='edit'?btn('go','▶　试震|▶　Test','main'):btn('replay','慢放|Replay')+btn('edit','再调|Retune','main')+btn('invnext','下一栋|Next')):p==='edit'?condition()+btn('inspect','叠图|Overlay',s.inspect?'on':'')+(l.n>=8?btn('batch',s.batch===1?'单层|Single':s.batch+' F',s.batch>1?'on':''):'')+(s.lab?btn('inquest','鉴定|Forensics'):!s.mode?btn('again','支线|Field','fieldbtn'):'')+btn('fit','⤢ 复位|⤢ Fit')+btn('go','▶　试震|▶　Test','main'):p==='run'?'<span class="reel">'+num(s.t)+' / '+num(s.len)+' s'+'</span><input type=range min="0" step=".01" max="'+s.len+'" value="'+s.t+'">'+btn('pause',s.pause?'▶':'Ⅱ')+btn('rate',s.speed+'×')+btn('end','结算|Result')+btn('edit','改造|Edit','fastedit'):condition()+btn('replay','慢放|Replay')+btn('edit','重新设计|Refit',s.r.ok&&!s.lab?'':'main')+(s.r.ok&&!s.lab?(s.mode?'':btn('inverse','压线|Inverse'))+btn('contracts','委托|Jobs')+btn('next',i===11&&!s.mode?'拆信|Letter':'下一站|Next','main'):''))+'</footer>'
+  (p==='edit'?s.reverse?booth(s,{btn,tr}):panel()+ruler()+scope():p==='report'?s.reverse?output(s,{tr}):report():'<div class="time"></div><aside class="left damage"></aside>')+meter()+(plain()?gauges(s,{tr,btn}):s.lab||s.reverse?'':btn('expert','收起数据|Hide data','datatab'))+
+  (p==='edit'&&!s.lab&&!(plain()&&!s.i&&!s.mode)?'<div class="ticker">'+tr(pages[i][0])+'　/　'+tr(s.mode?routes[s.mode][0]:tr(orders[i]).split(/　|\. /)[0])+'</div>':'')+'<footer>' +(s.reverse&&p!=='run'?btn('returnWork','回施工|Build')+(p==='edit'?btn('go','▶　试震|▶　Test','main'):btn('replay','慢放|Replay')+btn('edit','再调|Retune','main')+btn('invnext','下一栋|Next')):p==='edit'?condition()+btn('inspect','叠图|Overlay',s.inspect?'on':'')+(l.n>=8?btn('batch',s.batch===1?'单层|Single':s.batch+' F',s.batch>1?'on':''):'')+(s.lab?btn('inquest','鉴定|Forensics'):!s.mode?btn('again','支线|Field','fieldbtn'):'')+btn('fit','⤢ 复位|⤢ Fit')+btn('go','▶　试震|▶　Test','main'):p==='run'?'<span class="reel">'+num(s.t)+' / '+num(s.len)+' s'+'</span><input type=range min="0" step=".01" max="'+s.len+'" value="'+s.t+'">'+btn('pause',s.pause?'▶':'Ⅱ')+btn('rate',s.speed+'×')+btn('end','结算|Result')+btn('edit','改造|Edit','fastedit'):condition()+btn('replay','慢放|Replay')+btn('edit','重新设计|Refit',s.r.ok&&!s.lab?'':'main')+(s.r.ok&&!s.lab?(s.mode?'':btn('inverse','压线|Inverse'))+btn('contracts','委托|Jobs')+btn('next',i===11&&!s.mode?'拆信|Letter':'下一站|Next','main'):''))+'</footer>'
   meterDraw()
  }
- ui.className='mode-'+p;document.documentElement.lang=s.save.en?'en':'zh'
+ ui.className='mode-'+p+(plain()?' plain':'')+(plain()&&!s.mode&&!s.i&&s.save.best[0]==null&&p==='edit'?' starter':'');document.documentElement.lang=s.save.en?'en':'zh'
 }
 let last=-1
 function meterDraw(){
@@ -376,12 +386,20 @@ function meterDraw(){
    if(at<(s.prevAt||0)||!s.prevAt)maxes=s.currents=Array(l.n).fill(0)
    for(let k=s.prevAt<=at?s.prevAt+1:0;k<=at;k++)for(let j=0;j<l.n;j++)maxes[j]=Math.max(maxes[j],Math.abs(r.paths[k*l.n+j]))
    s.prevAt=at
-   dam.innerHTML='<div class="row"><b>'+tr('层间峰值|Peak drift')+'</b> ≤ '+num(l.limit)+'%</div><div class="bars" style="--lim:'+l.limit/upper*100+'%">'+Array.from({length:l.n},(_,j)=>{
+   dam.innerHTML=plain()?bends(maxes,at):'<div class="row"><b>'+tr('层间峰值|Peak drift')+'</b> ≤ '+num(l.limit)+'%</div><div class="bars" style="--lim:'+l.limit/upper*100+'%">'+Array.from({length:l.n},(_,j)=>{
     let i=l.n-1-j,d=maxes[i],frac=d/l.limit
     return '<div><small>'+(i+1)+'</small><span><i style="width:'+d/upper*100+'%;background:'+(r.first[i]<=at?'#ff7952':'#9cdad2')+'"></i></span><small>'+measured(d,l.limit)+'</small></div>'
    }).join('')+'</div>'+tr('峰值层 |Peak ')+(ds.crit+1)+' F'+(s.reverse?'<div class="explain">'+tr('目标 |Target ')+l.limit.toFixed(3)+'–'+(l.limit*1.3).toFixed(3)+'%</div>':diagnosis(f)?'<div class="explain">'+diagnosis(f)+'</div>':'')+(l.cap?'<small>'+tr(l.mount?(l.id===5?'手术室|Surgery':'接收机|Radio'):'设备|Equipment')+(l.mount?' '+(s.p.station||l.n)+'F':'')+' ≤ '+num(l.cap)+' g</small>':'')
-   $('.reel').textContent=num(t)+' / '+num(s.len)+' s';$('input').value=t;$('.time').textContent=(r.hit>=0&&t>=r.hit*dt?tr('失效 |Failure ')+num(r.hit*dt)+' s　'+tr('倒塌演示|Collapse'):num(t)+' s')}
+   $('.reel').textContent=num(t)+' / '+num(s.len)+' s';$('input').value=t;$('.time').textContent=plain()?(r.hit>=0&&t>=r.hit*dt?tr('第 |Floor ')+(r.failed+1)+tr(' 层先断| broke first'):num(t)+' s'):(r.hit>=0&&t>=r.hit*dt?tr('失效 |Failure ')+num(r.hit*dt)+' s　'+tr('倒塌演示|Collapse'):num(t)+' s')}
  }
+}
+// The same storey bars without figures. The line marks the limit.
+function bends(maxes,at){
+ const {l,r}=s,top=Math.max(l.limit*1.22,Math.max(...maxes)*1.04),gone=r.hit>=0&&at>=r.hit
+ return '<b>'+tr('每层歪了多少|How far each floor bends')+'</b><div class="bars" style="--lim:'+l.limit/top*100+'%">'+Array.from({length:l.n},(_,j)=>{
+  const i=l.n-1-j
+  return '<div><small>'+(i+1)+'</small><span><i style="width:'+maxes[i]/top*100+'%;background:'+(r.first[i]<=at?'#ff7952':'#9cdad2')+'"></i></span><small></small></div>'
+ }).join('')+'</div><div class="explain">'+(gone?tr('先断的是第 |Floor ')+(r.failed+1)+tr(' 层| broke first'):tr('过了竖线就不合格|Past the line means a fail'))+'</div>'
 }
 function range(a,b){
  s.floor=Math.min(a,b);s.batch=Math.abs(b-a)+1;s.range=s.batch>1
@@ -416,6 +434,7 @@ ui.onpointerover=e=>{
  let j=+a[1],q=proposal(j),box=$('#note')
  if(q===false){box.textContent=tr(s.mode?'工法受限或库存不足。|Restricted or out of stock.':orders[s.i]);return}
  if(!q){box.textContent=tr('余款不足，拆除可退款。|Over budget. Remove a part.');return}
+ if(plain()){box.textContent=tr((j===5?s.p.iso:s.batch===1&&s.p.b[s.floor]===j)?'再点一下拆掉，退钱。|Tap again to remove it for a refund.':uses[j]);return}
  const changeT=period(model(s.l,q))-s.T
  box.textContent=tr((j===5?s.p.iso:s.batch===1&&s.p.b[s.floor]===j)?'拆除后 |Remove ':j===5?'支座限移 |Travel ':note[j])+(j===5&&!s.p.iso?Math.round(s.l.travel*100)+' cm':'')+' · '+tr('周期 |Period ')+(changeT>0?'+':'')+num(changeT)+' s'
 }
@@ -423,6 +442,7 @@ ui.onpointerout=e=>{if(e.target.closest('button')?.dataset.a?.[0]==='+'&&$('#not
 ui.oninput=e=>{s.t=+e.target.value;s.pause=true;$('[data-a=pause]').textContent='▶';meterDraw()}
 onkeydown=e=>{
  if(menu.keyboard(e))return
+ if(s.pro){if([' ','Enter'].includes(e.key)||/^[1-9]$/.test(e.key)){e.preventDefault();if(!e.repeat)opening.key(e.key)}return}
  if((s.save.key&&s.save.key!=='Space'?e.key===s.save.key:e.key===' ')&&s.phase!=='field'){e.preventDefault();act(({title:'start',visit:'tour',edit:'go',run:'pause',report:'edit',list:'close',help:'close'})[s.phase]);return}
  if(s.phase==='edit'){
   if(s.reverse){let z=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].indexOf(e.key);if(z>=0)act('dial'+z);return}
@@ -431,7 +451,7 @@ onkeydown=e=>{
  }
 }
 function tick(d){
- if(s.modal)return;music(s);s.clock+=d;if(s.phase==='field')s.f.tick(d)
+ if(s.modal)return;music(s);s.clock+=d;if(s.pro){opening.tick(d);view.paint(s,d);return}if(s.phase==='field')s.f.tick(d)
  if(s.phase==='visit'&&s.auto&&s.clock-s.visitedAt>7)visitStep(1)
  if(s.phase==='run'&&!s.pause){
   let t=s.t;s.t+=d*s.speed
@@ -441,10 +461,12 @@ function tick(d){
  }
  view.paint(s,d)
 }
+const opening=intro(s,{btn,tr,save,sound,view,post,leave(first){s.pro=null;s.save.pro=1;save();if(first)load(0);else act('home')}})
 const menu=desk(s,{btn,tr,save,draw,act,view,load,post})
 window.game={s,act,view,tick,load,draw}
-await view.init(s,(n,b)=>{if(s.phase==='edit'&&!s.reverse)b==null?act('@'+n):range(n,b)})
-view.title();draw();tick(0);window.ready=true
+await view.init(s,(n,b)=>{if(s.pro){opening.pick(n);return}if(s.phase==='edit'&&!s.reverse)b==null?act('@'+n):range(n,b)})
+if(params.get('intro')!=='0'&&(fresh(s.save)||params.get('intro')==='1'))opening.begin();else{view.title();draw()}
+tick(0);window.ready=true
 let prev=performance.now()
 function frame(now){menu.pad();if(!window.freeze)tick(Math.min(.08,(now-prev)/1000));prev=now;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

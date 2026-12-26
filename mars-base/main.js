@@ -6,7 +6,7 @@ import {makeView} from './view.js'
 import {audio,cue,music,arrivals} from './audio.js'
 const $=s=>document.querySelector(s),param=new URLSearchParams(location.search),small=()=>innerWidth<740||innerHeight<510
 const read=(k,d)=>JSON.parse(localStorage.getItem('rp-'+k)||'null')??d,write=(k,d)=>localStorage.setItem('rp-'+k,JSON.stringify(d))
-let opt=read('opt',{quality:small()?0:1,en:0,volume:46,still:0,access:0,size:0,keys:['w','s','a','d','r',' ','q','e']}),meta=read('meta',{wins:{},badges:[],slot:1}),muted=param.has('mute')
+let opt=read('opt',{quality:small()?0:1,en:+!!window.startEnglish,volume:46,still:0,access:0,size:0,keys:['w','s','a','d','r',' ','q','e']}),meta=read('meta',{wins:{},badges:[],slot:1}),muted=param.has('mute')
 const main=$('main'),hud=$('#hud'),layer=$('#layer'),pen=layer.getContext('2d'),tip=$('aside'),view=await makeView($('#world'),opt),cam=view.cam
 let s=start(),page='home',mode='title',tool=0,focus=null,first=-1,rate=1,slot=meta.slot,level=0,diff=0,keys={},pointer={},buttons=[],busy=false,acc=0,then=0,now=0,guide=true,caption=0,listen=-1,vis=true,drag=null,selected=0,over=null,logs=null
 let t=(a,b)=>opt.en?b:a,tr=x=>x?.split('|')[+opt.en]||'',num=n=>Math.round(n),pad=i=>String(i).padStart(2,'0'),timer=v=>pad(Math.floor(Math.ceil(Math.max(0,v))/60))+':'+pad(Math.ceil(Math.max(0,v))%60)

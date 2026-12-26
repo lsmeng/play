@@ -1,0 +1,104 @@
+Stormguns (暴风海战): what is in this package that was not made for it
+
+three.js r188            MIT                         see LICENSE-three.txt
+Fonts                    SIL OFL 1.1 / Public Domain see LICENSE-fonts.txt
+Skies                    CC0, Poly Haven (https://polyhaven.com): kloppenheim_06, kloofendal_48d_partly_cloudy,
+                         farm_field, qwantani_moonrise, overcast_soil, kloofendal_28d_misty, belfast_sunset, mud_road
+Fire, explosions, smoke  CC0, Unity Labs "Free VFX image sequences & flipbooks"
+Instruments              CC0, VSCO 2: Community Edition, Versilian Studios (the tunes are original)
+Tone curve               AgX minimal polynomial fit, MIT, see below
+Sound                    CC0 recordings from Freesound, by way of FSD50K, listed at the end
+
+Ships, crews, islands, sea, flags, story and code were made for this game.
+
+--- AgX minimal fit ---
+MIT License
+Copyright (c) 2024 Missing Deadlines (Benjamin Wrensch)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+--- Freesound recordings (all CC0) ---
+https://freesound.org/s/55041/ 「boat_on_the_dock.wav」
+https://freesound.org/s/59992/ 「Swosh Sword Swing」
+https://freesound.org/s/60002/ 「Swoosh 15 Windy」
+https://freesound.org/s/73257/ 「Ship groans in harbour.wav」
+https://freesound.org/s/78966/ 「Bike Flag.wav」
+https://freesound.org/s/82270/ 「Wind-sea 03-091007.wav」
+https://freesound.org/s/100400/ 「_boat_ prow_contact_small.wav」
+https://freesound.org/s/141440/ 「rain on a tarp.mp3」
+https://freesound.org/s/144890/ 「Crack_of_branch.wav」
+https://freesound.org/s/154663/ 「Footsteps_Deck_Walking.aif」
+https://freesound.org/s/159645/ 「CHAIR,_WOODEN_SQUEAKS2.wav」
+https://freesound.org/s/159706/ 「Mossberg 500A - 1 shot and echo」
+https://freesound.org/s/164472/ 「Crack of branch 3.wav」
+https://freesound.org/s/164595/ 「Water splash 6.wav」
+https://freesound.org/s/164911/ 「Sea Wave.wav」
+https://freesound.org/s/172624/ 「RippingCloth2.wav」
+https://freesound.org/s/179898/ 「shipyard3」
+https://freesound.org/s/221678/ 「Ripping Clothing」
+https://freesound.org/s/222468/ 「Furious sea-waves hit coast's rocks」
+https://freesound.org/s/243778/ 「peal of thunder close」
+https://freesound.org/s/249158/ 「SplittingWood.wav」
+https://freesound.org/s/253953/ 「Thunder 1」
+https://freesound.org/s/271979/ 「Small Explosion」
+https://freesound.org/s/316640/ 「angry mob loop.aiff」
+https://freesound.org/s/323781/ 「Opatija Choppy Waves.WAV」
+https://freesound.org/s/325503/ 「Big rolling thunder and rain」
+https://freesound.org/s/325663/ 「Sammy's Best - Single Shot 4」
+https://freesound.org/s/325668/ 「Sammy's Best - Single Shot 5」
+https://freesound.org/s/331685/ 「GullsChatter.wav」
+https://freesound.org/s/346275/ 「Thunder 02」
+https://freesound.org/s/346689/ 「Crowd cheer 2.wav」
+https://freesound.org/s/349263/ 「Clatter wood_04.wav」
+https://freesound.org/s/349264/ 「Clatter wood_03.wav」
+https://freesound.org/s/349267/ 「Clatter wood_08.wav」
+https://freesound.org/s/349268/ 「Clatter wood_07.wav」
+https://freesound.org/s/349271/ 「Clatter wood_10.wav」
+https://freesound.org/s/353233/ 「Ship Bell Single Ring」
+https://freesound.org/s/354095/ 「Seven branches are breaking (short), close up, H6.wav」
+https://freesound.org/s/354104/ 「splitting an old tree trunk, close up, one single crack, H6.wav」
+https://freesound.org/s/361772/ 「2016-10-06 Thunder Crack.wav」
+https://freesound.org/s/380153/ 「Heavy rain.wav」
+https://freesound.org/s/386114/ 「Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time short v2」
+https://freesound.org/s/386173/ 「Chain pulley 750kg - Pulled down 1 short」
+https://freesound.org/s/386196/ 「Leg vise - Clang」
+https://freesound.org/s/386213/ 「Steel - Chain drop」
+https://freesound.org/s/386222/ 「Wood - Chopping 4」
+https://freesound.org/s/386223/ 「Wood - Chopping 1」
+https://freesound.org/s/386224/ 「Wood - Chopping 1 snappy」
+https://freesound.org/s/389170/ 「Fabric Flap.wav」
+https://freesound.org/s/389805/ 「Tearing Cotton Cloth.wav」
+https://freesound.org/s/392663/ 「Ambience EXT night beach waves strong wind distant.flac」
+https://freesound.org/s/392980/ 「Short Rain Loop」
+https://freesound.org/s/394174/ 「Single Firework.wav」
+https://freesound.org/s/394754/ 「Fireplace.wav」
+https://freesound.org/s/395264/ 「Sword Movement Single 3」
+https://freesound.org/s/395265/ 「Sword Movement Single 2」
+https://freesound.org/s/395266/ 「Sword Movement Single 1」
+https://freesound.org/s/398039/ 「water splash 2」
+https://freesound.org/s/399652/ 「Waves bouncing on port....mp3」
+https://freesound.org/s/400409/ 「oheň_v_lese_v_noci-flame_in_night_in_woods2.wav」
+https://freesound.org/s/400653/ 「Wood panel small snap crack prise」
+https://freesound.org/s/403057/ 「hooray.wav」
+https://freesound.org/s/404829/ 「Water splash」
+https://freesound.org/s/405112/ 「WoodType_1_Footstep_LeatherBoot.wav」
+https://freesound.org/s/414064/ 「Distant Thunder isolated.wav」
+https://freesound.org/s/415333/ 「bang.wav」
+https://freesound.org/s/417752/ 「Water splash, emptying a bucket 6」
+https://freesound.org/s/418366/ 「Ocean Waves Rough.mp3」
+https://freesound.org/s/422079/ 「single firework.wav」
+https://freesound.org/s/422865/ 「WindWhistle2.wav」
+https://freesound.org/s/422866/ 「WindWhistle1.wav」
+https://freesound.org/s/431822/ 「Distant shotgun 1.wav」
+https://freesound.org/s/431825/ 「Medium distance shotgun 1.wav」

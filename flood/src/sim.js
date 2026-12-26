@@ -1,4 +1,5 @@
 import { stopAt } from './wells.js'
+import { feed, stage, drink, carve } from './opening.js'
 import { record, inspect, offer } from './orders.js'
 import { setup, event, special, allowed, tide, dist, depart } from './rules.js'
 import { W, H, N, Hz, stages, clamp, idx, terrain } from './maps.js'
@@ -41,6 +42,7 @@ export class Sim {
     return stages[this.level]
   }
   get wave() {
+    if (this.first) return [this.first.T, 1.6, 0]
     return this.m.waves[this.phase]
   }
   get time() {
@@ -50,6 +52,7 @@ export class Sim {
     return this.proto === 1 ? 0 : this.wave[2]
   }
   get upper() {
+    if (this.first) return Infinity
     return this.level === 0 && this.phase === 2
       ? this.mode === 1
         ? 23
@@ -68,6 +71,7 @@ export class Sim {
     return this.wave[1] * (this.mode === 1 ? 1.2 : this.mode === 3 ? 1 + (this.date % 11) * 0.014 : 1)
   }
   flow(t) {
+    if (this.first) return stage(this.first, t) * 0.36
     if (this.level === 8 && t >= this.limit) return 0
     let a = t / this.wave[0]
     return (
@@ -91,6 +95,7 @@ export class Sim {
     return k === 1 && this.level === 8 && this.time >= this.limit && stopAt(this, i)
   }
   cost(k, i) {
+    if (this.first) return 0
     if (this.escort(i, k)) return 0
     if (this.freight(i, k)) return 0
     if (k === 4 && this.level === 10 && this.marks.some((m) => m.full && m.i === i)) return 3
@@ -124,6 +129,7 @@ export class Sim {
     if (this.escort(i, k)) return !this.detour && this.earth >= 8
     if (this.freight(i, k)) return true
     if (k === 4) return this.work >= this.cost(k, i) && allowed(this, i)
+    if (this.first && k === 0) return !this.first.path.includes(i)
     let x = i % W,
       y = (i / W) | 0
     if ([this.m.town, this.m.pool].some(([a, b]) => Math.abs(x - a) <= 1 && Math.abs(y - b) <= 1))
@@ -140,6 +146,11 @@ export class Sim {
   }
   act(i, k) {
     if (!this.valid(i, k) || !['run', 'plan', 'pause'].includes(this.status)) return false
+    if (this.first && k === 0) {
+      if (!carve(this, i)) return false
+      this.actions++
+      return true
+    }
     let cost = this.cost(k, i)
     this.work -= cost
     this.actions++
@@ -238,9 +249,10 @@ export class Sim {
     // Signed face flux carries sediment with donor water. The limiter reserves one quarter per face.
     const input = this.flow(t)
     if (this.level === 9 || this.level === 11) tide(this)
+    if (this.first) feed(this)
     for (let y = 0; y < H; y++) {
       let i = y * W
-      if (Math.abs(y - m.river(0)) < 2.5) {
+      if (!this.first && Math.abs(y - m.river(0)) < 2.5) {
         w[i] += input
         mud[i] += input * 0.034
       }
@@ -327,16 +339,18 @@ export class Sim {
     }
     if (this.tick >= this.wave[0] * Hz)
       this.status =
-        !this.failure && this.hp > 0 && this.gain >= this.target && this.gain <= this.upper ? 'win' : 'lose'
+        !this.failure && this.hp > (this.first ? 65 : 0) && this.gain >= this.target && this.gain <= this.upper ? 'win' : 'lose'
   }
   objectives() {
     let p = this.pond,
       c = this.town,
       w = this.w
     if (!this.level) this.gain += Math.min(0.08, w[p] * 0.09)
+    if (this.first) drink(this)
     event(this)
     this.peak = Math.max(this.peak, w[c])
-    if (w[c] > 0.12) this.hp = Math.max(0, this.hp - (w[c] - 0.12) * 1.6)
+    const dry = this.first ? 0.05 : 0.12
+    if (w[c] > dry) this.hp = Math.max(0, this.hp - (w[c] - dry) * (this.first ? 8 : 1.6))
   }
 }
 export function pack(s) {

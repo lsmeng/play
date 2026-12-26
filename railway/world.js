@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
-import {lighting,film,resize} from './light.js'
-import {stations,open,stage,tide,quote} from './sim.js'
-import {flight,spray,boat,V,Batch,geom,track,train,cab,island,vistas} from './models.js'
+import {lighting,film,resize,puffs} from './light.js'
+import {stations,open,stage,tide,quote,links,byId} from './sim.js'
+import {flight,spray,boat,V,Batch,geom,track,train,cab,island,vistas,PIECES,piece,semaphore,catchOfDay} from './models.js'
 const canvas=document.querySelector('#sea'),scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.08,5200),low=JSON.parse(localStorage.setup||"{}").quality===1||JSON.parse(localStorage.setup||"{}").quality!==2&&(matchMedia('(pointer:coarse)').matches||innerWidth<760)
 export const view={cam:'map',yaw:0,angle:1,zoom:1,x:0,z:0,side:0}
 let flock,foam,boats=[],R,width=0,height=0,cache={},signals=[],models=[],room,ghost
@@ -16,8 +16,9 @@ export async function init(){
  for(let i=0;i<12;i++){let o=boat(i);boats.push(o);scene.add(o)}
  models=[train(0),train(1)];room=cab();room.visible=false;scene.add(room)
  canvas.oncontextmenu=e=>e.preventDefault()
- canvas.onpointerdown=e=>{touch.set(e.pointerId,pt(e));canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointerdown=e=>{if(view.film)return;touch.set(e.pointerId,pt(e));canvas.setPointerCapture(e.pointerId)}
  canvas.onpointermove=e=>{
+  if(view.laying)return
   let a=touch.get(e.pointerId);if(!a)return
   let d=touch.size===2?span():0,dx=e.clientX-a[0],dy=e.clientY-a[1]
   touch.set(e.pointerId,pt(e))
@@ -31,6 +32,82 @@ export async function init(){
  }
  canvas.onpointerup=canvas.onpointercancel=e=>touch.delete(e.pointerId)
  canvas.onwheel=e=>{view.zoom=bound(view.zoom*Math.exp(e.deltaY*.001),.14,1.72)}
+}
+// Screen position of a point in the world, in CSS pixels.
+export function spot(x,y,z){let p=new V(x,y,z).project(cam);return [(p.x+1)*innerWidth/2,(1-p.y)*innerHeight/2,p.z]}
+// The island under the pointer, or the nearest one within reach.
+export function nearest(s,x,y,reach){
+ let best=null
+ stations.forEach((n,i)=>{
+  if(!open(s,i))return
+  let [u,v]=spot(n[2],n[4]+3,n[3]),d=Math.hypot(u-x,v-y)
+  let b=document.querySelector('#marks [data-act="s'+i+'"]')?.getBoundingClientRect()
+  if(b?.width)d=Math.min(d,Math.hypot(Math.max(b.left-x,0,x-b.right),Math.max(b.top-y,0,y-b.bottom)))
+  if(d<reach&&(!best||d<best.d))best={i,d,x:u,y:v}
+ })
+ return best
+}
+// While dragging from an island, lean towards a neighbour that can take rail.
+export function snap(s,from,x,y,reach){
+ let [ox,oy]=spot(stations[from][2],stations[from][4]+3,stations[from][3]),len=Math.hypot(x-ox,y-oy),best=null
+ for(let id of links){
+  if(!id.includes(String(from)))continue
+  let j=+id.replace(String(from),'');if(!open(s,j)||byId(s,id))continue
+  let [u,v]=spot(stations[j][2],stations[j][4]+3,stations[j][3]),far=Math.hypot(u-ox,v-oy),d=Math.hypot(u-x,v-y)
+  let turn=Math.abs(Math.atan2((x-ox)*(v-oy)-(y-oy)*(u-ox),(x-ox)*(u-ox)+(y-oy)*(v-oy)))
+  let near=d<reach||turn<.5&&len>far*.42
+  let score=d<reach?d*.5:d
+  if(near&&(!best||score<best.score))best={id,j,score,x:u,y:v}
+ }
+ return best
+}
+let mist,cloud=[],owed=new Map()
+function steam(s,delta,time){
+ if(!s.old&&!cloud.length){if(mist)mist.visible=false;return}
+ if(!mist){mist=puffs(260);scene.add(mist);scene.userData.mist=mist}
+ mist.visible=true
+ let right=new V(1,0,0).applyQuaternion(cam.quaternion),up=new V(0,1,0).applyQuaternion(cam.quaternion)
+ if(s.old)for(let l of s.lines)l.trains.forEach((t,i)=>{
+  let o=cache['t'+l.id+i]?.obj;if(!o?.visible)return
+  let rate=(t.run&&t.v>.4?8+t.v*.42:3.4)*(low?.6:1),k=(owed.get(t)||0)+delta*rate
+  let fore=new V(1,0,0).applyQuaternion(o.quaternion),at=fore.clone().multiplyScalar(10.85).add(o.position);at.y=o.position.y+4.75
+  while(k>1){k--
+   let hard=t.run&&t.v>.4
+   cloud.push({p:at.clone().addScaledVector(fore,-t.v*.776*delta*Math.random()),v:new V((Math.random()-.5)*.8-.9,hard?4.6+Math.random()*1.4:1.7+Math.random()*.6,(Math.random()-.5)*.8+.35).addScaledVector(fore,t.v*.2),age:0,life:hard?4.6+Math.random()*2:2.6,r:hard?.42:.26,grow:hard?1.02:.5,seed:Math.random(),a:hard?.8:.5,tone:hard?.86+Math.random()*.2:1.05})
+  }
+  owed.set(t,k)
+ })
+ for(let q of s.burst?.splice(0)||[])cloud.push({age:0,seed:Math.random(),tone:1,...q,p:new V(...q.p),v:new V(...q.v)})
+ if(cloud.length>260)cloud.splice(0,cloud.length-260)
+ for(let q of cloud){
+  q.age+=delta;q.p.addScaledVector(q.v,delta)
+  if(q.spark)q.v.y-=13*delta;else{let k=Math.exp(-delta*.95);q.v.y*=k;q.v.x=q.v.x*k-1.15*(1-k);q.v.z=q.v.z*k+.5*(1-k)}
+ }
+ cloud=cloud.filter(q=>q.age<q.life&&(!q.spark||q.p.y>0))
+ let list=cloud.map(q=>[q,q.p.distanceToSquared(cam.position)]).sort((a,b)=>b[1]-a[1])
+ let {position:P,puff:A,tone:K}=mist.geometry.attributes
+ list.forEach(([q],i)=>{
+  let u=q.age/q.life,r=q.spark?q.r*(1-u*.6):q.r+q.grow*Math.pow(q.age,.72)*1.15,alpha=q.a*(q.spark?1-u*u:Math.min(1,q.age*7)*Math.pow(1-u,1.35))
+  let near=q.p.distanceTo(cam.position);alpha*=q.spark?1:Math.min(1,Math.max(0,(near-r-1)/5))
+  for(let k=0;k<4;k++){
+   let x=k&1?1:-1,y=k&2?1:-1
+   P.setXYZ(i*4+k,q.p.x+(right.x*x+up.x*y)*r,q.p.y+(right.y*x+up.y*y)*r,q.p.z+(right.z*x+up.z*y)*r)
+   A.setXYZW(i*4+k,x,y,alpha,q.seed);K.setXY(i*4+k,q.spark?1:0,q.tone)
+  }
+ })
+ P.needsUpdate=A.needsUpdate=K.needsUpdate=true;mist.geometry.setDrawRange(0,list.length*6)
+}
+export function clearSteam(){cloud=[];owed.clear()}
+function yard(s,l,time){
+ if(l.gap||l.laid){
+  for(let i=0;i<PIECES;i++){
+   let k=l.laid?.[i]||0
+   if(k>0){let o=use('pc'+i,1,()=>piece(l,i)),u=Math.min(1,k);o.position.y=(1-u)*2.2-(k>1&&k<2?Math.sin((k-1)*Math.PI)*.09:0)}
+   else if(l.gap){let o=use('gh'+i,1,()=>piece(l,i,true));o.position.y=.08*Math.sin(time*4-i*.7);o.visible=((time*9-i)%18+18)%18<13}
+  }
+ }
+ if(s.arm!==undefined)use('arm',s.arm,()=>semaphore(l,l.len-52,s.arm))
+ if(s.fish)use('fish',1,()=>catchOfDay(l,l.len-42.5))
 }
 export function reset(s){
  Object.assign(view,{angle:1.14,yaw:0,x:0,z:0,zoom:.93,side:0})
@@ -64,12 +141,13 @@ export function draw(s,time,style,id,focus,preview,delta){
  }
  dirty=new Set(Object.keys(cache))
  stations.forEach((n,i)=>{if(open(s,i))use('i'+i,stage(s.nodes[i]),()=>island(i,stage(s.nodes[i])))})
- if(preview)use('ghost',id,()=>track(quote(s,id),true))
+ if(preview)use('ghost',id,()=>track(quote(s,id,quote(s,id).error===2),true))
+ if(s.old)yard(s,s.lines[0],time)
  let chosen,follow,which,mode=view.cam,wide=mode==='map',title=mode==='title',y=tide(s)
  for(let l of s.lines){
   let {point,angle,dx,dz,len,height:grade}=geom(l)
-  use(l.id,+l.high+2*l.broken,()=>track(l))
-  for(let i of [0,1]){
+  use(l.id,(+l.high+2*l.broken)+(s.old?'old'+(l.gap||''):''),()=>track(s.old?{...l,broken:false,old:1}:l))
+  if(!s.old)for(let i of [0,1]){
    let stop=l.broken||l.trains.some(t=>t.run&&(t.to===i||!l.signal||Math.abs(i-t.p)*l.len<50))
    let bulb=use('b'+l.id+i,+l.high,()=>{
     let b=new Batch(),d=i?l.len-34:34
@@ -84,9 +162,10 @@ export function draw(s,time,style,id,focus,preview,delta){
    }
   }
   l.trains.forEach((t,i)=>{
-   let key='t'+l.id+i,o=use(key,t.kind,()=>models[t.kind].clone(),true),sign=t.to?1:-1,d=34+len*t.p
+   let key='t'+l.id+i,o=use(key,s.old?'old'+t.kind:t.kind,()=>(s.old?models[2+t.kind]??=train(t.kind,true):models[t.kind]).clone(),true),sign=t.to?1:-1,d=34+len*t.p
    o.position.copy(point(d));o.rotation.set(0,angle+(sign<0?Math.PI:0),Math.atan2((grade(d+6)-grade(d-6))*sign,12),'YXZ')
    o.visible=t.run||(!t.trips&&i===0)||(!wide&&l.id===id&&i===focus)
+   if(s.old)o.visible=!t.away
    if(l.id===id&&i===focus){chosen=o;follow={v:t.v,dx:dx*sign,dz:dz*sign};which=t}
   })
  }
@@ -100,6 +179,7 @@ export function draw(s,time,style,id,focus,preview,delta){
   aim.set(st[2],st[4]+8,st[3])
   cam.position.set(dist*Math.sin(a),dist*.39,dist*Math.cos(a)).add(aim)
   cam.lookAt(aim);tar=aim;follow=null
+ }else if(mode==='film'){view.film(cam,chosen,delta);tar=chosen?.position||aim
  }else if(wide||!chosen){
   cam.fov=43
   let {angle,yaw}=view,portrait=cam.aspect<.81
@@ -130,7 +210,7 @@ export function draw(s,time,style,id,focus,preview,delta){
    let a=(which.to?.616:-.616)+view.side
    let u=which.to?which.p:1-which.p
    let approach=1-bound(Math.min(u,1-u)*7.5,0,1);approach*=approach*(3-2*approach)
-   if(cam.aspect<.8)a*=.17;cam.fov=cam.aspect<.8?66:43;cam.position.copy(at(23*Math.cos(a),4.02+approach*1.9,23*Math.sin(a)));cam.lookAt(at(3,2.15,0))
+   if(cam.aspect<.8)a*=.17+.68*approach;cam.fov=cam.aspect<.8?66:43;cam.position.copy(at(23*Math.cos(a),4.02+approach*1.9,23*Math.sin(a)));cam.lookAt(at(3,2.15,0))
   }
  }
  foam.visible=!!(chosen&&follow?.v>3&&y>tar.y-.58&&!wide&&!inside)
@@ -148,7 +228,7 @@ export function draw(s,time,style,id,focus,preview,delta){
   if(i>=7){x=-227+Math.cos(a)*33+64*(i-7);z=180+Math.sin(a)*11}
   o.position.set(x,y,z);o.rotation.set(Math.sin(time*2+i)*.073,-a-Math.PI/2,.035*Math.cos(time+i),'YXZ')
  })
- cam.updateProjectionMatrix();cam.updateMatrixWorld()
+ cam.updateProjectionMatrix();cam.updateMatrixWorld();steam(s,delta,time)
  dispatchMap(s,wide&&view.zoom>.48,id,preview)
  let labels=[]
  for(let b of document.querySelectorAll('#marks button')){

@@ -11,7 +11,7 @@ import {init,step,alive,sim,types,dist,cells,x,y,valid,hazard} from './rules.mjs
 import {names,roles,faction,bonds,skill,orders,effects,perk,chapters,cap,start,action,active,config,price,settle} from './game.mjs'
 import {unlock,music,sound} from './music.mjs'
 const $=id=>document.getElementById(id),read=(k,d)=>JSON.parse(localStorage.getItem('qh:'+k)||'null')??d,write=(k,d)=>localStorage.setItem('qh:'+k,JSON.stringify(d))
-const opt=read('options',{lang:0,vol:54,quality:matchMedia('(pointer:coarse)').matches?0:1,calm:false,color:false,font:1,key:'Space',slot:0})
+const opt=read('options',{lang:+!!window.startEnglish,vol:54,quality:matchMedia('(pointer:coarse)').matches?0:1,calm:false,color:false,font:1,key:'Space',slot:0})
 const t=s=>(s||'').split('|')[opt.lang]||s?.split('|')[0]||'',zh=(a,b)=>opt.lang?b:a
 let party=[],inherit=null,mergeNote=""
 let g,b,menu='',phase='home',sub='',selected=-999,history=[],aim=false,relay=0,order=null,preview=0,replay=-1,paused=false,speed=1,acc=0,tipTimer,mode='story',chapter=0,bind=false,pad=0

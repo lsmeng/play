@@ -3,7 +3,7 @@ import {campaign,orders,chapterOf,siege,sentries} from './sieges.mjs'
 import {score} from './sound.mjs'
 import {medals} from './medals.mjs'
 import {restore,search,stranded,levels} from './missions.mjs'
-import {chapters,opening} from './story.mjs'
+import {chapters,opening,prologue} from './story.mjs'
 import {field,rider} from './field.mjs'
 import {stage,pos} from './stage.mjs'
 import {V} from './sculpt.mjs'
@@ -19,7 +19,8 @@ const scenery=field(A)
 let slot=0
 try{slot=Number(localStorage.getItem('pass-slot'))||0}catch{}
 function read(i){try{return JSON.parse(localStorage.getItem('pass-v'+(i+1))||'{}')||{}}catch{return {}}}
-function profile(i){let p={wins:{},pure:{},en:false,env:0,mat:0,r:0,limit:false,best:{},mine:[],volume:3,music:2,quality:0,font:0,keys:0,...read(i)}
+let freshEnglish=!!window.startEnglish
+function profile(i){let p={wins:{},pure:{},en:freshEnglish,env:0,mat:0,r:0,limit:false,best:{},mine:[],volume:3,music:2,quality:0,font:0,keys:0,...read(i)}
  // Keep shelves, settings and unrelated victories from earlier local builds.
  if(!p.revision||p.revision<10){
   for(let id of [3,8,9,13,14,18,19,38,39,51,52,53,55,56,57,58,59]){
@@ -71,9 +72,26 @@ function daily(){return 6+Math.abs(Math.floor(Date.parse(today())/86400000)*97)%
 function say(s,time=2.25){msg=s;msgUntil=A.time+time;tip.innerText=s;tip.style.opacity=1}
 function select(i){sel=i;A.sel=i;showHint=null}
 function clear(){result='';edit=null;replay=null;paused=false;overlay='';select(-1);A.zoom=1;A.yaw=A.tilt=0;gesture=null;A.drag=null;A.hit=null;msgUntil=0}
-function home(){clear();scenery.set(-1);A.room(prefs.env);A.mode='home';A.layout(start,true);render()}
+function home(){A.prologue=false;clear();scenery.set(-1);A.room(prefs.env);A.mode='home';A.layout(start,true);render()}
 const txt=a=>a[+en],ch=()=>chapterOf(game.story)
 let mapIndex=0
+// A brand-new visitor starts on the board. Three slides, then straight on to stage one.
+// story -2 keeps the sixty stage ids, labels and older saves untouched.
+const PRO=-2,newcomer=()=>!prefs.begun&&!Object.keys(prefs.wins).length&&!Object.keys(prefs.best).length&&!prefs.mine.length&&!prefs.fires&&!prefs.legacy&&(!prefs.last||prefs.last.story===PRO)&&[0,1,2].every(i=>i===slot||!Object.keys(read(i).wins||{}).length)
+// begun: 1 skipped the prologue, 2 finished it. Only finishers get the slower, quieter first stage.
+const coached=()=>game.story===0&&prefs.begun===2&&!prefs.wins[1]
+const novice=()=>game.story===PRO||coached()
+// First time at the ferry stage: one new idea at a time. Show the hop itself, keep the side letter back until the stage is won.
+function ferrying(){
+ if(game.story!==2||prefs.begun!==2||prefs.wins[2]||replay)return false
+ const p=game.init.slice()
+ return !game.history.some(m=>{const far=Math.abs(m[1]-p[m[0]])===3;p[m[0]]=m[1];return far})
+}
+const hushed=()=>game.story===2&&prefs.begun===2&&!prefs.wins[2]
+const stuck=()=>game.story===1&&prefs.begun===2&&!prefs.wins[1]&&!game.count
+const taught=()=>novice()||stuck()||flyAt===game.count&&ferrying()
+let flyAt=-1
+let acted=0
 function nextMission(){for(let i of campaign)if(!prefs.wins[i])return i;return 0}
 function mission(id,skip=false,entry=depart(id)){
  if(id==null){overlay='ending';render();return}
@@ -99,6 +117,7 @@ function sync(animate=true){
    }
    if(post?.sent)prefs.mail=(prefs.mail||0)|(1<<post.i)
   }
+  if(A.prologue)prefs.begun=2
   if(!replay&&game.story<0&&game.id>=0){let key=game.id+'-'+game.r;prefs.best[key]=Math.min(prefs.best[key]||Infinity,game.count);if(game.daily)prefs.daily=game.daily}
  }
  if(game.result==='lose'){result='lose';sound('alarm')}
@@ -106,27 +125,35 @@ function sync(animate=true){
 }
 function launch(data,entry=data.trail??null){
  trail=entry
- clear();game=restore(data,Game);game.helped=!!data.helped||game.story>=0&&prefs.assisted?.[game.story]===today();A.mode='play'
- scenery.set(ch());A.room(ch()<0?prefs.env:chapters[ch()].room)
+ clear();acted=A.time;game=restore(data,Game);A.prologue=game.story===PRO;game.helped=!!data.helped||game.story>=0&&prefs.assisted?.[game.story]===today();A.mode='play'
+ const place=A.prologue?0:ch()
+ scenery.set(place);A.room(place<0?prefs.env:chapters[place].room)
  sync(false)
- if(game.story===0)guide()
- if(game.r&&!game.count)say(terms()[game.r],4)
+ if(A.prologue||game.story===0&&!coached())guide()
+ if(game.r&&!game.count&&!ferrying())say(terms()[game.r],4)
 }
 function startAt(id,daily='',selected=prefs.r){
  let {p,best}=book[id],r=daily?0:selected
  launch({p,id,n:best[r],r,daily,limit:daily?false:prefs.limit})
 }
 function guide(){
- if(game.story!==0||game.result||replay)return
+ if(game.result||replay)return
+ acted=A.time
+ if(ferrying()){
+  const m=game.hint();flyAt=-1
+  if(m&&Math.abs(m[1]-game.p[m[0]])===3){flyAt=game.count;select(m[0]);showHint=m;render()}
+  return
+ }
+ if(game.story!==0&&!A.prologue&&!stuck())return
  let m=game.hint()
  if(m){select(m[0]);showHint=m;render()}
 }
 function move(m){
  if(m==null||!game.go(m))return false
  msgUntil=0;resetTip()
- select(-1);sound((game.l?['','water',m>=16?'hooves':'bolt','hooves','night','turn','ice','lamp','move','hooves'][ch()]:'move'),A.theme);sync();guide();return true
+ select(-1);sound((game.l?['','water',m>=16?'hooves':'bolt','hooves','night','turn','ice','lamp','move','hooves'][ch()]:'move'),A.theme);acted=A.time;sync();if(!coached())guide();return true
 }
-function undo(){if(game.count&&!replay){result='';game.undo();select(-1);sync();guide();sound('move',A.theme)}}
+function undo(){if(game.count&&!replay){result='';game.undo();select(-1);acted=A.time;sync();if(!coached())guide();sound('move',A.theme)}}
 function assistance(){
  game.helped=true
  if(game.story>=0)(prefs.assisted??={})[game.story]=today()
@@ -182,10 +209,11 @@ function action(k){
  switch(a){
  case 'quality':case 'volume':case 'music':case 'keys':case 'font':prefs[a]=i;save();render();break
  case 'calm':case 'contrast':prefs[a]=!prefs[a];save();render();break
- case 'slot':if(i!==slot){slot=i;prefs=profile(slot);en=prefs.en;A.finish(prefs.mat);save();home()}else back();break
+ case 'slot':if(i!==slot){slot=i;freshEnglish=en;prefs=profile(slot);en=prefs.en;A.finish(prefs.mat);save();home()}else back();break
  case 'mail':case 'letter':case 'bank':case 'credits':case 'slots':overlay=a;render();break
  case 'memory':mapIndex=i;overlay='memory';render();break
  case 'home':home();break
+ case 'skip':prefs.begun||=1;prefs.last=null;save();home();break
  case 'back':back();break
  case 'play':if(canResume())launch(prefs.last);else mission(nextMission());break
  case 'route':mapIndex=Math.min(chapters.length-1,chapterOf(nextMission()));overlay='route';render();break
@@ -194,6 +222,7 @@ function action(k){
  case 'mission':mission(i);break
  case 'light':case 'march':{
   if(result!=='win')break
+  if(A.prologue){mission(0,true,null);break}
   const entry=cross(trail,game,a==='light')
   if(a==='light'&&!entry)break
   const next=campaign[campaign.indexOf(game.story)+1]
@@ -248,6 +277,7 @@ const path={
  close:'M5 5l14 14M19 5L5 19',go:'M3 12h18M14 5l7 7-7 7',env:'M1 19L9 5l8 14H1M14 12l3-5 6 12h-6',mat:'M3 7l9-5 9 5-9 5zM3 7v10l9 5 9-5V7M12 12v10',
  help:'M3 12a9 9 0 1 1 18 0 9 9 0 1 1-18 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.4'
 }
+const finger='<svg viewBox="0 0 48 56"><path d="M17 31V9a5 5 0 0 1 10 0v15l11 3q5 2 4 8l-2 10q-1 7-8 7H22q-4 0-7-4L6 36q-2-4 1-6t6 1z"/></svg>'
 function icon(k){return path[k]?'<svg viewBox="0 0 24 24"><path d="'+path[k]+'"/></svg>':''}
 function btn(k,t,c='',ic='',desc=''){return '<button data-k="'+k+'" class="'+c+'" '+(desc?'aria-label="'+desc+'" data-tip="'+desc+'"':'')+'>'+icon(ic)+t+'</button>'}
 const line='<div class="rule"></div>'
@@ -273,7 +303,7 @@ const mailed=i=>!!(prefs.mail&(1<<i))
 const inbox=()=>posts.filter((_,i)=>mailed(i)).length
 const envelope='<svg viewBox="0 0 24 18"><rect x="1" y="1" width="22" height="16" rx="2"/><path d="M2 3L12 11 22 3"/></svg>'
 function ribbon(){
- if(!post||replay||game.result)return ''
+ if(!post||replay||game.result||hushed())return ''
  const {i,met,lost}=post
  let status=mailed(i)&&!trail?L('家书已寄','Letter sent'):lost?L('错过家书 · 可悔棋','Missed letter · Undo to retry'):L('家书　','Side · ')+txt(letters[i][0])
  return btn('letter',envelope+status,'mailbar'+(lost?' missed':met||mailed(i)&&!trail?' sealed':''))
@@ -317,7 +347,19 @@ function fireChoice(){
   b.canLight?btn('light',L('点烽前行　耗油 2','Light & go · 2 oil'),'kindle'):L('不足两份，留油前行。','Too little oil to light a fire.')
  return '<div class="signals"><div><span>'+label+'</span><span class="fires" aria-label="'+b.lit+'/5">'+fires+'</span></div>'+notice+'</div>'
 }
+// What waits behind the red button: the next board in miniature.
+function onward(id){
+ const {p,n}=opening(id)
+ return btn('march',diagram(p)+'<span>'+L('下一关　','Next · ')+txt(chapters[0].parts[id])+'<small>'+L('最短 '+n+' 步',n+' moves')+'</small></span>','red ahead')
+}
+function prologueUI(){
+ if(result)return bar()+'<section class="folio result night0"><h2>'+L('出关','Free!')+'</h2><p>'+L('曹操上了岸，亲兵还困在着火的船上。','He made it ashore. His guards are still on the burning ships.')+'</p>'+onward(0)+'<div class="row">'+btn('again',L('再来一次','Play again'))+'</div></section>'
+ const out=game.p[0]+4===13&&[17,18].every(k=>at(k)<0)
+ return '<header>'+btn('skip',L('跳过','Skip'))+'</header><nav>'+btn('mute','','',mute?'mute':'sound',mute?L('开启声音','Sound on'):L('静音','Mute'))+btn('lang',L('EN','中文'))+'</nav>'+
+ '<div class="hail"><div class="title">'+(en?'<div class="roman">Huarong<br>Pass</div>':'<h1>华容道</h1>')+'</div><p class="cue">'+(out?L('放曹操出关','Now slide him out the gate'):L('推开小兵，给曹操让路','Slide the guards aside to free the warlord'))+'</p></div>'
+}
 function gameUI(){
+ if(A.prologue)return prologueUI()
  let {count,n,id,daily,r,limit}=game
  const warning=L('已无解 · 悔棋 Z 或重来 R。本次提醒不算提示。','No route · Undo (Z) or reset (R). Warning is free.')
  let title=daily?L('每日一题','Daily'):id===133?L('横刀立马','Blockade'):id<0?L('自制局','Custom'):vol()[Math.floor(id/24)]
@@ -326,9 +368,9 @@ function gameUI(){
   let a=chapters[ch()],j=game.story>=50?5:game.story%5
   title=txt(j===5?orders[ch()]:a.parts[j]);tag=L('第'+cnNum[ch()]+'夜　'+(j===5?'决阵':'第'+cnNum[j]+'关'),'Night '+(ch()+1)+'　'+(j===5?'Final':'Stage '+(j+1)))+'　'+txt(a.title)
   if(result&&result!=='demo'){
-   let won=result==='win'
+   let won=result==='win',next=won&&!trail&&game.story<4
    let reason=game.s?.air===0?L('落水兵沉没','Swept away'):game.s?.drowned?L('冰面破裂','Ice broken'):game.s?.favour<0?L('情分已尽','No favour left'):null
-   return bar()+'<section class="folio result night'+ch()+'"><small>'+tag+'</small><h2>'+(won?txt(arrivals[ch()]):reason?reason:game.l?[null,null,L('追兵破堤','Overrun'),L('孤立无援','Stranded'),L('灯下现身','Spotted'),null,L('困在薄冰','Trapped'),null,L('车陷死角','Cornered')][ch()]||L('受困','Trapped'):ch()===2?L('合围','Cut off'):L('火及船尾','Overrun'))+'</h2>'+line+(won&&j===5?'<p>'+txt(a.ending)+'</p><small>'+L('拾得　','Found ')+txt(a.relic)+'</small>':'')+receipt()+'<p>'+count+L(' 步',' moves')+(won&&!game.helped?L('　独破','　Solo'):won?L('　借助','　Assisted'):'')+'</p>'+(won?fireChoice():'')+'<div class="row">'+btn('again',L('重来','Retry'))+(won?btn('replay',L('回放','Replay'))+btn('march',game.story===59?L('尾声','Finale'):settle(trail,game,post)?.canLight?L('留油前行','Save oil'):L('前行','Next'),'red'):btn('undo',L('悔棋','Undo'),'red'))+'</div></section>'
+   return bar()+'<section class="folio result night'+ch()+'"><small>'+tag+'</small><h2>'+(won?txt(arrivals[ch()]):reason?reason:game.l?[null,null,L('追兵破堤','Overrun'),L('孤立无援','Stranded'),L('灯下现身','Spotted'),null,L('困在薄冰','Trapped'),null,L('车陷死角','Cornered')][ch()]||L('受困','Trapped'):ch()===2?L('合围','Cut off'):L('火及船尾','Overrun'))+'</h2>'+line+(won&&j===5?'<p>'+txt(a.ending)+'</p><small>'+L('拾得　','Found ')+txt(a.relic)+'</small>':'')+receipt()+'<p>'+count+L(' 步',' moves')+(won&&!game.helped?L('　独破','　Solo'):won?L('　借助','　Assisted'):'')+'</p>'+(won?fireChoice():'')+(won&&next?onward(game.story+1):'')+'<div class="row">'+btn('again',L('重来','Retry'))+(won?btn('replay',L('回放','Replay'))+(next?'':btn('march',game.story===59?L('尾声','Finale'):settle(trail,game,post)?.canLight?L('留油前行','Save oil'):L('前行','Next'),'red')):btn('undo',L('悔棋','Undo'),'red'))+'</div></section>'
   }
  }
  if(result==='demo')return bar()+'<section class="folio result"><small>'+tag+'</small><h2>'+L('推演完毕','End of line')+'</h2>'+line+'<p>'+L('余局最短 ','Remaining path · ')+(game.count-replay.before.history.length)+L(' 步',' moves')+'</p>'+btn('back',L('返回原局','Resume puzzle'),'red')+'</section>'
@@ -351,19 +393,19 @@ function gameUI(){
   let acts=replay?btn('pause',paused?L('继续','Resume'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',L('返回','Back')):btn('undo',L('悔棋','Undo'),'','undo')+btn('again',L('重来','Reset'),'','again')+btn(showHint!=null?'follow':'hint',showHint!=null?L('走此步','Move'):L('提示','Hint'),'','hint')+btn(showHint!=null?'demo':'help',showHint!=null?L('推演','Solve'):L('军令','Orders'),'','help')
   return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数 ','Moves ')+'<b>'+count+'</b>　'+L('最短 ','Best ')+n+'</span><span>'+(label?txt(label):'')+'</span></div><p class="status'+(blocked?' warning':'')+'">'+(replay?L('回放','Replay')+' '+count+' / '+replay.snap.history.length:help)+'</p>'+ribbon()+'<div class="commands">'+acts+'</div></section>'+(replay?'':'<div class="bottom">'+controls+(game.s.p!=null?L('　长按人物端详',' · Hold figure to inspect'):'')+'</div>')
  }
- let status=replay?(replay.before?L('推演中','Solution'):L('回放中','Replay'))+' · '+count+' / '+replay.snap.history.length:showHint?L('按箭头移棋','Follow the arrow'):sel>=0?name(sel)+' · '+(game.legal.some(m=>m[0]===sel||m[2]===sel)?L('选中','Selected'):L('无路','Blocked')):L('移曹操至下方朱门','Slide Cao Cao to the red gate')
+ let status=showHint&&flyAt===count&&ferrying()?L('小兵能从左边飞到右边','Guards can hop from edge to edge'):replay?(replay.before?L('推演中','Solution'):L('回放中','Replay'))+' · '+count+' / '+replay.snap.history.length:showHint?L('按箭头移棋','Follow the arrow'):sel>=0?name(sel)+' · '+(game.legal.some(m=>m[0]===sel||m[2]===sel)?L('选中','Selected'):L('无路','Blocked')):L('移曹操至下方朱门','Slide Cao Cao to the red gate')
  if(!replay&&game.story>=0){
   if(game.points){
    status=orders[ch()][en?3:2]
    if(ch()===2)status=L('合围倒数 '+(game.budget-count)+' 步。兵取新环加八步，集齐出关。','Cut off in '+(game.budget-count)+' moves. Each new ring buys 8. Take both and escape.')
    if(game.complete)status=ch()===5?L('桥已通，关羽不可离开玉印。护送曹操出关。','Bridge ready. Keep Guan on jade. Escort Cao out.'):ch()===7?L('灯已灭。小兵别再踩灯，护送曹操出关。','Lamps out. Avoid relighting them. Escort Cao out.'):L('锁已开，护送曹操到朱门。','Unlocked. Slide Cao Cao to the gate.')
 
-  }else if(game.story===0)status=showHint?name(showHint[0])+'　'+L('向','Slide ')+L(['上','下','左','右'],['up','down','left','right'])[dirs.indexOf(showHint[1]-game.p[showHint[0]])]+L(showHint[0]===0?'拖一格出关':'拖一格，给曹操开路',' one square'):L('腾出下方两格，让曹操过朱门','Clear both bottom tiles for Cao Cao')
+  }else if(game.story===0)status=showHint&&en&&coached()?'Try this one':showHint?name(showHint[0])+'　'+L('向','Slide ')+L(['上','下','左','右'],['up','down','left','right'])[dirs.indexOf(showHint[1]-game.p[showHint[0]])]+L(showHint[0]===0?'拖一格出关':'拖一格，给曹操开路',' one square'):L('腾出下方两格，让曹操过朱门','Clear both bottom tiles for Cao Cao')
   else if(!showHint)status=game.story===4?L('火线还剩 '+(game.budget-count)+' 步，赶往朱门','Fire reaches you in '+(game.budget-count)+' moves'):r?terms()[r]:L('挪开底行小兵，曹操下移出关','Clear the bottom row. Slide Cao Cao down.')
  }
  if(blocked)status=warning
- let actions=replay?btn('pause',paused?L('继续','Play'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',replay.before?L('原局','Exit'):L('退出回放','End replay')):btn('undo',L('悔棋','Undo'),!count?'dim':'','undo',L('撤回一步 · Z','Undo · Z'))+btn('again',L('重来','Reset'),'','again',L('还原棋局 · R','Restart · R'))+btn(showHint?'follow':'hint',showHint?L('走此步','Move'):L('提示','Hint'),'','hint',L('最优下一步 · H','Optimal move · H'))+ (showHint?btn('demo',L('推演','Solve'),'','go',L('演示最短走法，保留原局','Preview the shortest path')):btn('view',L('端详','Inspect'),'','view',L('长按棋子转看','Hold a piece to inspect')))
- return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section><div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect'))+'</div>'
+ let actions=replay?btn('pause',paused?L('继续','Play'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',replay.before?L('原局','Exit'):L('退出回放','End replay')):btn('undo',L('悔棋','Undo'),!count?'dim':'','undo',L('撤回一步 · Z','Undo · Z'))+btn('again',L('重来','Reset'),'','again',L('还原棋局 · R','Restart · R'))+btn(showHint?'follow':'hint',showHint?L('走此步','Move'):L('提示','Hint'),'','hint',L('最优下一步 · H','Optimal move · H'))+ (coached()?'':showHint?btn('demo',L('推演','Solve'),'','go',L('演示最短走法，保留原局','Preview the shortest path')):btn('view',L('端详','Inspect'),'','view',L('长按棋子转看','Hold a piece to inspect')))
+ return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section>'+(coached()?'':'<div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect'))+'</div>')
 }
 function choices(a,arr,on){return '<div class="opts">'+arr.map((s,i)=>btn(a+':'+i,s,i===on?'on':'')).join('')+'</div>'}
 function diagram(p){
@@ -402,7 +444,7 @@ function settings(){
  return r
 }
 function applyPrefs(){
- score(game.story>=0&&A.mode==='play'?ch():10,prefs.volume/4,prefs.music/4)
+ score(A.prologue?0:game.story>=0&&A.mode==='play'?ch():10,prefs.volume/4,prefs.music/4)
  A.quality(prefs.quality);A.calm=prefs.calm
  document.documentElement.style.setProperty('--subs',1+.13*prefs.font)
  document.documentElement.classList.toggle('contrast',!!prefs.contrast)
@@ -470,7 +512,7 @@ function render(){
  applyPrefs()
  if(tip.dataset.hover)resetTip()
  document.documentElement.lang=en?'en':'zh'
- document.body.className=A.mode+(en?' english':'')+(A.win>=0?' escaped':'')
+ document.body.className=A.mode+(A.mode==='play'&&novice()?A.prologue?' prologue novice':' novice':'')+(en?' english':'')+(A.win>=0?' escaped':'')
  main.innerHTML=A.mode==='home'?title():A.mode==='inspect'?inspectUI():edit?editorUI():gameUI()
  modal.innerHTML=panel();modal.hidden=!overlay
  updateMarkers()
@@ -504,7 +546,7 @@ function pointFor(m,i){
 let nodes=[]
 function updateMarkers(){
  marks.replaceChildren();nodes=[]
- if(post&&!post.lost&&(!mailed(post.i)||trail)&&A.mode==='play'&&!overlay&&!game.result&&!replay){
+ if(post&&!hushed()&&!post.lost&&(!mailed(post.i)||trail)&&A.mode==='play'&&!overlay&&!game.result&&!replay){
   if(!post.met||[0,8].includes(post.i))for(let k of post.tiles){
    const el=document.createElement('div'),v=pos(6,k)
    el.className='dispatch'+(post.met?' sealed':'')
@@ -554,6 +596,7 @@ function updateMarkers(){
   }
   return
  }
+ A.lean=null
  if(A.mode!=='play'||sel<0||game.result||overlay||replay)return
  let a=game.p[sel]
  for(let m of showHint?[showHint]:legal(sel)){
@@ -564,6 +607,11 @@ function updateMarkers(){
   }
   el.innerHTML=icon('go');el.className=showHint?'pointer bright':'pointer';el.style.setProperty('--rot',ang+'deg')
   nodes.push({v,el});marks.appendChild(el)
+  if(showHint&&taught()){
+   const hand=document.createElement('div'),from=pos(sel,game.p[sel])
+   hand.className='hand';hand.innerHTML=finger
+   marks.appendChild(hand);nodes.push({el:hand,v:from,to:pos(sel,dest(m,sel)),height:.5})
+  }
   if(game.points&&sel>=6){
    const end=game.preview(m)[0][sel]
    if(end!==dest(m,sel)||ch()===6||ch()===3&&Math.abs(d)>1&&Math.abs(d)!==4){
@@ -575,8 +623,16 @@ function updateMarkers(){
  }
 }
 function placeMarkers(){
- for(let {v,el,height,outline} of nodes){
+ for(let {v,el,height,outline,to} of nodes){
   let [x,y]=A.screen(v.x,v.y,height)
+  if(to){
+   // Press, pull one square, let go. The piece leans along with the finger.
+   const t=((A.time-acted)%1.9)/1.9,u=Math.min(1,Math.max(0,(t-.22)/.42)),k=u*u*(3-2*u),[a,b]=A.screen(to.x,to.y,height)
+   el.style.opacity=Math.min(1,t*9,Math.max(0,(.92-t)*7))
+   el.style.transform='translate('+(x+(a-x)*k)+'px,'+(y+(b-y)*k)+'px) scale('+(t<.16||t>.72?1.14:1)+')'
+   A.lean={i:sel,v:to.clone().sub(v).clampLength(0,1),k:gesture||t>.8?0:k*.3}
+   continue
+  }
   if(outline){
    let [a,b]=A.screen(v.x-.5,v.y+.5,height),[c,d]=A.screen(v.x+.5,v.y+.5,height),[e,f]=A.screen(v.x-.5,v.y-.5,height)
    el.style.transform='matrix('+[(c-a)/100,(d-b)/100,(e-a)/100,(f-b)/100,a,b].join(',')+')'
@@ -597,7 +653,7 @@ function push(i,v){
  return m
 }
 function bump(i,v){
- sound('bump');A.hit={i,t:A.time,v:v.normalize()};select(i);render()
+ sound('bump');acted=A.time;A.hit={i,t:A.time,v:v.normalize()};select(i);render()
 }
 function chooseAt(q){
  let k=cell(q),i=at(k)
@@ -608,6 +664,9 @@ function chooseAt(q){
   else return say(chosen<0?L('先取下一枚棋子','Lift a piece first'):L('这里放不下','Does not fit'))
   sound('move',A.theme);A.layout(edit,true);render();return
  }
+ // While a move is being shown, tapping the glowing piece does it.
+ if(showHint&&taught()&&i===showHint[0])return move(showHint)
+ acted=A.time
  if(sel>=0){
   let swap=legal(sel).find(m=>m.length===4&&i===sel&&Math.abs(q.y-pos(sel,game.p[sel]).y+(dest(m,sel)>game.p[sel]?.315:-.315)*(sel>=6?0:1))<.37)
   if(swap)return move(swap)
@@ -665,6 +724,7 @@ function clearPreview(){
 canvas.onpointerleave=clearPreview
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
+ if(game.result==='win'&&!result&&!replay&&!overlay&&A.mode==='play'&&A.time-A.win>.9){result='win';render();return}
  if(overlay||gesture||A.mode==='home'||game.result&&!edit||replay)return
  let q=A.world(e.clientX,e.clientY),i=at(cell(q))
  predict(q)
@@ -675,7 +735,7 @@ canvas.onpointerdown=e=>{
   const person=game.l.paint(game.s).find(([k,t])=>k===cell(q)&&rider(t,ch())>=0)
   if(person)i=rider(person[1],ch())
  }
- if(A.mode==='play'&&i>=0)gesture.timer=setTimeout(()=>{if(gesture&&!gesture.moved)inspect(i)},480)
+ if(A.mode==='play'&&i>=0&&!novice())gesture.timer=setTimeout(()=>{if(gesture&&!gesture.moved)inspect(i)},480)
 }
 let lastTap=-1
 canvas.onpointermove=e=>{
@@ -698,6 +758,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=cancel
 canvas.onpointerup=e=>{
  let g=gesture;if(!g||g.id!==e.pointerId)return
+ acted=A.time
  let q=A.world(e.clientX,e.clientY),v=q.clone().sub(g.q);cancel()
  if(A.mode==='inspect')return
  if(edit){chooseAt(q);return}
@@ -829,10 +890,11 @@ function tick(dt){
  if(overlay==='rest'||overlay==='letter'||paused&&replay)return
  A.tick(dt);scenery.tick()
  if(gesture&&A.mode==='play'&&game.result)cancel()
- if(A.win>=0&&A.time-A.win>(game.l&&game.story<50?1.36:2.36)&&!result){
+ if(A.win>=0&&A.time-A.win>(A.prologue?3.1:game.l&&game.story<50?1.36:2.36)&&!result){
   if(replay?.before)result='demo'
   else{if(replay){prefs.roll=true;replay=null;remember()}result='win'}render()
  }
+ if(taught()&&!showHint&&!gesture&&!replay&&!overlay&&!game.result&&A.mode==='play'&&A.time-acted>(A.prologue?1.1:stuck()?9:coached()?5:3))guide()
  if(replay&&!paused&&!game.result&&!overlay&&A.time>=replay.next){
   let m=replay.snap.history[game.count]
   if(m!=null)move(m)
@@ -843,5 +905,5 @@ function tick(dt){
 function advance(dt){acc+=dt;while(acc>=1/60){tick(1/60);acc-=1/60}placeMarkers();A.draw()}
 function run(t){pollPad();if(!window.manual)advance(Math.max(0,Math.min(.1,(t-last)/1000)));last=t;requestAnimationFrame(run)}
 Object.assign(A,{advance,action,getState:()=>({mode:A.mode,sel,result,overlay,replay:!!replay,edit,game:game.data(),p:game.p,legal:game.legal,hint:showHint,mat:A.theme,env:A.env,en,mute,low:A.low}),center:i=>{let a=pos(i,game.p[i]);return A.screen(a.x,a.y)}})
-A.room(prefs.env);A.finish(prefs.mat);home();A.tick(0,true);A.draw()
+A.room(prefs.env);A.finish(prefs.mat);if(newcomer())launch(prologue());else home();A.tick(0,true);A.draw()
 requestAnimationFrame(run);$('#loading').remove()

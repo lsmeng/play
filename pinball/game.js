@@ -14,11 +14,19 @@ export const names=[
  ['常羊','Headless Hill','刑天','Xingtian','飞斧入红区按唤灵格挡，趁破盾反击','Parry in red and hit the exposed shield','#c47841','#862527'],
  ['钟山','Daybreak Peak','烛龙','Torch Dragon','翻转昼夜与重力，双端挡板护住日月','Reverse gravity and guard both ends','#876693','#612654'],
 ]
+const OPEN=[.4,8]
 export const labels=[['山海纪','Journey'],['悬赏','Bounty'],['追影','Ghost'],['每日一局','Daily'],['逆鳞','Wrath'],['双生','Twins'],['孤注','Last stand'],['回响','Replay'],['十域远征','Expedition'],['天象图','Zodiac']]
 export function start(level=0,mode=0,seed=73,sky=0){
  let s=Object.assign(fresh(seed),{level,seed0:seed,mode,path:[],relics:[],left:[5,4,5,4,4,3,1,5,8][mode]||5,stage:0,progress:0,clock:0,cooldown:0,magic:0,cycle:0,phase:0,age:0,active:0,spirit:0,targets:[],split:false,last:0,integrity:3,reverse:false,streak:0,marks:0,clockLimit:mode===1?90:mode===4?135:0})
  if(mode===9){skySetup(s,sky);s.left=sky>=12?1:2;s.ward=sky>=12}
  build(s)
+ return s
+}
+// A newcomer's first table. Three dark lanterns stand still, each hit lights one,
+// and the third wakes the fox. The opening ball always takes the same path.
+export function opening(charge=OPEN[0],seed=OPEN[1]){
+ let s=start(0,0,seed)
+ s.first={charge,t0:0,auto:0,gifts:0,got:[0,0,0]};build(s)
  return s
 }
 const demands={
@@ -94,7 +102,9 @@ export function build(s){
  }
 }
  //build
- if(!l){
+ if(!l&&s.first&&!s.stage){
+  for(let i=0;i<3;i++)target(s,(i-1)*154,i===1?242:386,42,i,!s.first.got[i],s.first.got[i]?'flame':'jade')
+ }else if(!l){
   let w=Math.sin(f*2)
   if(boss){
    target(s,125*Math.sin(f*1.6),233+65*w,52,0,s.magic>0,'core')
@@ -180,8 +190,21 @@ function before(s,cast){
  if(!(l===0&&s.magic))s.phase++
  build(s)
 }
+// Bend a newcomer's stroke a little toward the nearest dark lantern.
+function guide(s,b){
+ b.aim--
+ let v=Math.hypot(b.vx,b.vy),h=Math.atan2(b.vy,b.vx),best=9
+ if(!b.sure&&(b.vy>120||v<200))return
+ for(let a of s.targets)if(a.lit&&(b.sure||a.y<b.y+60)){
+  let d=Math.atan2(a.y-b.y,a.x-b.x)-h;d-=6.2832*Math.round(d/6.2832)
+  if(Math.abs(d)<Math.abs(best))best=d
+ }
+ if(best===9)return
+ const turn=b.sure?.07:.022;h+=Math.max(-turn,Math.min(turn,best));b.vx=v*Math.cos(h);b.vy=v*Math.sin(h)
+}
 function force(s,b){
  let l=s.level
+ if(b.aim&&s.first&&!s.stage)guide(s,b)
  if(l===1&&!s.hunt){
  if(b.expired)b.expired--
  else if(b.free)b.free--
@@ -258,7 +281,8 @@ function contact(s,b){if(s.end)return
  if(l===8&&a.lit){credit(s,a);s.magic=0}
  if(l===9&&a.lit)credit(s,a)
  //hit
-  if(!s.level&&a.lit){
+  if(s.first&&!s.stage){if(a.lit){s.first.got[a.id]=s.t;b.aim=0;credit(s,a);if(s.stage){s.first.woke=s.t;emit(s,'fox',0,30)}}}
+  else if(!s.level&&a.lit){
    credit(s,a);s.phase+=HZ*2.5
    if(s.stage===2)s.magic=0
   }

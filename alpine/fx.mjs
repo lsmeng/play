@@ -114,6 +114,11 @@ export function effects(scene,low){
     snow.add(x+(a*30+clock*2.9)%30-15,cam.position.y+(b*19-clock*(2.05+u)+19e4)%19-10,cam.position.z-1-c*21,r,r*(storm?2:1),cam,hue.set(base))
    }
   }
+  // 迎面飞过的雪粒,钉在雪坡上不动,越快越觉得快
+  if(!storm&&!menu)for(let j=0;j<Math.min(260,seeds.length);j++){
+   let [a,b,c,u]=seeds[j],span=46,pd=d-3+((c*span-d)%span+span)%span,r=.011+u**3*.03,px=x+(a-.5)*26
+   snow.add(px,m.ground(px,pd)+.4+b*6.5,-pd,r*(1+p.v*.012),r,cam,hue.set(base))
+  }
   wall.visible=chunks.visible=p.race&&!menu&&p.gap<46&&cam.position.z<-p.d
   if(chunks.visible){
    let z=d-p.gap

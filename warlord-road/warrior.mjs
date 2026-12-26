@@ -409,7 +409,8 @@ export function warrior(parent,id,foe=-1){
  boot.position.set(a.x,lift,a.z);boot.rotation.y=-s*.27;boot.rotation.z=lift*(front?1.23:-2.1)
  }
  const neutral=(foe===11?1.45:foe===6?.83:foe===2?1.24:[1.16,.91,.71,1.22,1.05,1.06,1.26,1.07,1.18][id])-.37*rest-(type===2?.21:0)
- const angles=[.93,1.49,1.96].map(angle=>angle+body.rotation.z)
+ // 对手把刀拉得更开:上路举过头,下路拖到地
+ const loom=motion.loom||0,angles=[.93-.5*loom,1.49,1.96+.16*loom].map(angle=>angle+body.rotation.z)
  let rot=blend(angles,neutral)+.024*sin(2*t+id)-guard*.58+.073*tell
  rot+=(1.61-rot)*stagger
  // Sweep from below, drive straight through, or cut down from above.
@@ -417,7 +418,7 @@ export function warrior(parent,id,foe=-1){
  rot+=([1.17,1.31,1.19][variant]+slice*[ -.41,.04,.58][variant]-rot)*attack
  const grip=V(.39-rest*.075+.074*tell-.068*stagger+attack*.245-prep*(heavy?.25:.19),
  .229+b+(id===3?.093:id===1?.039:id===2?-.066:0)+.104*settle-.082*stagger-.058*tell+
- [-.105,.064,.18][variant]*prep+.18*guard+[.155,.102,.205][variant]*attack,
+ loom*(1-attack)*(1-prep)*blend([.17,.02,-.06],0)+[-.105,.064,.18][variant]*prep+.18*guard+[.155,.102,.205][variant]*attack,
  .17-attack*.145)
  weapon.position.copy(grip);weapon.rotation.order='YZX'
  weapon.rotation.set(.29*(1-attack),(.17+.17*+hostile)*(1-attack)+.42*slice*attack,-rot)

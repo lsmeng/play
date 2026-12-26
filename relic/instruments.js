@@ -1,4 +1,5 @@
 import {exhibit} from './evidence.js'
+import {armillary,spin} from './first.js'
 import {B,R,cell,rails} from './gravity.js'
 import {buildArt} from './art.js'
 import * as T from 'three'
@@ -64,7 +65,7 @@ function badge(p,tick,i,s){
  around(a,16,.4,.18,(b,j)=>box(b,M.brass,0,0,0,.022,j%4?.1:.2,.03,0))
  ring(a,M.gold,0,.29,.16,.2,.03)
  sphere(a,M.jade,0,.29,.165,.146)
- text(a,0,-.43,.174,i>=20?'VII':'013',.51);text(a,0,-.79,.174,'Nº '+String(i+1).padStart(2,'0')+'   —   '+String(s.k+1).padStart(2,'0'),.139)
+ text(a,0,-.43,.174,i>=20?'VII':'013',.51);text(a,0,-.79,.174,s.first?'Nº 01   —   02':'Nº '+String(i+1).padStart(2,'0')+'   —   '+String(s.k+1).padStart(2,'0'),.139)
  for(let j of [-1,1])for(let k of [-1,1])screw(a,.63*j,.86*k,.157,.047)
  for(let child of a.children)if(child.isGroup)child.position.y+=.29
  bake(a)
@@ -123,6 +124,7 @@ export function model(root,s){
  case 0:{
  circle(plate,2.68)
  let floor=group(plate,0,0,-.046);starfield(floor)
+ const orrery=s.first&&armillary(plate)
  let halo=group(plate,0,2.59,.12)
  disc(halo,bronze,0,0,0,.24,.145);ring(halo,gold,0,0,.089,.185,.018)
  leaf(halo,gold,0,-.13,.114,.23,.42).rotation.z=PI
@@ -174,13 +176,13 @@ export function model(root,s){
   sync((d,t)=>{cue.visible=s.k<2&&!s.won&&s.v.findIndex(n=>n!==0)===j;cue.scale.setScalar(1+.09*(1+sin(t*4)))})
   let spark=sphere(star,light,0,0,.195,.046);spark.userData.live=true
   bake(a)
-  sync((d,t,l,u)=>{a.rotation.z=-tau*d[j]/12+Math.min(.85,u*u*1.3)*(j%2?-1:1);spark.visible=Math.abs(d[j]-12*Math.round(d[j]/12))<.058;a.position.z=.061+j*.062+Math.min(u,.5)*.33*j})
+  sync((d,t,l,u)=>{a.rotation.z=-tau*d[j]/12+Math.min(.85,u*u*1.3)*(j%2?-1:1);spark.visible=Math.abs(d[j]-12*Math.round(d[j]/12))<.058;a.position.z=.061+j*.062+Math.min(u,.5)*.33*j;if(s.first)orrery.ring(a,j,d,t,u)})
  }
  let sun=live(plate,0,0,.18)
  disc(sun,blue,0,0,0,.619,.31);ring(sun,gold,0,0,.16,.58,.024)
  around(sun,24,.376,.181,(a,j)=>leaf(a,j%2?brass:gold,0,0,0,.074,j%2?.208:.35,.044))
  sphere(sun,gold,0,0,.197,.257);ring(sun,bronze,0,0,.245,.256,.026)
- bake(sun);sync((d,t,l,u)=>{sun.rotation.z=t*.044+u*.7;sun.position.z=.18+Math.min(.4,u)})
+ bake(sun);sync((d,t,l,u)=>{sun.rotation.z=t*.044+u*.7;sun.position.z=.18+Math.min(.4,u);if(s.first)orrery.sun(sun,t,u)})
  break}
  case 1:{
  frame(plate,5.35,4.56)
@@ -401,8 +403,9 @@ export function model(root,s){
   leaf(a,jade,0,.323,.384,.092,.61)
   bolt(a,0,0,.362,.182)
   leaf(b,jade,0,.772,.373,.148,.18).rotation.z=PI
-  bake(a);sync(d=>a.rotation.z=-d[j]*tau/12)
+  bake(a);sync((d,t,l,u)=>a.rotation.z=-d[j]*tau/12+(s.first?spin(j,u):0))
  }
+ if(s.first){const o=armillary(plate,true);sync((d,t,l,u)=>{o.sun(null,t,u);o.tips(d,t,s.won,u)})}
  for(let k of [-1,1])bolt(plate,k*1.45,-1.093,.046,.244)
  break}
  case 8:{
@@ -508,7 +511,7 @@ export function model(root,s){
   break}
 
  }
- for(let side of [-1,1]){
+ if(!(s.first&&i===0))for(let side of [-1,1]){
   let casing=live(plate,0,0,0)
   box(casing,black,0,0,0,.91,2.37,.176)
   box(casing,brass,0,0,.09,.86,2.28,.044)
@@ -524,7 +527,8 @@ export function model(root,s){
   })
  }
  bake(plate)
- if(s.watch&&i<20&&i!==0&&i!==7)exhibit(root,sync,s)
+ if(s.first&&i===0);
+ else if(s.watch&&!s.first&&i<20&&i!==0&&i!==7)exhibit(root,sync,s)
  else badge(root,sync,i,s)
  return {hits,steps,plate,bead:plate.userData.bead}
 }

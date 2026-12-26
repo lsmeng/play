@@ -2,13 +2,18 @@ import {board,chartlist} from './diagram.js'
 import * as Mail from './post.js'
 import * as B from './book.js'
 import * as V from './voyage.js'
-import {sound as fx,ambience} from './audio.js'
+import * as Intro from './intro.js'
+import {sound as fx,ambience,chuff} from './audio.js'
 import * as S from './sim.js'
-import {init,draw,reset,view} from './world.js'
+import {init,draw,reset,view,nearest,snap,spot} from './world.js'
 const $=x=>document.getElementById(x),ui=$('ui'),marks=$('marks'),store=localStorage
-let en=+store.lang||0, mute=location.search.includes('mute=1')||+store.quiet, mode='home',sel=-1,id='',panel='',speed=1,prev=1,s,sky=0,clock=0,chosen=0,focus=0,hide=false,seen=0
+let en=+(store.lang??!!window.startEnglish)||0, mute=location.search.includes('mute=1')||+store.quiet, mode='home',sel=-1,id='',panel='',speed=1,prev=1,s,sky=0,clock=0,chosen=0,focus=0,hide=false,seen=0
 let slot=+store.slot||0,pick=+store.chapter||0,hard=false,known=0
 const key=()=>'rail'+slot
+// 没有任何进度的人直接进开场;有存档、有奖章的照旧先见标题
+const newcomer=!Object.keys(store).some(k=>/^(rail|ck|win|badge|chapter)/.test(k))
+const teaching=()=>!!store.coach&&mode==='play'&&s.v?.idx===0&&!s.v.day&&s.v.n===0&&!s.result
+let lay=null,undo=null,chuffAt=0,wallet=0,rodeAt=0,early=false
 if(store.rail&&!store.rail0){store.rail0=store.rail;store.removeItem('rail')}
 let sound=k=>fx(k,mute,B.setup.vol)
 view.calm=B.setup.calm
@@ -58,6 +63,87 @@ function demo(){
  for(let i=0;i<146;i++)S.step(s)
  seen=s.seq;view.cam='title';reset(s)
 }
+function opening(){
+ mode='intro';sky=0;id='24';focus=0;panel='';hide=false
+ s=Intro.begin({sound,L,finish(quick){
+  let veil=document.createElement('div');veil.id='veil';document.body.append(veil);setTimeout(()=>veil.remove(),900)
+  const had=quick?0:s.cash;Intro.end();store.coach=1;pick=0;hard=false;$('news').replaceChildren();start(9);early=false
+  if(had){wallet=had;msg(L('旧线通了，开办费到账　+','Old line saved. Funds granted　+')+money(s.cash-had));sound('cash')}
+ }})
+ seen=s.seq
+}
+function lesson(){
+ let v=s.v,t=V.task(s),err=V.check(s,t),card=(p,b='')=>'<div class="cue'+(b?' buy':'')+'"><p>'+p+'</p>'+b+'</div>'
+ if(v.active){
+  // 车在路上的时候别让人干等:把下一单的线先铺好
+  let going=L('学生过海　','Pupils across　')+Math.min(v.done,t.need)+' / '+t.need,next=V.task(s,1),line=S.byId(s,next.id),cars=line?.trains.length
+  if(!early)return card(going,clock-rodeAt>3?btn('ahead1',L('趁车在路上，铺下一段','Lay the next stretch meanwhile')+'<b>›</b>','go'):'')
+  if(!line)return lay?'':card(L('按住'+name(+next.id[0])+'，拖到'+name(+next.id[1]),'Hold '+name(+next.id[0])+' and drag to '+name(+next.id[1])))
+  if(!cars&&s.cash>=95)return card(L('鹿湾等着收鱼','Stag is waiting for its fish'),btn('nextcar',L('买一列货车','Buy a freight train')+'<b>¥95</b>','go'))
+  // 驾驶室里进度写到钱数下面,不压仪表
+  if(view.cam==='cab')return '<p class="tally">'+going+'</p><div class="cue">'+btn('cam',L('看看外面','Look outside'),'quiet')+'</div>'
+  return card(going,btn('cam',view.cam==='map'?L('坐回车上','Back on board'):view.cam==='ride'?L('进驾驶室','Step into the cab'):L('看看外面','Look outside'),view.cam==='map'?'go':'quiet'))
+ }
+ if(err==='rail')return lay?'':card(L('这回铺你自己的线：按住'+name(+t.id[0])+'，拖到'+name(+t.id[1]),'Now a line of your own: hold '+name(+t.id[0])+', drag to '+name(+t.id[1])))
+ if(err==='train')return card(L('孩子们等着坐车上学','The children are waiting to go to school'),btn('firstcar',L('买一列新电车','Buy a new electric train')+'<b>¥95</b>','go'))
+ return card(L('第一张运单：送 40 名学生过海','First order: take 40 pupils across'),btn('firstgo',L('接单发车','Accept and depart'),'go'))
+}
+// ---- 从一座岛拖到另一座岛:偏一点会吸过去,铺不了就说为什么
+function survey(x,y){
+ let a=lay.from,near=nearest(s,x,y,lay.reach),over=near&&near.i!==a?near:null,hit=snap(s,a,x,y,lay.reach*1.7),only=teaching()?V.task(s,+s.v.active).id:''
+ Object.assign(lay,{x,y,id:'',ok:false,high:false,text:'',bad:false,to:null})
+ if(over&&(!hit||hit.j!==over.i)&&over.d<lay.reach*.8){
+  let k=S.key(a,over.i),via=S.stations.findIndex((_,c)=>S.open(s,c)&&S.links.includes(S.key(a,c))&&S.links.includes(S.key(c,over.i)))
+  lay.bad=true;lay.to=over
+  lay.text=S.byId(s,k)?L('这两座岛已经通车','Already connected'):via>=0?L('太远，先接到'+name(via),'Too far. Go through '+name(via)+' first'):L('太远，换近一点的岛','Too far. Pick a closer island')
+  return
+ }
+ if(!hit)return
+ lay.to=hit
+ if(only&&hit.id!==only){lay.bad=true;lay.text=L('先接'+name(+only[0])+'和'+name(+only[1]),'Connect '+name(+only[0])+' and '+name(+only[1])+' first');return}
+ let q=S.quote(s,hit.id),steep=q.error===2;if(steep)q=S.quote(s,hit.id,true)
+ let spare=s.lines.some(l=>l.trains.length)?0:95,lack=Math.ceil(q.price+spare-s.cash)
+ Object.assign(lay,{id:hit.id,high:steep})
+ if(lack>0){lay.bad=true;lay.text=(steep?L('坡太陡，只能架桥，','Steep, needs a viaduct. '):'')+L('还差 ','Short by ')+money(lack)+(spare?L('（含首列车 ¥95）',' (incl. ¥95 first train)'):'')}
+ else{lay.ok=true;lay.text=(steep?L('坡陡，架高桥　','Steep: viaduct　'):L('铺轨　','Track　'))+money(q.price)}
+}
+function release(){
+ let q=lay;lay=null;view.laying=false
+ if(!q.on)return
+ if(q.ok&&S.build(s,q.id,q.high)){
+  id=q.id;focus=0;sel=-1;undo={id,until:clock+8,price:S.byId(s,id).price};panel=teaching()?'':'line'
+  feedback();save()
+ }else if(q.bad){msg(q.text,true);sound('click')}
+ render()
+}
+let sketch=document.createElementNS('http://www.w3.org/2000/svg','svg'),tag=document.createElement('div');sketch.id='sketch';tag.id='tag';$('sea').after(sketch);document.body.append(tag)
+function sketching(){
+ let show=!!lay?.on
+ sketch.style.display=show?'block':'none';tag.style.display=show&&lay.text?'block':'none'
+ if(!show)return
+ let n=S.stations[lay.from],[x,y]=spot(n[2],n[4]+2,n[3]),end=lay.to?[lay.to.x,lay.to.y]:[lay.x,lay.y],c=lay.bad?'#e94b24':'#ffe098'
+ let ok=S.links.filter(k=>k.includes(String(lay.from))&&S.open(s,k[0])&&S.open(s,k[1])&&!S.byId(s,k)).map(k=>{let n=S.stations[+k.replace(String(lay.from),'')];return spot(n[2],n[4]+2,n[3])})
+ sketch.innerHTML=ok.map(([u,v])=>`<circle cx="${u|0}" cy="${v|0}" r="${26+3*Math.sin(clock*5)}" fill="none" stroke="#ffe098" stroke-width="2" stroke-dasharray="5 5" opacity=".75"/>`).join('')+`<path d="M${x|0} ${y|0}L${end[0]|0} ${end[1]|0}" stroke="${c}" stroke-width="5" stroke-linecap="round" ${lay.ok?'':'stroke-dasharray="3 11"'}/><circle cx="${x|0}" cy="${y|0}" r="9" fill="${c}"/><circle cx="${end[0]|0}" cy="${end[1]|0}" r="${lay.to?13:8}" fill="${c}"/>`
+ if(lay.text){tag.textContent=lay.text;tag.className=lay.bad?'bad':'';tag.style.transform=`translate(${Math.max(100,Math.min(innerWidth-100,lay.x))|0}px,${Math.max(54,lay.y-(lay.reach>50?74:46))|0}px) translate(-50%,-50%)`}
+}
+addEventListener('pointerdown',e=>{
+ if(lay){lay=null;view.laying=false;return}
+ if(mode!=='play'||view.cam!=='map'||hide||s.result||s.v?.reward||e.button)return
+ let b=e.target.closest?.('button');if(b?!/^s\d$/.test(b.dataset.act):e.target!==$('sea'))return
+ let reach=e.pointerType==='touch'?58:42,hit=b?{i:+b.dataset.act[1]}:nearest(s,e.clientX,e.clientY,reach)
+ if(!hit)return
+ lay={from:hit.i,reach,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,pid:e.pointerId,label:!!b,on:false};view.laying=true
+},true)
+addEventListener('pointermove',e=>{
+ if(!lay||e.pointerId!==lay.pid)return
+ if(!lay.on&&Math.hypot(e.clientX-lay.x0,e.clientY-lay.y0)>9){lay.on=true;panel='';sel=-1;sound('clack')}
+ if(lay.on){let was=lay.id;survey(e.clientX,e.clientY);if(lay.id&&lay.id!==was)sound('clack')}
+},true)
+addEventListener('pointerup',e=>{
+ if(!lay||e.pointerId!==lay.pid)return
+ let q=lay;release();if(!q.on&&!q.label&&!teaching())act('s'+q.from)
+},true)
+addEventListener('pointercancel',()=>{lay=null;view.laying=false},true)
 function save(){
  if(mode==='play'&&!s.result)store[key()]=JSON.stringify([s,sky,id,focus])
 }
@@ -141,7 +227,7 @@ function sidebar(){
   return desk+'<p class="letter">'+L('把两条有车的铁路连在同一座岛。邮袋会随下一班车出发，到站后换乘。','Connect two active lines at one station. Bags transfer automatically on arrival.')+'</p><p>'+L('已寄达 ','Delivered ')+(s.posted||0)+'</p><div class="rows">'+(plans.length?plans.map((q,i)=>btn('mail'+i,(i?L('快邮','Express'):L('平邮','Standard'))+'　'+name(q.from)+' → '+name(q.to)+'<br>'+q.limit+' s　+'+money(q.pay))).join(''):btn('new',L('铺新线','Build more')) )+'</div>'
  }
  if(panel==='list')return chartlist(s,btn,L,route)
- if(panel==='help')return `<h2>${L('行车手册','Field guide')}</h2><p>${L('点岛站选相邻终点，建成后签约客运或货运。带货到站才算通达，吞吐满 42 成镇、128 成港，客货增长加快。','Link adjacent stations and sign a service. Delivery serves both islands. Traffic of 42 / 128 unlocks a town / port with faster growth.')}</p><p>${L('每列 ¥95。单线会车看红灯，装闭塞后短班距可同向连发。涨潮超过 0.79 米贴水轨限速。台风会冲断一条低线，点调度抢修。','Each train costs ¥95. Signals allow close following. Low lines slow above 0.79 m and may need repairs during storms.')}</p><p>${L('拖动转镜，右拖平移，滚轮或双指缩放。暂停、跟车、隐藏键依次为 ','Drag to orbit. Right drag to pan. Pinch to zoom. Pause / ride / hide keys ')+B.layout[B.setup.keys].join(' / ').replace(/^ /,'Space').toUpperCase()}</p>${btn('retry',L('重新开局','Restart'))}`
+ if(panel==='help')return `<h2>${L('行车手册','Field guide')}</h2><p>${L('按住一座岛拖到旁边的岛就能铺轨，也可以先点起点再点终点。建成后签约客运或货运。带货到站才算通达，吞吐满 42 成镇、128 成港，客货增长加快。','Drag from one island to the next to lay track, or tap both ends. Then sign a service. Delivery serves both islands. Traffic of 42 / 128 unlocks a town / port with faster growth.')}</p><p>${L('每列 ¥95。单线会车看红灯，装闭塞后短班距可同向连发。涨潮超过 0.79 米贴水轨限速。台风会冲断一条低线，点调度抢修。','Each train costs ¥95. Signals allow close following. Low lines slow above 0.79 m and may need repairs during storms.')}</p><p>${L('拖动转镜，右拖平移，滚轮或双指缩放。暂停、跟车、隐藏键依次为 ','Drag to orbit. Right drag to pan. Pinch to zoom. Pause / ride / hide keys ')+B.layout[B.setup.keys].join(' / ').replace(/^ /,'Space').toUpperCase()}</p>${btn('retry',L('重新开局','Restart'))}`
  return ''
 }
 function patch(dst,src){
@@ -167,8 +253,14 @@ function ledger(){
  return '<div class="goals">'+entries.map(([v,n],i)=>n?'<div class="'+(v>=n?'ok':'')+'">'+L(['客','货','通达','港城'],['Pax ','Cargo ','Served ','Ports '])[i]+v+'/'+n+'<div><i style="width:'+Math.min(100,v/n*100)+'%"></i></div></div>':'').join('')+'</div>'
 }
 function render(){
+ if(mode==='intro'){
+  document.body.className='opening';let html=Intro.html(btn,money)
+  if(html!==latest){latest=html;let box=document.createElement('div');box.innerHTML=html;patch(ui,box)}
+  if(marks.firstChild){marks.innerHTML='';marks.dataset.layout=''}
+  return
+ }
  let home=mode!=='play',map=view.cam==='map',l=cur(),r=s.result
- document.body.className=(home?'home ':'')+(panel?'panel ':'')+(hide?'hide':'')
+ document.body.className=(home?'home ':'')+(teaching()?'lesson ':'')+(panel?'panel ':'')+(hide?'hide':'')
  if(hide){if(ui.firstChild?.className!=='reveal'){ui.innerHTML=btn('hide','','reveal');marks.innerHTML='';marks.dataset.layout=''}return}
  let html=''
  if(home){
@@ -181,9 +273,11 @@ function render(){
   html='<article class="prize"><h2>'+L('季末授章','Season complete')+'</h2><p class="letter">'+L('领取本季纪念戳，选一项本章永久升级。','Choose an improvement for this chapter.')+'</p><div class="rows">'+L(['牵引力　+12%','单车容量　+3','供给　+34%'],['Speed　+12%','Capacity　+3','Supply　+34%']).map((a,i)=>btn('perk'+i,a+'<em>Lv. '+s.v.upgrade[i]+'</em>')).join('')+'</div></article>'
  }else if(r&&s.v){
   let v=s.v,last=v.idx===9&&!v.day
-  html='<article><h2>'+ (r<0?L('运单逾期','Overdue'):last?L('海上长明','Everlasting light'):L('航区通车','Connected'))+'</h2><p class="letter">'+(r<0?L('本单没有按时送完。从季初重新安排班次。','Delivery missed. Try the season again.'):last?L('灯塔重新点亮。第一班车上的孩子已经长大，今夜由他们接过调度台。','The beacon burns again. The children on that first train now run the railway.'):m()[en])+'</p><p>'+v.n+' / '+v.end+'　★ '+v.medals+'　'+Math.round(s.time/60)+' min</p>'+(r<0?btn('checkpoint',L('重试本季','Retry season'),'go'):last||v.day?'':btn('next',L('下一章','Next chapter'),'go'))+btn('retry',L('重开','Restart'))+btn('back',L('车站','Title'))+'</article>'
+  html='<article><h2>'+ (r<0?L('运单逾期','Overdue'):last?L('海上长明','Everlasting light'):L('航区通车','Connected'))+'</h2><p class="letter">'+(r<0?L('这一单还差 ','Short by ')+Math.max(1,V.task(s).need-v.done)+(V.task(s).kind?L(' 吨货',' t of cargo'):L(' 位乘客',' passengers'))+L('。本季已送完 '+v.n%9+' 单，从季初再来。','. '+v.n%9+' of 9 orders done this season.'):last?L('灯塔重新点亮。第一班车上的孩子已经长大，今夜由他们接过调度台。','The beacon burns again. The children on that first train now run the railway.'):m()[en])+'</p><p>'+v.n+' / '+v.end+'　★ '+v.medals+'　'+Math.round(s.time/60)+' min</p>'+(r<0?btn('checkpoint',L('重试本季','Retry season'),'go'):last||v.day?'':btn('next',L('下一章：','Next: ')+V.charts[v.idx+1]?.[en],'go'))+btn('retry',L('重开','Restart'))+btn('back',L('车站','Title'))+'</article>'
  }else if(r){
-  html=`<article><h2>${r>0?L('委托达成','Delivered'):L('工期已到','Time up')}</h2><p>${m()[en]}　${Math.ceil(s.time)} s</p><p>${goalText(s)}</p>${r>0&&s.level<7?btn('next',L('下一航区','Next contract'),'go'):''}${btn('retry',L('重试','Retry'))+btn('back',L('主菜单','Title'))}</article>`
+  html=`<article><h2>${r>0?L('委托达成','Delivered'):L('工期已到','Time up')}</h2><p>${m()[en]}　${Math.ceil(s.time)} s</p><p>${goalText(s)}</p>${r<0?'<p class="letter">'+L('还差　','Still needed　')+S.goals(s).map(([a,n],i)=>a<n?(n-a)+L([' 位乘客',' 吨货',' 座岛通车',' 座港城'],[' passengers',' t of cargo',' stations served',' port cities'])[i]:'').filter(Boolean).join(L('、',', '))+'</p>':''}${r>0&&s.level<7?btn('next',L('下一航区：','Next: ')+S.missions[s.level+1][en],'go'):''}${btn('retry',L('重试','Retry'),r<0?'go':'')+btn('back',L('主菜单','Title'))}</article>`
+ }else if(teaching()){
+  html='<header>'+btn('back','','',L('存档并返回','Save and exit'))+options()+'</header><section class="purse">'+money(wallet)+'</section>'+lesson()+(undo&&!S.byId(s,undo.id)?.trains.length?'<div class="undo">'+btn('undo',L('撤回','Undo'))+'</div>':'')
  }else{
   let warn=s.next&&s.next-s.time<18,broken=s.lines.find(l=>l.broken),a=l?.trains[focus]
   html=`<header>${btn('back','','',L('存档并返回','Save and exit'))+btn('help','?')+options()}</header>
@@ -192,10 +286,11 @@ function render(){
   ${s.v&&map?B.waybill(s,L,btn,route,en):''}
   ${s.contract?btn('d'+s.contract.id,L('限时单　','Rush　')+route(s.contract.id)+'　'+(s.contract.kind?L('货','C'):L('客','P'))+s.contract.done+'/'+s.contract.need+'　'+Math.ceil(s.contract.until-s.time)+' s','deal'):''}
   ${panel?'<aside>'+btn('close','×','close')+sidebar()+'</aside>':''}
-  ${s.v&&map&&s.v.idx===0&&s.v.n<4&&innerWidth>760?'<div class="hint">'+(s.v.active?L(['点跟车，再点驾驶室，沿线看海','加速到 2×，试试调度所','单线相向要等红灯，闭塞允许同向追踪','点一座岛，看看港口如何成长'],['Ride and switch to cab view','Try 2× speed and open Lines','Signals allow trains to follow','Tour a growing port'])[s.v.n]:L('点击运单定位线路　铺轨 → 签车 → 接单','Select order → build → sign → accept'))+'</div>':''}
-  ${!s.v&&!panel&&map&&!s.lines.length?'<div class="hint">'+L('点选岛站，勘测第一条线路','Choose a station to survey your first line')+'</div>':''}
+  ${s.v&&map&&s.v.idx===0&&s.v.n<4&&innerWidth>760?'<div class="hint">'+(s.v.active?L(['点跟车，再点驾驶室，沿线看海','加速到 2×，试试调度所','单线相向要等红灯，闭塞允许同向追踪','点一座岛，看看港口如何成长'],['Ride and switch to cab view','Try 2× speed and open Lines','Signals allow trains to follow','Tour a growing port'])[s.v.n]:V.check(s)==='rail'?L('按住'+name(+V.task(s).id[0])+'，拖到'+name(+V.task(s).id[1])+'，松手就铺好','Hold '+name(+V.task(s).id[0])+', drag to '+name(+V.task(s).id[1])+' and let go'):L('点运单，看这一单还缺什么','Tap the order to see what it needs'))+'</div>':''}
+  ${!s.v&&!panel&&map&&!s.lines.length?'<div class="hint">'+L('按住一座岛，拖到旁边的岛，松手就铺好','Hold an island, drag to a neighbour and let go')+'</div>':''}
   ${!map&&view.cam==='ride'&&a?'<div class="hint">'+route(id)+'　'+Math.round(a.v*3.6)+' km/h</div>':''}
   ${view.cam==='tour'?'<div class="hint">'+name(view.tour)+'　'+stages()[S.stage(s.nodes[view.tour])]+'　'+L('吞吐 ','Traffic ')+s.nodes[view.tour].traffic+'</div>':''}
+  ${undo&&S.byId(s,undo.id)&&!S.byId(s,undo.id).trains.length?'<div class="undo">'+btn('undo',L('撤回这段　+','Undo　+')+money(undo.price))+'</div>':''}
   <footer>${btn('pause',speed?'Ⅱ':'▶',speed?'':'on')+btn('speed',(speed||prev)+'×')}<i></i>${btn('new',L('铺轨','Build'),panel==='station'?'on':'')+btn('list',L('调度','Lines'),panel==='list'?'on':'')+btn('mail',s.post?Math.ceil(s.post.due-s.time)+'s':L('邮运','Mail'),panel==='mail'?'on':'')+btn('cam',map||view.cam==='tour'?L('跟车','Ride'):view.cam==='ride'?L('驾驶室','Cab'):L('追随','Chase'))+btn('map',L('全景','Map'))+btn('hide','','',L('隐藏界面 ','Hide HUD ')+B.layout[B.setup.keys][2].toUpperCase())}</footer>`
  }
  if(html!==latest||!ui.firstChild||ui.firstChild.className==='reveal'){latest=html;let box=document.createElement('div');box.innerHTML=html;patch(ui,box)}
@@ -203,6 +298,19 @@ function render(){
  if(marks.dataset.layout!==labels){marks.innerHTML=labels;marks.dataset.layout=labels}
 }
 function act(k){
+ if(mode==='intro'){
+  if(k==='lang'){en=1-en;store.lang=en;document.documentElement.lang=en?'en':'zh'}else{if(k!=='skip')sound('click');Intro.act(k)}
+  return render()
+ }
+ if(k==='firstcar'){id=V.task(s).id;panel='';k='p';undo=null}
+ if(k==='firstgo'){act('send');view.cam='map';rodeAt=clock;if(s.v.active)act('cam');return}
+ if(k==='ahead1'){early=true;id=V.task(s,1).id;view.cam='map';k='click'}
+ if(k==='nextcar'){id=V.task(s,1).id;focus=0;undo=null;S.order(s,cur(),1);id=V.task(s).id;feedback();render();return save()}
+ if(k==='undo'){
+  let q=undo&&S.byId(s,undo.id);undo=null
+  if(q&&!q.trains.length){s.lines.splice(s.lines.indexOf(q),1);s.cash+=q.price;id='';panel='';msg(L('已撤回　+','Undone　+')+money(q.price))}
+  sound('click');render();return save()
+ }
  if(k==='cam'&&view.cam==='cab')view.side=0
  if(k==='back')$('news').replaceChildren()
  if(k==='start'||k==='sail'||k==='free'||k==='cont'||k==='retry'||k==='checkpoint')$('news').replaceChildren()
@@ -253,7 +361,7 @@ function act(k){
   view.cam='map';panel=k==='new'||k==='map'?'':panel===k?'':k;sel=-1
   if(k==='map')reset(s)
   if(k==='new'){reset(s)}
-  if(k==='new')msg(L('选择起点站','Choose an origin'))
+  if(k==='new')msg(L('按住一座岛，拖到旁边的岛','Hold an island and drag to a neighbour'))
  }
  else if(/^s\d/.test(k)){
   let i=+k[1];if(sel>=0&&i!==sel&&panel==='station'){
@@ -287,14 +395,17 @@ let index=-1,lastPad=0,held=[]
 function navigate(k){
  let buttons=[...document.querySelectorAll('button')].filter(b=>b.offsetWidth&&getComputedStyle(b).visibility==='visible')
  if(!buttons.length)return
+ if(k==='ok'&&mode==='intro'&&!document.querySelector('.cue button'))return Intro.step()
+ if(k==='ok'&&(mode==='intro'||teaching())&&index<0){let b=document.querySelector('.cue button');if(b)return b.click()}
  if(k==='ok'){let b=buttons.includes(document.activeElement)?document.activeElement:buttons[index];b?.click();index=-1}
- else if(k==='exit'){index=-1;act(mode!=='play'||s.result||s.v?.reward?'back':hide?'hide':panel?'close':'map')}
+ else if(k==='exit'){index=-1;act(mode==='intro'?'skip':mode!=='play'||s.result||s.v?.reward?'back':hide?'hide':panel?'close':'map')}
  else{
   index=(buttons.length+(index<0&&k<0?0:index)+k)%buttons.length
   buttons[index].focus({preventScroll:true});buttons[index].scrollIntoView({block:'nearest'})
  }
 }
 window.addEventListener('keydown',e=>{
+ if((mode==='intro'||teaching())&&(e.key==='Enter'||e.key===' ')&&document.activeElement===document.body){let b=document.querySelector('.cue button');if(b){e.preventDefault();b.click();return}}
  if(e.key.startsWith('Arrow')){e.preventDefault();navigate(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1);return}
  if(e.key==='Escape')return navigate('exit')
  if(mode!=='play'||s.result||s.v?.reward)return
@@ -319,35 +430,48 @@ let awardTime=0
 let accum=0,stamp=0,last=0
 function tick(delta){
  clock+=delta
- accum+=delta*(mode==='play'?speed:.39)
+ accum+=delta*(mode==='play'?speed:mode==='intro'?1:.39)
  while(accum>=S.dt){
   accum-=S.dt
+  if(teaching()&&!s.v.active&&s.time>=3)continue // 第一单教完之前,钟先停着
   if(!s.result){
    S.step(s)
-   if(mode!=='play'){seen=s.seq;let t=s.lines[0].trains[0];if(t.p>.82){t.p=.44;t.v=19}}
+   if(mode==='intro');
+   else if(mode!=='play'){seen=s.seq;let t=s.lines[0].trains[0];if(t.p>.82){t.p=.44;t.v=19}}
    else if(s.result){
     if(s.result>0&&!s.v?.day)store['win'+s.level]=1
     if(s.result<0&&s.v)store[key()]=store['ck'+slot]
     else store.removeItem(key())
     B.award(s,en);hide=false;panel='';render();sound('end');accum=0;break
    }else if(s.v?.n>known){
+    if(store.coach&&s.v.n){store.removeItem('coach');view.cam='map';panel='';reset(s)}
     known=s.v.n;hide=false;msg(L('交付完成　','Delivered　')+known+' / '+s.v.end);sound('town')
     if(s.v.reward){speed=0;view.cam='map';panel='';accum=0;save();render();break}
     if(view.cam!=='map')msg(L('回全景接新单','Map for next order'))
    }
   }
  }
- feedback()
+ if(mode==='intro'){
+  Intro.update(delta)
+  if(Intro.on)for(let t of s.lines[0].trains)if(t.run&&t.v>1&&clock>chuffAt){chuffAt=clock+Math.max(.15,3.1/t.v);chuff(t.v)}
+ }else feedback()
+ if(undo&&clock>undo.until)undo=null
+ wallet+=(s.cash-wallet)*Math.min(1,delta*4);if(Math.abs(s.cash-wallet)<1)wallet=s.cash
  if(mode==='play'&&!s.result&&clock>awardTime){
   awardTime=clock+1
   for(let title of B.award(s,en))if(!hide)msg('✓　'+title)
  }
  if(clock>stamp){stamp=clock+.24;render()}
  if(clock>last){last=clock+3;save()}
- ambience(clock,s.storm||sky===3,view.cam==='map'?0:cur()?.trains[focus]?.v||0,mode==='play'?s.level%10+1:0)
- draw(s,clock,s.storm?3:sky,id,focus,panel==='quote',delta)
+ ambience(clock,s.storm||mode!=='intro'&&sky===3,view.cam==='map'?0:cur()?.trains[focus]?.v||0,mode==='play'?s.level%10+1:0)
+ draw(s,clock,s.storm?3:sky,lay?.id||id,focus,panel==='quote'||!!lay?.id,delta)
+ sketching();coaching()
 }
-await init();demo();render();$('load').remove()
+function coaching(){
+ let next=teaching()&&view.cam==='map'&&!lay&&V.task(s,+s.v.active),t=next&&!S.byId(s,next.id)&&(!s.v.active||early)&&next.id
+ Intro.guide(t?[+t[0],+t[1]].map(i=>spot(S.stations[i][2],S.stations[i][4]+2,S.stations[i][3])):null,clock)
+}
+await init();if(newcomer)opening();else demo();render();$('load').remove()
 let then=performance.now()
 function frame(t){controller(t);if(!window.game?.manual)tick(Math.min(.15,(t-then)/1000));then=t;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

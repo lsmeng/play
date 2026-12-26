@@ -7,6 +7,7 @@ import {jet,courier,crew,tug,vec,canvas,rng} from './models.mjs'
 import {sea} from './sea.mjs'
 import {carrier} from './ship.mjs'
 import {by,base} from './sim.mjs'
+import {approach,shot} from './first.mjs'
 // Two banks of tensioned wires. The hook carries the centre of one
 // wire forwards, then releases it for a damped return to the winch.
 function arrestor(scene){
@@ -82,7 +83,7 @@ export async function makeWorld(el){
  let rng0=rng(33)
  let fog=canvas(128,128,c=>{
   for(let i=0;i<380;i++){
-   let x=34+rng0()*60,y=34+rng0()*60,a=c.createRadialGradient(x,y,0,x,y,28)
+   const ra=36*Math.sqrt(rng0()),an=rng0()*6.284;let x=64+ra*Math.cos(an),y=64+ra*Math.sin(an),a=c.createRadialGradient(x,y,0,x,y,28)
    a.addColorStop(0,'#ffffff16');a.addColorStop(1,'#ffffff00');c.fillStyle=a;c.fillRect(0,0,128,128)
   }
  })
@@ -96,11 +97,11 @@ export async function makeWorld(el){
   for(const obj of [...set.jets,set.tug,set.shade])obj.visible=false
   pool.push(set);return set
  }
- const sunDir=vec(),look=vec(),eye=vec(),to=vec(),from=vec()
+ const sunDir=vec(),look=vec(),eye=vec(),to=vec(),from=vec(),craneFrom=vec(43.5,4.4,32),craneTo=vec(150,14,8)
  let lastView='',time=0,shadowTime=-1,shadowState=null
  function draw(g,delta=.016,substep=0){
   let {s,cam:mode,cfg}=g,l=s.l,t=s.t,low=cfg.low,night=[6,7,9,11].includes(l),menu=g.menu==='title'||g.menu==='intro'
-  for(let parked of reserve)parked.visible=menu
+  for(let parked of reserve)parked.visible=menu||!!s.pro
   if(!menu)t+=substep
   if(menu)time+=delta;else time=t
   // Refresh the shadow atlas on simulation ticks. The colour pass runs at display rate.
@@ -152,7 +153,8 @@ export async function makeWorld(el){
    let [x,z]=s.layout[p.loc]||s.layout.E,y=.035,ry=0,pitch=0,bank=0,sh=true
    if(p.loc==='air'){
     sh=false
-    if(j){
+    if(p.tt!=null){[x,y,z,pitch]=approach(p);ry=.112}
+    else if(j){
      let d=(1-a)**1.88
      x=-9-219*d;z=strip(x);y=.06+Math.max(0,d-.31)*23;ry=.112;pitch=Math.min(.16,d*.3)
      if(d<.31){sh=true;for(let j=0;j<5;j++)puff(x-2-j,y+1,z,3+j*.5,(1-a)*.42)}
@@ -231,7 +233,14 @@ export async function makeWorld(el){
    let d=Math.max(257/cam.aspect,136)/2/Math.tan(fov*Math.PI/360)
    from.set(0,d*.848,d*.53+8);to.set(0,0,8)
   }
-  if(!cfg.still&&close&&!menu&&view===lastView&&cam.position.distanceTo(from)<48){let u=1-Math.exp(-delta*(sel?.job?.kind==="launch"||sel?.loc==="air"?32:10));eye.lerp(from,u);look.lerp(to,u)}
+  const film=s.pro&&!menu&&shot(s,g.airPos)
+  if(film){from.set(...film.from);to.set(...film.to);fov=film.fov;view=film.id}
+  else if(s.pro?.step==='over'&&!menu&&!cfg.still){
+   // crane up from the catapult to the plan view
+   const k=Math.min(1,(t-s.pro.at)/1.9),u=k*k*(3-2*k)
+   from.lerpVectors(craneFrom,from,u);to.lerpVectors(craneTo,to,u);fov=42+(fov-42)*u
+  }
+  if(!cfg.still&&(close||film)&&!menu&&view===lastView&&cam.position.distanceTo(from)<48){let u=1-Math.exp(-delta*(sel?.job?.kind==="launch"||sel?.loc==="air"?32:10));eye.lerp(from,u);look.lerp(to,u)}
   else{eye.copy(from);look.copy(to)}
   lastView=view;cam.position.copy(eye);cam.lookAt(look);if((l===7||l===11&&s.stage)&&!cfg.still)cam.rotateZ(roll(s)*.005);cam.fov=fov;cam.updateProjectionMatrix()
   renderer.render(scene,cam)

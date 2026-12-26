@@ -3,6 +3,7 @@ import {T,canvas,V,group,clean,PI,max,min,cos,sin,rnd} from './geo.mjs'
 import {textures} from './geo.mjs'
 import {land,sky,glow} from './land.mjs'
 import {warrior} from './warrior.mjs'
+import {dragon} from './dragon.mjs'
 export async function init(q){
  let low=q.has('low')||q.get('tier')==='low'||(q.get('tier')!=='high'&&(innerWidth<900||navigator.maxTouchPoints>0)),renderer,gpu=false
  let params={antialias:!low,powerPreference:'high-performance'}
@@ -110,6 +111,28 @@ export async function init(q){
  const streak=new T.Mesh(new T.PlaneGeometry(1,1,1,13),sweep.material.clone())
  streak.frustumCulled=false;scene.add(streak)
 
+// 他要往哪一路砍:一道刀光从他的刀口反复扫到你身上那一路
+ const N=26,threat=new T.Mesh(new T.PlaneGeometry(1,1,1,N-1),new T.MeshBasicMaterial({map:canvas(16,64,(c,w,h)=>{
+ const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,'rgba(255,84,20,0)');g.addColorStop(.3,'rgba(255,104,28,.82)');g.addColorStop(.62,'rgba(255,226,150,1)');g.addColorStop(.8,'rgba(255,250,226,1)');g.addColorStop(1,'rgba(255,170,70,0)');c.fillStyle=g;c.fillRect(0,0,w,h)
+ }),transparent:true,side:T.DoubleSide,depthWrite:false,depthTest:false,fog:false,toneMapped:false})),mark=new T.Sprite(new T.SpriteMaterial({map:gm,color:'#ff8a34',transparent:true,depthWrite:false,depthTest:false,fog:false,toneMapped:false,blending:T.AdditiveBlending}))
+ threat.frustumCulled=false;threat.renderOrder=6;mark.renderOrder=7;scene.add(threat,mark)
+ function menace(t,on,ax,line){
+ threat.visible=mark.visible=on>.01
+ if(!threat.visible)return
+ const from=foe.tip(.9),aim=V(ax+.3,[1.5,1.02,.56][line],.42),mid=from.clone().lerp(aim,.5)
+ mid.y+=[.66,.22,.26][line];mid.z+=.7
+ const u=(t%1.5)/1.5,ez=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
+ let head=reduced?1:ez(u*2.1),tail=reduced?.12:ez(u*2.1-.75)*.9,life=reduced?.8:1-ez((u-.62)/.3)
+ const p=threat.geometry.attributes.position,q=k=>{const a=(1-k)*(1-k),b=2*k*(1-k),c=k*k;return V(from.x*a+mid.x*b+aim.x*c,from.y*a+mid.y*b+aim.y*c,from.z*a+mid.z*b+aim.z*c)}
+ for(let j=0;j<N;j++){
+ const k=tail+(head-tail)*j/(N-1),c=q(k),d=q(min(1,k+.02)).sub(q(max(0,k-.02))),l=Math.hypot(d.x,d.y)||1,w=.27*Math.pow(sin(PI*min(1,j/(N-1)*.94+.03)),.8)
+ p.setXYZ(j*2,c.x-d.y/l*w,c.y+d.x/l*w,c.z);p.setXYZ(j*2+1,c.x+d.y/l*w*.35,c.y-d.x/l*w*.35,c.z)
+ }
+ p.needsUpdate=true;threat.material.opacity=on*life
+ const g=reduced?.8:ez((u-.26)/.12)*(1-ez((u-.5)/.42))
+ mark.position.copy(aim);mark.scale.setScalar(.5+.55*g);mark.material.opacity=on*(.42+.58*g)
+ }
+ let wyrm
  function strike(a){
  fx=a;flash.position.set(a.enemy?-1.78:a.guard?-1.94:1.86,1.16,.5)
  }
@@ -145,6 +168,12 @@ export async function init(q){
  other.stagger=(+!!duel.broken*(1-shift)+ +(a?.nextBroken??duel.broken)*shift)*(1-(enemy?max(prep,pose):0))
  const brace=(intent,broken)=>intent===1&&!broken?.48:0
  other.guard=(other.guard||0)+(brace(duel.intent,duel.broken)*(1-shift)+brace(a?.nextIntent??duel.intent,a?.nextBroken??duel.broken)*shift)*(1-pose)
+ other.loom=duel.broken&&!a?0:(enemy||a?.cut?1:1-+!!duel.broken)
+ if(!enemy&&a?.cut){
+ // 他真的砍过来,被这一刀磕开
+ const swing=ease((dt+.21)/.17)*(1-ease((dt-.01)/.1)),raise=ease((dt+.31)/.12)*(1-ease((dt+.18)/.12))
+ other.attack=swing;other.prep=raise;other.slice=ease((dt+.06)/.12);other.tell*=1-swing
+ }
  if(!enemy&&a?.cut)other.twist=sin(shift*PI)*[.53,-.36,.4][moveID]
  hero.mix=settle;other.mix=shift
  if(a?.pivot)hero.guard=wind*(1-ease(dt/.19))
@@ -167,6 +196,10 @@ export async function init(q){
  player.pose(t,ax,fight?.32:0,enemy?def:atk);foe.root.visible=sb.visible=fight
  if(fight)foe.pose(t,bx,-.14,enemy?atk:def)
  let actor=enemy?foe:player
+ const roar=fight&&a?.special&&h===0
+ if(roar)wyrm||=dragon(scene)
+ wyrm?.run(roar?dt:9,bx)
+ menace(t,fight&&duel&&!a&&!duel.broken?1:0,ax,duel?.line??1)
  // Align the last portion of the edge with the opposing silhouette at impact.
  if(fight&&a&&!guard&&!scarKill&&pose>0){
  let pt=actor.tip(.965),dir=enemy?-1:1,blend=pose**2
@@ -240,6 +273,7 @@ export async function init(q){
  if(!narrow&&(page==='reward'||page==='shop'||page==='field')){
  camera.setViewOffset(innerWidth,innerHeight,innerWidth*.291,0,innerWidth,innerHeight)
  }
+ if(roar&&!narrow&&!reduced){const k=ease((dt+.45)/.3)*(1-ease((dt-.45)/.4));camera.position.multiplyScalar(1+.07*k);camera.position.y=max(min(camera.position.y,.6),camera.position.y-.62*k);camera.lookAt(.35*k+(1-k)*(lunge*.43+close*.64),.56+zoom*.71+.62*k,0)}
  camera.updateProjectionMatrix()
  let dir=V(title?.75:0,0,-1)
  disc.position.copy(camera.position).add(V(title?-.021:.054,title?.197:.112,-1).normalize().multiplyScalar(81))

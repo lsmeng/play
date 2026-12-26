@@ -1,0 +1,96 @@
+/* 战场上的字:墨底朱砂的血痕、漆甲片、一字状态、飘字 */
+.bhud{--bw:92px;--bh:17px;--cinn:#c23a22;--jade:#2f7a63}
+.bhud:not(.pt){--bw:150px;--bh:21px}
+.bpad{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+.bw,.bf{position:absolute;inset:0;pointer-events:none}
+.bh{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;transition:opacity .2s}
+.bh>*{position:absolute}
+.bh .hr{left:calc(var(--bw)*-.5);bottom:0;width:var(--bw);height:var(--bh)}
+.bh .nm{left:-90px;width:180px;bottom:calc(var(--bh) + 1px);text-align:center;font:calc(var(--bh)*1.1)/1.15 var(--fb);color:#f6e8ca;text-shadow:0 0 3px #120a06,0 0 3px #120a06,0 1px 5px #120a06;white-space:nowrap}
+.wl.en .bh .nm{font-size:calc(var(--bh)*.96)}
+/* 英文名长,竖屏两人并排会撞:折成两行,贴着自己的血条往上长 */
+.wl.en .bhud.pt .bh.foe .nm{left:-56px;width:112px;white-space:normal;line-height:.98;text-wrap:balance}
+.wl.en .bhud:not(.pt) .bh.foe.l2 .nm{left:-70px;width:140px;white-space:normal;line-height:.98;text-wrap:balance}
+.bh.l2 .st{bottom:calc(var(--bh)*3.25 + 5px)}.bh.boss.l2 .st{bottom:calc(var(--bh)*3.6 + 5px)}
+.bh.boss .nm{font-size:calc(var(--bh)*1.32)}
+.bh .br{position:absolute;inset:-2px -3px;background:rgba(18,10,6,.88);-webkit-mask:var(--brush1) center/100% 100% no-repeat;mask:var(--brush1) center/100% 100% no-repeat;overflow:hidden}
+.bh .br i{position:absolute;left:3%;right:3%;top:0;bottom:0;transform-origin:0 50%}
+.bh .cur{background:linear-gradient(#d5482c,#9c2513);transition:transform .12s}
+.bh .lag{background:#e9c79a;transition:transform .55s .22s cubic-bezier(.3,.6,.3,1)}
+.bh .br .pv{right:auto;background:repeating-linear-gradient(115deg,#ffe9c2 0 4px,#f1b98a 4px 8px);opacity:0;transition:opacity .12s}
+.bh.arm .cur{background:linear-gradient(#4d8f80,#245a4e)}
+.bh .n{position:absolute;inset:0;text-align:center;font:600 calc(var(--bh)*.97)/var(--bh) var(--fs);color:#fff3da;text-shadow:0 0 2px #1a0b06,0 1px 2px #1a0b06,0 0 4px #1a0b06;letter-spacing:.01em;pointer-events:none}
+.bh.pvw .n{font-size:calc(var(--bh)*1.12);color:#ffe9b0}
+.bh.kill .nm{color:#ff9877}
+/* 护甲:一片漆甲,上下有穿绳的孔 */
+.bh .bk{position:absolute;left:calc(var(--bh)*-1.15);top:50%;width:calc(var(--bh)*1.9);height:calc(var(--bh)*2.15);margin-top:calc(var(--bh)*-1.08);background:radial-gradient(circle at 50% 14%,#d8c79a 0 5%,transparent 6%),radial-gradient(circle at 50% 88%,#d8c79a 0 5%,transparent 6%),linear-gradient(160deg,#2f6a5c,#12302a 75%);border-radius:36% 36% 22% 22%/26% 26% 16% 16%;box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2);display:none;place-items:center;pointer-events:auto;color:#f5ead0;font:calc(var(--bh)*1.12)/1 var(--fb);text-shadow:0 1px 2px #000}
+.bh .bk.on{display:grid}
+.bh .st{left:-130px;width:260px;bottom:calc(var(--bh)*2.3 + 5px);display:flex;justify-content:center;gap:5px}.bh.boss .st{bottom:calc(var(--bh)*2.56 + 5px)}
+.sc{position:relative;width:calc(var(--bh)*1.45);height:calc(var(--bh)*1.45);display:grid;place-items:center;pointer-events:auto;color:#f4e8cd;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.wl .sc{border-radius:2px}
+.sc b{font:400 calc(var(--bh)*1.18)/1 var(--fb)}
+.wl.en .sc b{font-size:max(13.5px,calc(var(--bh)*.8))}.wl.en .sc{width:auto;min-width:calc(var(--bh)*1.45);padding:0 6px;flex:none}.wl.en .bh:not(.hero) .st{flex-wrap:wrap-reverse}
+.sc u{position:absolute;right:-3px;bottom:-5px;text-decoration:none;font:700 calc(var(--bh)*.84)/1 var(--fs);color:#fff6e0;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}
+.wl .sc.good{background:#24594b}.wl .sc.bad{background:#8a2414}.wl .sc.odd{background:#6d4a22}
+/* 我方:贴着漆案后沿的左上 */
+.bh.hero .hr{left:0;width:126px;height:20px}
+.bhud:not(.pt) .bh.hero .hr{width:264px;height:26px}
+.bh.hero .n{font-size:18px;line-height:20px}
+.bhud:not(.pt) .bh.hero .n{font-size:23px;line-height:26px}
+.bh.hero .bk{left:auto;right:calc(var(--bh)*-2.1)}
+.bh.hero .st{left:0;justify-content:flex-start;bottom:calc(var(--bh)*1.7);width:calc(var(--bw)*1.4);flex-wrap:wrap-reverse;gap:6px 4px}
+.bhud:not(.pt) .bh.hero .st{width:420px}
+.bh.ally .nm{font-size:calc(var(--bh)*1.05);opacity:.9}
+/* 人多时的小漆签:贴在血条左边,上面一个字,下面多少 */
+.bh .ch{display:none;left:calc(var(--bw)*-.5 - var(--cw,40px) - 3px);bottom:-3px;width:var(--cw,40px);height:calc(var(--bh)*2.5);box-sizing:border-box;grid-template-rows:46% 54%;place-items:center;border-radius:2px;box-shadow:0 0 0 1px rgba(12,6,4,.92),0 2px 4px rgba(0,0,0,.5);opacity:0;transition:opacity .2s,scale .14s;transform-origin:50% 100%;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.bh.chip .ch{display:grid}
+.bh .ch b{font:400 calc(var(--bh)*1.08)/1 var(--fb);margin-top:2px}
+.bh .ch span{font:700 calc(var(--bh)*1.3)/1 var(--fs);letter-spacing:-.03em;margin-bottom:3px}
+.bh .ch.hv span{font-size:calc(var(--bh)*1.45)}
+.bh .ch.solo{grid-template-rows:1fr}.bh .ch.solo b{font-size:calc(var(--bh)*1.75);margin:0}.bh .ch.solo span{display:none}
+.wl.en .bh .ch b{font-size:max(13.5px,calc(var(--bh)*.8))}.wl.en .bh .ch.solo b{font-size:calc(var(--bh)*.95)}
+.bh .ch.aim{scale:1.16}
+.bh.mini{--bh:13px;--bw:50px}.bhud:not(.pt) .bh.mini{--bh:15px;--bw:84px}.bh.mini .nm{display:none}.bh.mini .n{font-size:calc(var(--bh)*.98)}
+.bh.mini .ch{grid-template:1fr/auto auto;gap:3px;justify-content:center;height:calc(var(--bh)*1.5);bottom:calc(var(--bh)*-.25)}.bh.mini .ch b,.bh.mini .ch span{margin:0;font-size:calc(var(--bh)*1.12)}.bh.mini .ch.solo{grid-template:1fr/1fr}.bh.mini .ch.solo b{font-size:calc(var(--bh)*1.2)}.bh.mini .st{bottom:calc(var(--bh)*1.35 + 5px)}.wl.en .bh.mini .ch b{display:none}.wl.en .bh.mini .ch.solo b{display:block;font-size:13px}.bh.mini .bk{transform:scale(.9)}
+.bh.chip .bk{left:auto;right:calc(var(--bh)*-1.3)}
+/* 来袭:主将血条右边(格挡章再往右) */
+.bh .inc{position:absolute;left:calc(100% + var(--bh)*2.3);top:50%;transform:translateY(-50%);display:flex;align-items:baseline;gap:.3em;padding:2px 9px 3px 8px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .18s;color:#ffb39a;font:calc(var(--bh)*1.12)/1.1 var(--fb);text-shadow:0 0 3px #120a06,0 1px 2px #120a06}
+.bh .inc:before{content:'';position:absolute;inset:-2px -3px;z-index:-1;background:rgba(20,10,6,.82);-webkit-mask:var(--brush2) center/100% 100% no-repeat;mask:var(--brush2) center/100% 100% no-repeat}
+.bh .inc.on{opacity:1;pointer-events:auto}
+.bh .inc b{font:700 calc(var(--bh)*1.42)/1 var(--fs);color:#ff8a63}
+.bh .inc.ok,.bh .inc.ok b{color:#a9d3c0}
+.bh .inc.dead b{color:#ffe08a}
+.wl.en .bh .inc{font-size:calc(var(--bh)*.98)}
+.bhud:not(.pt) .bh.hero .inc{left:calc(100% + 52px);font-size:23px}.bhud:not(.pt) .bh.hero .inc b{font-size:29px}
+.bh .br .iv{background:repeating-linear-gradient(115deg,#4a130a 0 4px,#8d2c18 4px 8px)}
+/* 牌堆张数、结束回合 */
+.wl .bp{position:absolute;transform:translate(-50%,0);pointer-events:auto;min-width:44px;min-height:26px;text-align:center;font:600 18px/1.45 var(--fs);color:#ecdcb8;text-shadow:0 0 3px #000,0 1px 3px #000}
+.wl .bp.ex{font:400 18px/1.3 var(--fb);color:#d9bd9c}.bhud:not(.pt) .bp{font-size:21px}
+.wl .bend{position:absolute;transform:translate(-50%,0);pointer-events:auto;padding:0 10px 3px;min-height:27px;white-space:nowrap;border:1px solid transparent;border-image:var(--m-wood) 48 fill/16px/8px;font:18px/1.35 var(--fb);color:#2a170b}
+.bhud:not(.pt) .bend{font-size:24px;min-height:34px;padding:1px 14px 4px}
+.wl.en .bend{font-size:16px}.wl.en .bhud:not(.pt) .bend{font-size:20px}
+/* 牌举着、拖着、飞过的时候,压在底下的字让开 */
+/* 竖屏桌子沉下去时牌堆在手牌底下,张数不写 */.bhud.pt.sunk .bp{opacity:0;pointer-events:none}.undertip,.undertip *,.undercard,.undercard *{opacity:0!important;transition:none!important;pointer-events:none!important}
+.busy .bend{filter:saturate(.3) brightness(.62)}
+/* 飘字 */
+.fl{position:absolute;font:calc(38px*var(--k,1))/1 var(--fb);white-space:nowrap;color:#fff0d2;text-shadow:0 0 2px #1a0905,0 0 3px #1a0905,0 2px 0 #1a0905,0 3px 9px rgba(20,8,4,.8);will-change:transform,opacity}
+.bhud:not(.pt) .fl{font-size:calc(54px*var(--k,1))}
+.fl.hurt{color:#ff7a56}.fl.blk{color:#bfe0d5;font-size:calc(27px*var(--k,1))!important}.fl.heal{color:#a6e6b5}.fl.poison{color:#c3dd6b}.fl.fire{color:#ffa552}.fl.gold{color:#f1cd73}
+.fl.word{font-size:21px;letter-spacing:.04em;-webkit-text-stroke:4px rgba(26,9,5,.82);paint-order:stroke fill}.bhud:not(.pt) .fl.word{font-size:29px}
+.fl.good{color:#a9e3cd}.fl.bad{color:#ffc3a6}
+.bhud .say{position:absolute;padding:4px 26px 7px;font:22px/1.2 var(--fb);color:#f9ebcd;white-space:nowrap;text-shadow:0 1px 3px #000}
+.bhud:not(.pt) .say{font-size:32px;padding:6px 40px 10px}
+.bhud .say:before{content:'';position:absolute;inset:-3px -6px;background:rgba(20,10,6,.86);-webkit-mask:var(--brush2) center/100% 100% no-repeat;mask:var(--brush2) center/100% 100% no-repeat}
+.bhud .say span{position:relative}
+.bhint{position:absolute;left:50%;transform:translate(-50%,-100%);width:max-content;max-width:min(86vw,560px);padding:3px 30px 6px;font:20px/1.3 var(--fb);color:#f7e8c8;text-align:center;text-wrap:balance}
+.bhud:not(.pt) .bhint{font-size:25px}
+.bhint:before{content:'';position:absolute;inset:-2px;background:rgba(20,10,6,.8);-webkit-mask:var(--brush3) center/100% 100% no-repeat;mask:var(--brush3) center/100% 100% no-repeat}
+.bhint span{position:relative}
+/* 收场:战场上的字和牌子淡掉,也不再挡住后面的屏(三选一、败北要点得到) */
+.bhud{transition:opacity .35s}.bhud.out{opacity:0;pointer-events:none}.bhud.out *{pointer-events:none!important}
+/* 打到一半的喜报贴在画面上沿;收场的「大捷」由 battle.js 给 --wb,压在桌沿上头 */
+.ban.boss{top:calc(var(--tb,66vh) - clamp(120px,19vh,190px) - 4px)} /* 首领特写:条幅压在桌沿上头,不挡脸 */
+.ban.win{top:var(--wb,max(11%,64px));height:clamp(84px,14vh,132px)}
+@media (max-aspect-ratio:95/100){.ban.win{top:var(--wb,max(12%,70px));height:88px}}
+/* 收场条幅带一句话时:条幅随字长高,那句话排在大字下面,不压字、不出屏(长坂坡加) */
+.ban.win.has,.ban.lose.has{height:auto;align-content:center;row-gap:8px;padding:14px 0 16px}.ban.win.has .tx,.ban.lose.has .tx{transform:none;font-size:min(var(--bz,64px),92px)}.ban.win.has .su,.ban.lose.has .su{position:relative;left:auto;bottom:auto;transform:none;white-space:normal;max-width:min(84vw,900px);text-align:center}

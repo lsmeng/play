@@ -303,3 +303,81 @@ body[data-font="1"] .dispatch,body[data-font="2"] .dispatch{font-size:1em}
  .fight .intent,.fight .stance{font-size:1.08em}
  .scouts footer{text-wrap:balance}
 }
+
+/* 头一分钟 */
+.track{height:1.5em;width:2.9em;vertical-align:middle;overflow:visible}
+.track .lane{fill:none;stroke:#8a6a4c55;stroke-width:1}.track .any{stroke:#8a2117;stroke-width:3;stroke-dasharray:3 3}
+.track .cutline{fill:none;stroke:#8a2117;stroke-width:3.6;stroke-linecap:round}.track .edgehead{fill:#8a2117}
+.track.hot .cutline{stroke:#e8590c;stroke-width:4.6}.track.hot .edgehead{fill:#e8590c}
+.card .edge{display:flex;align-items:center;justify-content:center;gap:.3em}.card .edge u{text-decoration:none}.card .edge.flooded .track .cutline{stroke:#074863}.card .edge.flooded .edgehead{fill:#074863}
+.card.cut{outline-color:#ff9a3c;box-shadow:0 0 0 1px #fff0c4,0 0 1.5em #ff8a2ccc}
+.dim .track{opacity:.6}
+
+.first1 .round,.first1 .under,.first1 .intent,.first1 .stance,.first1 .bar>div:last-child,.first1 .card kbd,.first1 .card .art small,.first1 .card .art em,.first1 .card .trait,.first1 .card>span,.first1 .card .edge u,.first1 .tide,.first1 .artBtn small{display:none}
+.first1 .artBtn:not(.charged),.first1:not(.moved) .left,.first1:not(.moved) .right{visibility:hidden}
+.first1 .hand:not(.n6):not(.n7){--w:calc(var(--unit)*10.8)}
+.first1 .card .art{height:46%}.first1 .card .edge{margin:.35em 0 .1em}.first1 .card .track{height:2.1em;width:4.1em}
+.first1 .card strong{font-size:1.3em}.first1 .card .nums{font-size:1.2em}
+.first1 .card.dim{filter:brightness(.5) saturate(.3)}
+.first1 .card.linked:not(.guide),.first1 .card.setup:not(.guide),.first1 .card:not(.guide){outline:none}
+.first1.t1:not(.moved) .hand .card:not(.guide){filter:brightness(.72) saturate(.7)}
+.first1 .tools{gap:.3em}.bars2{display:inline-block;width:.75em;height:.85em;border-left:.24em solid;border-right:.24em solid;vertical-align:-.08em}
+.first1 .artBtn.charged{font-size:2.1em;box-shadow:0 0 2em #ff9a3c}
+.first1 .coach,.first2 .coach{font-size:1.35em}.first1 .coach{bottom:auto;top:11.5%;background:none;text-shadow:0 2px 5px #000,0 0 12px #000}
+.guide{z-index:3}.hand .guide,.right .guide{transform:translateY(-.5em) scale(1.05)}
+.guide.primary,.guide.artBtn{animation:beckon .8s ease-in-out infinite alternate}
+@keyframes beckon{to{filter:brightness(1.35)}}
+.finger{position:absolute;z-index:9;width:3.3em;left:52%;bottom:-1.7em;fill:#fff4dc;stroke:#2a180d;stroke-width:2.4;filter:drop-shadow(0 3px 4px #0009);pointer-events:none;opacity:0;animation:finger 1.1s ease-in-out 3s infinite}
+.card .finger{width:4.6em;bottom:-.6em}.now .finger{animation-delay:.35s}.artBtn .finger{width:2.2em}
+.guide.primary,.guide.artBtn{clip-path:none}
+@keyframes finger{0%,100%{opacity:1;transform:translate(.5em,.7em)}45%,60%{opacity:1;transform:translate(0,0) scale(.9)}}
+.float.grand{font:calc(var(--unit)*6.4) brush,Georgia;color:#fff1be;text-shadow:0 .05em .12em #5a1b06,0 0 .5em #1b0b04;white-space:nowrap;animation-duration:1.7s}
+.crest #shade{background:linear-gradient(90deg,transparent 30%,#0d0805b8 75%)}
+.crestCard{position:absolute;inset:0;width:100%;height:100%;text-shadow:none}
+.crestCard:hover{filter:none}.crestCard:active{transform:none}
+.crestCard h1{position:absolute;right:17%;top:9%;display:flex;flex-direction:row-reverse;font:normal calc(var(--unit)*15)/1.01 brush;letter-spacing:-.1em;transform:rotate(-5deg);text-shadow:0 .08em .16em #0a0503;animation:stamp .5s cubic-bezier(.2,1.5,.4,1) both}
+.crestCard h1 span{writing-mode:vertical-rl}.crestCard h1 span+span{margin-top:.8em}
+:lang(en) .crestCard h1{display:block;font:normal calc(var(--unit)*9)/1.05 Georgia;letter-spacing:.03em;transform:none;top:32%;right:9%}
+@keyframes stamp{0%{opacity:0;scale:1.7}100%{opacity:1;scale:1}}
+.first2.map .scouts,.first2.map .road>p,.first2.map .dispatch{display:none}
+.first2.map .coach{bottom:3%}
+
+/* 挑新招:小动画 + 一句话 */
+.offers:has(.pick){--w:calc(var(--unit)*15.6);gap:1.5vw;align-items:stretch}
+.card.pick{height:auto;padding:.3em .3em .5em;justify-content:flex-start;white-space:normal}
+.pick .demo{display:block;position:relative;inset:auto;height:auto;width:100%;aspect-ratio:200/132}
+.pick .cost{position:absolute;left:.28em;top:.28em;background:#151310;color:var(--paper);font:1.4em Georgia;padding:0 .3em .06em;outline:1px solid #dfcba7}
+.pick .word{font:2.7em brush,Georgia;line-height:1.1;margin-top:.12em;color:#8a2117}.pick.suit1 .word{color:#1e4a63}.pick.suit2 .word{color:#8a2117}
+.pick strong{font-size:1.02em!important;color:#6b4e36;order:0}
+.pick p{font:1.12em/1.5 song,Georgia,serif!important;margin:.35em .35em .5em!important;min-height:3em;color:#291b11;text-shadow:none}
+.pick .edge{margin-top:auto;font-size:.92em}
+:lang(en) .pick .word{font:bold 1.9em Georgia}:lang(en) .pick p{font-size:1em!important}
+.short{max-width:24em;margin:.7em auto}.short b{color:#ffb38a;font-size:1.3em}.short .rail i{display:block;background:linear-gradient(#ff9067,#a32418)}
+@media(max-aspect-ratio:1/1){
+.first1 .hand:not(.n6):not(.n7){--w:min(25vw,9.94vh)}.first1 .coach{top:50.5%;font-size:1.2em}.float.grand{font-size:15vw}
+.crestCard h1{font-size:25vw;top:54%;right:auto;left:22%}:lang(en) .crestCard h1{font-size:15vw;left:0;right:0;top:58%}.crest #shade{background:linear-gradient(transparent 45%,#0d0805c4 65%)}
+.offers:has(.pick){flex-direction:column;gap:.6em;align-items:center}
+.card.pick{width:100%;font-size:1em;display:grid;grid-template-columns:42% 1fr;grid-template-rows:auto auto 1fr auto;column-gap:.7em;text-align:left;padding:.35em}
+.pick .demo{grid-row:1/5}.pick .word{font-size:1.75em}.pick p{min-height:0;margin:.1em 0!important;font-size:1em!important}.pick .edge{justify-content:flex-start;margin:0}
+.card.pick:before{inset:.15em}
+}
+@media(max-height:500px) and (orientation:landscape){.offers:has(.pick){--w:18.5vw}.pick .word{font-size:1.9em}.first1 .coach{font-size:1.25em;top:14%}.card.pick{font-size:calc(var(--w)*.09)}}
+.finale .hand,.finale .left,.finale .right{opacity:0;transition:opacity .25s}
+.finale #shade{background:linear-gradient(#06100ed9,transparent 45%,transparent 60%,#070b09f2),radial-gradient(ellipse at 55% 50%,transparent 35%,#04100ccc)}
+.float.signature.long{font-size:clamp(34px,7.4vw,130px);animation-duration:2.6s}
+.float.signature{white-space:nowrap}
+@media(min-aspect-ratio:1/1){body.reward.first1 .panel>small{letter-spacing:.05em}}
+@media(max-aspect-ratio:1/1){
+.first1 .hand{overflow:visible!important}.first1 .card .art{height:40%}.first1 .card .nums{font-size:1.05em;white-space:nowrap}.first1 .card .edge{margin:.15em 0 0}
+.first2.map .coach{top:auto;bottom:1%;background:none}
+.float.signature.long{font-size:17vw}}
+@media(max-aspect-ratio:1/1){.first1 .card:lang(en) strong{font-size:.76em;white-space:nowrap;margin:.3em 0}}
+@media(max-height:500px) and (orientation:landscape){.first2.map .coach{bottom:auto;top:12%;background:none}.offers:has(.pick){--w:15.6vw;margin-top:.3em}.pick .demo{aspect-ratio:200/116}.card.pick .word{font-size:1.65em}.card.pick p{min-height:0;margin:.15em .3em .25em!important}body.reward .panel h2{font-size:1.6em;margin:.05em}}
+.card.pick .edge{margin:auto 0 .2em!important}
+@media(min-aspect-ratio:1/1){body.reward:not(.modal) .panel{max-height:93vh;margin-top:1vh}body.reward .panel footer{margin-top:.7em}.pick p{min-height:0}}
+.first1 .card:lang(en) strong{font-size:.8em;white-space:nowrap;margin:.35em 0 .15em}.first1 .card:lang(en) .nums{font-size:.86em;white-space:nowrap}
+
+.pick .hone{font-size:1.5em!important;white-space:nowrap}.pick .hone b{color:#a32418;font-size:1.35em}
+.first3 .standard,.first3 .under,.first3 .tide,.first3 .card>span{display:none}
+@media(min-aspect-ratio:1/1){body.first2.forge:not(.modal) .panel:has(.pick){max-height:88vh;margin-top:6vh;padding-bottom:.9em}body.first2.forge .panel footer{margin-top:.7em}body.reward:not(.modal):not(.first1) .panel{margin-top:5vh}body.reward:not(.first1) .pick .demo{aspect-ratio:200/116}}
+@media(max-height:500px) and (orientation:landscape){.first3 .coach{bottom:auto;top:26%}}

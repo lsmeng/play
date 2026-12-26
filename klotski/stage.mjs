@@ -88,7 +88,7 @@ export async function stage(){
    let t=A.time+=dt,e=snap?1:1-Math.exp(-dt*19),win=A.win<0?0:t-A.win,home=A.mode==='home',show=A.mode==='inspect'
    let ar=camera.aspect,small=ar<1.12,off=small?0:ar<1.45?.1:.131
    let size=max(small?8.53:6.91,5.17/(ar*(small?1:.715)))/A.zoom
-   let cam=home?(small?[0,.1,0,max(7.5,5.55/ar),.15,.4]:[-1.59,-.23,.24,6.15,-.32+(A.calm?0:.035*sin(t*.22)),.56]):[-off*ar*size,0,.22,size,A.yaw,.17+A.tilt]
+   let cam=A.prologue&&small&&!show?[0,innerHeight<700?.08:.62,.22,size*(innerHeight<700?1.09:1),A.yaw,.2+A.tilt]:home?(small?[0,.1,0,max(7.5,5.55/ar),.15,.4]:[-1.59,-.23,.24,6.15,-.32+(A.calm?0:.035*sin(t*.22)),.56]):[-off*ar*size,0,.22,size,A.yaw,.17+A.tilt]
    if(!show&&!home&&A.chapter>0&&A.sidePiece&&!small&&!A.calm){
     cam[4]+=.052*sin(A.chapter*4.74)+[0,.088,-.12,.124,-.071,-.064][A.section]
     cam[5]+=.037*cos(A.chapter*2.3)+[0,.073,.124,.031,.136,.13][A.section]
@@ -113,6 +113,10 @@ export async function stage(){
     }
     const close=[x-off*ar*height,y,z,height,angle,tilt]
     cam=cam.map((v,i)=>v+u*(close[i]-v))
+   }else if(win>0&&small&&!A.special&&!A.calm&&A.chapter===0){
+    // Portrait: come down to the gate and let the lord fill the width of the screen.
+    const u=smooth((win-.45)/1.5),short=innerHeight<700,close=[0,-4.02-.05/ar-(short?.86:0),.5,(short?3.7:3.05)/ar,.13,.5]
+    cam=cam.map((v,i)=>v+u*(close[i]-v))
    }else if(win>0&&!A.special&&!A.calm){let a=smooth(win/1.5);cam[1]-=a*(small?3.68:2.62);cam[3]*=1-a*(small?.04:.16);cam[5]+=.15*a}
    if(show)cam[3]/=A.zoom;let coef=snap?1:1-Math.exp(-dt*6)
    if(!A.cam.length)A.cam=cam;else A.cam=A.cam.map((v,j)=>v+(cam[j]-v)*coef)
@@ -135,6 +139,7 @@ export async function stage(){
      root.rotation.x*=1-e;root.rotation.y*=1-e;root.rotation.z*=1-e
      if(pick)a.z+=.095
      if(A.drag?.i===i)a.add(A.drag.v)
+     else if(A.lean?.i===i&&!A.calm)a.addScaledVector(A.lean.v,A.lean.k)
      if(!A.calm&&A.hit?.i===i){let u=clamp((t-A.hit.t)*5);a.addScaledVector(A.hit.v,.051*sin(u*TAU2)*(1-u))}
      if(!i&&win>0){a.y-=2.47*smooth((win-.69)/1.4);a.z+=.09*sin(PI*smooth((win-.69)/1.4))-.27*smooth((win-1.77)/.46)}
     }

@@ -21,13 +21,14 @@ export function incidents(scene){
  const light=new T.SpotLight(0xffb867,0,13,.39,.85)
  light.position.set(0,2,5);scene.add(light,light.target)
  let height=-2.5,energy=1
- return (s,t,cover,calm)=>{
+ return (s,t,cover,calm,dark=1)=>{
   let {i,k,won,v}=s
   let outage=!cover&&!!s.watch&&(i===9||i===30&&(k?!won:won))
-  let target=outage?(i===9?.56:.24):!cover&&i===32&&!won?(s.spill?.37:v[4]===2?.89:.63):1
-  energy+=(target-energy)*(calm?1:.105)
+  let target=outage?(i===9?.56:.24):!cover&&i===32&&!won?(s.spill?.37:v[4]===2?.89:.63):dark
+  if(dark<1&&s.first&&!won&&energy>.9)energy=dark
+ energy+=(target-energy)*(calm?1:.105)
   if(lamp)lamp.intensity=8.8*energy*energy
-  key.intensity=2.55*energy;scene.environmentIntensity=.55*(.5+.5*energy)
+  key.intensity=2.55*energy;scene.environmentIntensity=.55*(s.first&&i===0?.2+.8*energy:.5+.5*energy)
   let wet=!cover&&(i===31||i===10&&s.watch)
   let level=wet&&!won?i===10?(s.primed?2:Math.min(6,s.moves*.32)):Math.max(...v.slice(0,3)):0
   height+=((wet&&!won?-1.47+.148*level:-2.5)-height)*(calm?1:.053)

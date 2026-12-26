@@ -1,4 +1,4 @@
-import {fracture,restore} from './fracture.mjs'
+import {fracture,restore,landing} from './fracture.mjs'
 import {T,V,Batch,tau,mat} from './geom.mjs'
 import {rng,h} from './sim.mjs'
 import {dimensions} from './tower.mjs'
@@ -39,11 +39,18 @@ export const debris={
   if(!(t>=0)){for(let o of objs)for(let m of o.children)if(m.material?.map&&m.material.isMeshBasicMaterial)m.visible=true;if(active)this.clear();return}
   for(let o of objs)for(let m of o.children)if(m.material?.map&&m.material.isMeshBasicMaterial)m.visible=t<.09;let k=r.failed,N=l.n,sc=world.scale.x,Y=world.position.y,ground=Y+h*k*sc
   if(!active){
-   active=true;let R=rng(l.seed)
+   active=true;let R=rng(l.seed);const end=r.frames.at(-1),way=Math.sign(end.x[k]-(end.x[k-1]??end.base))||1
    for(let j=0;j<count*2+dust.length;j++){
     let i=k+Math.floor(R()*(l.weak===k+1?1:N-k)),a=tau*R(),[w,d]=dimensions(l,i),x=Math.sin(a),z=Math.cos(a),v=R()*5+1
     let y=(i+R())*h*sc,delay=Math.sqrt((i-k)*.54)+R()*.27
     if(j>=count&&j<count*2)delay*=.56
+    if(l.topple&&j%5>1){
+     // Second burst, along the line where the block lands.
+     const u=R(),side=R()*2-1,smoke=j>=count*2
+     particles.push({x:way*(w+u*(N-k-1)*h)*sc,y:-.8+R()*2.2,lift:-ground-.6,z:side*d*sc,vx:way*(R()*3-.6),vz:side*(3+R()*7),vy:2+R()*7,w:sc*(.09+R()**3*(j<count?.7:.42)),d:R()*1.9+(smoke?.9:.37),a,delay:landing+u*.07-.03})
+     if(j<count)chips.setColorAt(j,new T.Color([0xa99f94,0xe6dbc9,0xd6c5ae,0x6b625c,0x666975,0xba8f68][j%6]))
+     continue
+    }
     particles.push({x:x*w*sc,y:y+Y-(i-k)*(h-.8)*sc,lift:(i-k)*.64*sc,z:z*d*sc,vx:x*v*1.33,vz:z*v*1.29,vy:R()*4,w:sc*(.09+R()**3*(j<count?.74:.47)),d:R()*1.9+.37,a,delay})
     if(j<count)chips.setColorAt(j,new T.Color((l.type==="brick"?[0xd26031,0x992e13,0xd45620,0xd69a6a,0x843f31,0xb95c39]:l.type==="temple"||l.type==="wood"?[0x804926,0x7f4528,0x372d28,0x60412f,0x4c5257,0xad5627]:[0xa99f94,0xe6dbc9,0xd6c5ae,0x6b625c,0x666975,0xba8f68])[j%6]))
    }
@@ -56,7 +63,7 @@ export const debris={
    let u=t-p.delay,smoke=j>=count*2
    if(smoke){
     let o=dust[j-count*2];o.visible=u>0
-    if(u>0){o.position.set(p.x+p.vx*u*1.09,ground+p.lift+u*p.d*1.05,p.z+p.vz*u*1.09);o.scale.setScalar(.6+Math.min(u,1.42)*3.8*p.d);o.material.opacity=.29*Math.min(1,4*u)*Math.exp(-u*.49-Math.max(0,u-1.15)*1.4);o.material.rotation=p.a+.27*u}
+    if(u>0){o.position.set(p.x+p.vx*u*1.09,ground+p.lift+u*p.d*1.05,p.z+p.vz*u*1.09);o.scale.setScalar((.6+Math.min(u,1.42)*3.8*p.d)*(l.topple?2.1:1));o.material.opacity=(l.topple?.8:.29)*Math.min(1,4*u)*Math.exp(-u*.49-Math.max(0,u-1.15)*1.4);o.material.rotation=p.a+.27*u}
     continue
    }
    let g=j>=count,o=g?glass:chips,time=Math.max(0,u),land=Math.hypot(p.x+p.vx*.65,p.z+p.vz*.65)<6.3?ground:Math.hypot(p.x+p.vx*.65,p.z+p.vz*.65)<10?.68:-.82,y0=land+p.w*.24

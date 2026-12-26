@@ -57,3 +57,9 @@ button.under{text-decoration:underline}
  h1.en{font-size:4rem}
  .corner{top:3vw;right:4vh}
 }
+@media (max-height:620px) and (orientation:landscape), (max-width:620px) and (orientation:portrait){
+ .deck:has(>.orders){display:flex;flex-direction:column;max-height:100%;overflow:hidden}
+ .orders{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+ .orders+.row{flex:none;margin:.6em 0 0;padding-top:.5em;border-top:1px solid #bacdc74d}
+ .orders+.row button{min-height:40px;padding-inline:1.6em}
+}

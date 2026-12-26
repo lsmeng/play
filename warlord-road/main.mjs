@@ -2,9 +2,11 @@ import {ford,towers,river} from './tableau.mjs'
 import * as R from './rules.mjs'
 import {init} from './stage.mjs'
 import {sound,audio,score} from './music.mjs'
+import {gist,play as demo} from './demo.mjs'
+import {pick} from './guide.mjs'
 const $=x=>document.querySelector(x),ui=$('#ui'),fx=$('#fx'),tip=$('#tip'),qs=new URLSearchParams(location.search)
 import {get,put,read,saved,slotKey,collect,presets,profile,opts,daily,badges} from './profile.mjs'
-let book=0,shelf=0,en=+(get('en')||0),mute=qs.has('mute')||get('mute')==='1',hero=0,hard=0,s=null,popup='',action=null,world,clock=0,acc=0,manual=qs.has('frame'),focus=-1,fast=+(get('speed')||0)
+let book=0,shelf=0,en=+(get('en')??!!window.startEnglish)||0,mute=qs.has('mute')||get('mute')==='1',hero=0,hard=0,s=null,popup='',action=null,world,clock=0,acc=0,manual=qs.has('frame'),focus=-1,fast=+(get('speed')||0)
 const tr=(a,b)=>en?b:a,t=a=>a[en],heroName=i=>t(R.heroes[i]),place=()=>R.terrain(s),volume=()=>R.books[s?.book||0]
 const btn=(a,l,cl='',tip='')=>`<button class="${cl}" data-act="${a}" ${tip?'data-tip="'+tip+'"':''}>${l}</button>`
 const tag=(a,b)=>`<small>${tr(a,b)}</small>`
@@ -57,7 +59,12 @@ function showCard(id,i,act=''){
  const badge=live&&sub?'<b class="trait">'+sub+'</b>':''
  let info=t(c.n)+'  /  '+t(R.schools[c.k])+'  ·  '+c.cost+tr(' 步',' steps')+'|'+path+'　'+tr('基础 ','Base ')+desc(c)+'  '+sub+(live?'|'+(x.claim?tr('夺令','Claim'):tr('敌失血 ','Foe HP −')+x.loss)+(x.armor?tr('　破甲 ','　Strip ')+x.armor:'')+tr('　收招失血 ','　Incoming ')+x.incoming:'')
  if(lead)info+='|'+tr('再接可破　','Break next · ')+s.f.hand.flatMap((v,j)=>plan[j]==='!'?[t(R.card(v).n)]:[]).join(' / ')
- return btn(act?act+':'+i:'none',`<div data-plan="${plan}" class="art ${(s?.h??hero)?"h"+(s?.h??hero):""}a${c.i}">${badge}<i>${c.cost}</i><small>${(opts.color?['▲ ','■ ','● '][c.k]:'')+t(R.schools[c.k])}</small>${flag?'<em>'+flag+'</em>':''}</div><div class="edge${wave?' flooded':''}">${path}</div><strong>${t(c.n)}</strong><div class="nums">${values}</div><span>${detail}</span>${inHand?'<kbd>'+ hintKey(i+2)+'</kbd>':''}`,'card suit'+c.k+(ok?(x.cut?' cut':x.risk?' risky':lead?' setup':x.link?' linked':''):' dim')+(id>=144?' plus':'')+(profile.forms.includes(id%144)?' known':''),info)
+ return btn(act?act+':'+i:'none',`<div data-plan="${plan}" class="art ${(s?.h??hero)?"h"+(s?.h??hero):""}a${c.i}">${badge}<i>${c.cost}</i><small>${(opts.color?['▲ ','■ ','● '][c.k]:'')+t(R.schools[c.k])}</small>${flag?'<em>'+flag+'</em>':''}</div><div class="edge${wave?' flooded':''}">${track(c.from,c.to,inHand&&ok&&x.cut)}<u>${path}</u></div><strong>${t(c.n)}</strong><div class="nums">${values}</div><span>${detail}</span>${inHand?'<kbd>'+ hintKey(i+2)+'</kbd>':''}`,'card suit'+c.k+(ok?(x.cut?' cut':x.risk?' risky':lead?' setup':x.link?' linked':''):' dim')+(id>=144?' plus':'')+(profile.forms.includes(id%144)?' known':''),info)
+}
+// 一刀从哪路起、收在哪路:左端是起手高低,右端是刀尖停的高低
+function track(from,to,hot){
+ const y=[4,12,20],a=from<0?12:y[from],b=y[to<0?1:to]
+ return '<svg class="track'+(hot?' hot':'')+'" viewBox="0 0 46 24"><path class="lane" d="M2 4H44M2 12H44M2 20H44"/>'+(from<0?'<path class="any" d="M4 3V21"/>':'')+'<path class="cutline" d="M4 '+a+'Q22 '+a+' 35 '+b+'"/><path class="edgehead" d="M31 '+(b-4.4)+'L43 '+b+'L31 '+(b+4.4)+'Z"/></svg>'
 }
 function deck(list,act=''){return '<div class="grid">'+list.map((id,i)=>showCard(id,i,act)).join('')+'</div>'}
 const tier=['auto','low','high'],hintKey=i=>presets[opts.key][i].replace('Key','').replace('Digit','')
@@ -65,6 +72,7 @@ let retired=[],armory=Number(get('seal')??-1),trial=0,slot=+(get('slot')||0),dra
 if(opts.tier)qs.set('tier',tier[opts.tier])
 function tools(){
  const config=btn('settings',s?tr('暂停','Pause'):tr('设置','Options'))
+ if(s?.first===1)return '<div class="tools">'+btn('skip',tr('跳过','Skip'))+btn('lang',en?'中文':'EN')+btn('settings','<b class="bars2"></b>')+'</div>'
  if(!s)return '<div class="tools">'+btn('slots',tr('存档 ','Slot ')+(slot+1))+btn('marks',tr('战绩','Honors'))+btn('seals',tr('兵符','Seals'))+btn('catalog',tr('图谱','Forms'))+btn('help',tr('招法','Rules'))+btn('lang',en?'ZH':'EN')+config+'</div>'
  return '<div class="tools">'+btn('deck',tr('兵书','Deck')+' '+s.deck.length)+btn('speed',tr('速度 ','Speed ')+(fast?'×2':'×1'))+(s.page==='fight'?(s.row===0&&!s.chapter&&!s.book?'':btn('study',tr('观招','Scout'),'readBtn')):btn('help',tr('招法','Rules'))+btn('home',tr('归卷','Title')))+config+'</div>'
 }
@@ -142,7 +150,14 @@ function menu(close){
  return panel(popup==='deck'?tr('随身兵书','My deck'):tr('行军要诀','Field guide'),(popup==='deck'?'':'<p>'+help()+'</p>')+(popup==='deck'?(s.seal!=null?'<p>◆ '+t(R.seals[s.seal])+'</p>':'')+deck(s.deck):'<p>'+tr('胜回 4 血，过章回 20。强敌必出淬炼牌。战后择招再回 4 血，保留该招则下战首合多它一张。','Heal 4 after victory, 20 between chapters. Elites drop tempered forms. Learn a reward for 4 more HP. Keep it for a sixth opening card in the next fight.')+'</p><p>'+tr('手柄十字键移动，A 确认，B 返回，X 绝技，Y 收招，T 撤刀，菜单暂停。','D-pad move · A confirm · B back · X art · Y end · T reset · Menu pause')+'<br>'+hintKey(2)+'–'+hintKey(8)+tr(' 出牌　',' hand　')+hintKey(1)+tr(' 绝技　',' art　')+hintKey(0)+tr(' 收招　',' end　')+'Esc '+tr('暂停','pause')+'</p>'),close)
 }
 function hint(){
- if(!s||popup||!opts.guide)return ''
+ if(!s||popup)return ''
+ if(s.first===1)return s.page==='fight'?'<div class="coach caption">'+guide().text+'</div>':''
+ if(s.first===2&&s.page==='map')return '<div class="coach caption">'+(s.row===2?tr('下一个对手就在前面。','Your next fight is just ahead.'):tr('点红印，往前走。','Tap a red seal to ride on.'))+'</div>'
+ if(!opts.guide)return ''
+ if(s.first===3&&s.page==='fight'&&s.f.turn===1&&!s.f.count){
+ const plan=s.f.hand.map((_,i)=>R.playable(s,i)&&R.impact(s,i).cut)
+ return '<div class="coach caption">'+(plan.some(Boolean)?tr('带「破」字的牌，能挡开他这一刀。','A card marked Break knocks his swing aside.'):tr('带「引破」的先出，下一张就能挡开他。','Play Set up first. The next card can knock his swing aside.'))+'</div>'
+ }
  if(s.page==='fight'&&s.book===1&&s.f.turn===2&&!s.f.count)return '<div class="coach caption">'+tr('涨潮！蓝字已换收势。起手不变。','Tide up! Blue finishes have flipped. Entries stay.')+'</div>'
  if(s.page==='fight'&&s.f.r===2&&s.f.turn===1&&(s.chapter||s.book))return '<div class="coach caption">'+t(R.clues[s.f.foe])+'</div>'
  if(s.chapter||s.wins>2||s.book)return ''
@@ -162,6 +177,38 @@ function hint(){
  return text?'<div class="coach caption">'+text+'</div>':''
 }
 
+// 第一场专用:手指指着哪一张,底下说哪一句。只看牌面真实规则,玩家点别的也接得上。
+let guideKey='',guideNow
+function guide(){
+ const f=s.f,key=[f.turn,f.count,f.hand.join('.'),f.tide,f.stance,en].join()
+ if(key===guideKey)return guideNow
+ guideKey=key
+ const i=pick(s)
+ const x=i===null?null:R.preview(s,i),where=tr(['头上','腰间','腿上'][f.line],['high','at the waist','low'][f.line])
+ let text
+ if(i===null)text=f.scar>=f.hp?tr('他撑不住了。点「收招」。','He is done for. End your turn.'):R.incoming(s)?tr('没有步了。点「收招」，轮到他出刀。','No steps left. End your turn and take his swing.'):tr('架好了。点「收招」，看他砍不动你。','Guard is up. End your turn and let him swing.')
+ else if(i===-1)text=tr('势满了！青龙坠！','Full power. Unleash it!')
+ else if(x.cut)text=f.turn===1?tr('他要砍你','He is swinging ')+where+(en?'. Meet him there.':'，用这张迎上去。'):tr('这回砍','This time he goes ')+where+(en?'. Beat him to it.':'，抢在他前头。')
+ else if(x.link&&x.a)text=tr('刀停在哪路，就从哪路接着打。','Where your blade stopped, the next card starts.')
+ else if(x.b)text=tr('横刀，挡住他剩下的力气。','Raise a guard for what is left of his swing.')
+ else text=tr('接着打。','Keep going.')
+ return guideNow={i,text}
+}
+const finger='<svg class="finger" viewBox="0 0 48 56"><path d="M17 4c3 0 5 2 5 5v15l1-3c3-1 6 0 7 3 3-1 6 1 6 4 3-1 6 1 6 4v9c0 8-5 13-13 13h-3c-6 0-9-3-12-7L5 36c-2-3 2-7 5-4l3 3V9c0-3 1-5 4-5z"/></svg>'
+function point1(){
+ const {i}=guide(),b=i===null?$('.right .primary'):i<0?$('.artBtn'):$('.hand').children[i]
+ if(!b)return
+ b.classList.add('guide');b.insertAdjacentHTML('beforeend',finger)
+ if(s.f.turn===1||i===-1)b.classList.add('now')
+}
+function prologue(){
+ hero=0;book=0;trial=0;hard=0;startRun(1221,-1);s.first=1;R.enter(s,'fight')
+}
+// 第一场打赢给的三张:一张打、一张挡、一张放血,都是平时会出的牌
+const firstOffer=[97,29,71]
+function ending(){
+ if(s?.first===1&&s.page==='reward'&&!s.named){s.named=1;s.offer=firstOffer.slice()}
+}
 function title(){
  const a=R.heroes[hero],has=saved(slot)
  return `<div class="title"><div class="seal">${tr('关山行','HAN')}</div><h1>${tr('<span>单骑</span><span>千里</span>','THE<br>LONG<br>RIDE')}</h1></div>
@@ -237,6 +284,10 @@ function duel(){
  <div class="right">${meter(f.step,f.cap||3)}<div class="steps">${tr('余步','Steps')} <b>${f.step}</b> / ${f.cap||3}</div>${btn('end',tr('收招','End turn'),'primary',tr('先结算痕，再挡伤。下合补至五张。','Scars first, then block. Refill to five. ')+hintKey(0))}</div>
  <div class="under">${tr('待抽 ','Draw ')+f.pile.length}　/　${tr('弃牌 ','Discard ')+f.bin.length}</div>`
 }
+function pickCard(id,i){
+ const g=gist(id,en),c=R.card(id)
+ return btn('choose:'+i,'<canvas class="demo" data-id="'+id+'"></canvas><i class="cost">'+c.cost+'</i><b class="word">'+g.word+'</b><strong>'+t(c.n)+'</strong><p>'+g.text+'</p><div class="edge">'+track(c.from,c.to)+'<u>'+line(c.from)+' → '+line(c.to)+'</u></div>','card pick suit'+c.k+(id>=144?' plus':''),t(c.n)+'  /  '+t(R.schools[c.k])+'  ·  '+c.cost+tr(' 步',' steps')+'|'+line(c.from)+' → '+line(c.to)+'　'+tr('基础 ','Base ')+desc(c)+'  '+(t(c.sub)||''))
+}
 function panel(title,content,foot='',kicker=''){
  return `<div class="cover"><section class="panel"><small>${kicker}</small><h2>${title}</h2>${content}<footer>${foot}</footer></section></div>`
 }
@@ -286,9 +337,13 @@ function page(){
  if(p==='alarm')return panel(tr('信使突围','The rider escaped'),'<p>'+tr('敌军已有防备。守将起手多十甲，本战无奖励。','The keeper starts with ten more guard. No spoils.')+'</p>',choice(0,tr('追上去','Ride on'),'primary'))
  if(p==='pass')return panel(tr('翻山抄道','Across the ridge'),'<p>'+(s.edition===3?tr('守将获援，气血 +6，每合来伤 +1。','Keeper gains 6 HP and 1 hit each turn. '):'')+tr('绕过伏兵，无钱无招。雇向导抢一步，或攀崖带伤蓄势。','No spoils. Hire a guide for a step or climb for tide.')+'</p>',(s.gold>=30?choice(0,tr('付 30 钱 · 首合多一步','30 coins · +1 opening step'),'primary'):'')+(s.hp>9?choice(1,tr('失 9 血 · 起手多两势','9 HP · +2 tide')):'')+choice(-1,tr('回头','Back')))
  if(p==='reward'||shop){
- let row=s.offer.map((id,i)=>id==null?'<span>'+tr('已售','Sold')+'</span>':showCard(id,i,'choose').replace('</button>',(s.steel&&s.steel[i]===id?'<small class="gratis">'+tr('免费','Free')+'</small>':'')+'</button>')).join('')
+ let row=s.offer.map((id,i)=>id==null?'<span>'+tr('已售','Sold')+'</span>':(shop?showCard(id,i,'choose'):pickCard(id,i)).replace('</button>',(s.steel&&s.steel[i]===id?'<small class="gratis">'+tr('免费','Free')+'</small>':'')+'</button>')).join('')
  const temper=s.steel?choice(4,tr('取消加锻','Undo temper')):s.gold>=48?choice(3,tr('加锻预览 · 48 钱','Temper preview · 48')):''
- return panel(shop?tr('驿市','Wayside Market'):s.steel?tr('新淬炼收 48 钱 · 原有免费','New temper costs 48 · Already tempered free'):tr('新招随下战起手 · 再回至多 4 血','Start next battle with it · Heal up to 4'),'<div class="offers">'+row+'</div>',shop?choice(3,s.bought?tr('已疗伤','Healed'):tr('疗伤 20 · 25 钱','Heal 20 · 25'))+choice(4,tr('忘招 · 24 钱','Forget · 24'))+back:temper+choice(-1,tr('折钱 +12','Skip · +12 coins')),shop?tr('每招三十五钱','35 coins each'):tr('胜　·　回血至多 4　钱 +','VICTORY　·　Heal up to 4　Coins +')+[16,32,50][s.f.r])
+ return panel(shop?tr('驿市','Wayside Market'):s.steel?tr('新淬炼收 48 钱 · 原有免费','New temper costs 48 · Already tempered free'):tr('挑一招带走','Take one move with you'),'<div class="offers">'+row+'</div>',shop?choice(3,s.bought?tr('已疗伤','Healed'):tr('疗伤 20 · 25 钱','Heal 20 · 25'))+choice(4,tr('忘招 · 24 钱','Forget · 24'))+back:temper+choice(-1,tr('折钱 +12','Skip · +12 coins')),shop?tr('每招三十五钱','35 coins each'):tr('胜　·　钱 +','VICTORY　·　Coins +')+[16,32,50][s.f.r]+tr('　·　带走的招下一战起手就在手里，再回至多 4 血','　·　It opens your next fight and heals up to 4'))
+ }
+ if(p==='forge'&&s.first===2&&!wide){
+ const best=honeable(s.deck)
+ return panel(tr('挑一张来磨','Sharpen one card'),'<div class="offers">'+best.map(i=>honeCard(s.deck[i],i)).join('')+'</div>',choice(-1,tr('不磨，往前走','Skip and ride on'))+btn('allcards',tr('看全部 ','All ')+s.deck.length+tr(' 张',' cards')),tr('磨过之后，每次出手都多三点','It stays stronger for the whole ride'))
  }
  if(p==='forge'||p==='remove')return panel(p==='forge'?tr('淬炼一招','Temper a form'):tr('忘却一招','Forget a form'),deck(s.deck,'choose'),choice(-1,p==='forge'?tr('放弃淬炼并前行','Skip and move on'):tr('取消','Cancel')),p==='forge'?tr('有伤加三伤，否则加三甲。每招限一次','Add 3 hit or, if no hit, 3 guard. Once per card'):'')
  if(p==='camp')return panel(tr('夜宿驿亭','At the inn'),'<p>'+(s.edition===3?tr('休养回血会延误军情，守将每合伤害 +3。淬炼不耽搁。','Healing gives the keeper +3 hit every turn. Temper without delay.'):tr('向火歇息，或借炉磨刃。','Warm your hands or hone your blade.'))+'</p>',choice(0,tr('气血 +28','Heal 28'),'primary')+choice(1,tr('淬炼','Temper')))
@@ -296,25 +351,29 @@ function page(){
  if(p==='event'&&s.book===1&&s.edition===3)return panel(tr('借风出港','Refit the ship'),'<p>'+tr('付二十钱 · 本章余下每战生效，过关拆船。','Pay 20 coins. Applies to all remaining battles this chapter.')+'</p>',R.docks.map((a,i)=>choice(i,t(a)+' · '+a[2+en])).join(''))
  if(p==='event')return panel(tr(['竹筏老人','残垣故友','风雪邮差'][c],['The Ferryman','An Old Friend','Snow Courier'][c]),'<p>'+tr('饮一碗药汤，或以身试招？','Drink the tonic, or risk a lesson?')+'</p>',choice(0,tr('气血上限 +8','Max HP +8'))+choice(1,tr('气血 −6 · 钱 +25 · ','HP −6 · +25 coins · ')+t(R.card([78,131,30][c]+144).n))+choice(2,tr('抄录佚卷','Copy lost form')))
  let won=p==='win'
- return panel(won?(s.book===11?tr('十二城天明','Dawn at last'):tr('千里归来','Across the Passes')):tr('长路未竟','The road ends'),'<p class="caption">'+(won?t(volume()[5])+'<br>◆ '+tr('获得兵符 ','Seal earned · ')+t(R.seals[s.book])+(s.book<11?'<br>'+tr('下卷满血启程 · 保留兵书与钱 ','Full HP next book · Keep deck and coins ')+R.legacy(s).coins:''):s.f.cords===0?tr('徐晃斩断两索。第二招破斧、挡下全部来伤，或留三势保住末索。','Both ropes cut. Break on the second form, block all, or keep 3 tide for the last rope.'):tr('败于 ','Fell to ')+t(R.foes[s.f.foe])+' · '+t(volume()[3]))+'</p><p>'+heroName(s.h)+'　·　'+s.wins+tr(' 胜　',' wins　')+s.plays+tr(' 招',' plays')+'</p>',(won?passage():'')+(!won&&s.f?.back?btn('rematch',tr('再战守将','Retry keeper'),'primary'):'')+btn('retry',tr('原局重试','Retry'),won||s.f?.back?'':'primary')+btn('home',tr('归卷','Title')),t(volume()[0]))
+ return panel(won?(s.book===11?tr('十二城天明','Dawn at last'):tr('千里归来','Across the Passes')):tr('长路未竟','The road ends'),'<p class="caption">'+(won?t(volume()[5])+'<br>◆ '+tr('获得兵符 ','Seal earned · ')+t(R.seals[s.book])+(s.book<11?'<br>'+tr('下卷满血启程 · 保留兵书与钱 ','Full HP next book · Keep deck and coins ')+R.legacy(s).coins:''):s.f.cords===0?tr('徐晃斩断两索。第二招破斧、挡下全部来伤，或留三势保住末索。','Both ropes cut. Break on the second form, block all, or keep 3 tide for the last rope.'):tr('败于 ','Fell to ')+t(R.foes[s.f.foe])+' · '+t(volume()[3]))+'</p>'+(!won&&s.f?.hp?'<div class="short"><span>'+t(R.foes[s.f.foe])+tr(' 只剩 ',' had only ')+'<b>'+s.f.hp+'</b> / '+s.f.max+tr(' 血',' HP left')+'</span><div class="rail"><i style="width:'+100*s.f.hp/s.f.max+'%"></i></div></div>':'')+'<p>'+heroName(s.h)+'　·　'+s.wins+tr(' 胜　',' wins　')+s.plays+tr(' 招',' plays')+'</p>',(won?passage():'')+(!won&&s.f?.back?btn('rematch',tr('再战守将','Retry keeper'),'primary'):'')+btn('retry',tr('原局重试','Retry'),won||s.f?.back?'':'primary')+btn('home',tr('归卷','Title')),t(volume()[0]))
 }
 function render(){
- tip.style.display='none';document.documentElement.lang=en?'en':'zh';document.body.className=(s?s.page:'intro')+(popup?' modal':'')
+ tip.style.display='none';document.documentElement.lang=en?'en':'zh';document.body.className=(s?s.page:'intro')+(popup?' modal':'')+(s?.first?' first'+s.first+(s.page==='fight'?' t'+Math.min(2,s.f.turn)+(s.f.moves||s.f.turn>1?' moved':''):''):'')+(crest>0?' crest':'')
  let close=btn('close',tr('合卷','Close'),'outline')
  let layer=menu(close)
  document.body.dataset.color=opts.color;document.body.dataset.font=opts.font
  score(s?.page||'title',place(),s?.f?.r,opts.volume)
- ui.innerHTML=(!s?title():s.page==='fight'?duel():status()+(s.page==='map'?map():page()))+tools()+hint()+layer
+ ui.innerHTML=(crest>0?crestPage():!s?title():s.page==='fight'?duel():status()+(s.page==='map'?map():page()))+(crest>0?'':tools()+hint())+layer
+ if(s?.first===1&&s.page==='fight'&&!popup)point1()
  if(padActive)point()
  world.update(s?.h??hero,s?.f?.foe??4,place(),s?.page||'title',s?.book||0,opts.shake,s?.f)
 }
+// 收头之后,片名落在画面上,点一下就过
+let crest=0
+function crestPage(){return '<button class="crestCard" data-act="onward"><h1>'+tr('<span>单骑</span><span>千里</span>','THE LONG<br>RIDE')+'</h1></button>'}
 function msg(label,x=50,y=50,cls=''){
  let d=document.createElement('div');d.className='float '+cls;d.textContent=label;d.style.left=x+'%';d.style.top=y+'%';fx.append(d);d.onanimationend=()=>d.remove()
 }
 function save(){
  if(!s)return
  let awards=collect(s)
- if(awards.length&&!manual&&!action)msg('◆ '+t(badges[awards[0]]),50,17,'note')
+ if(awards.length&&!manual&&!action&&!(s.first<3))msg('◆ '+t(badges[awards[0]]),50,17,'note')
  if(!put(slotKey(slot),['lose','win'].includes(s.page)?'':JSON.stringify(s))&&!noticeAt++){
  msg(tr('浏览器未允许本地存档','Storage unavailable'),50,40,'note')
  }
@@ -363,9 +422,12 @@ function general(key,i){
  if(key==='hero'){hero=Number(i);if(trial===1)trial=0}
  if(['rules','help','deck','new','settings','catalog','slots','marks','credits','seals'].includes(key))popup=key
  if(key==='close')popup=''
+ if(key==='skip'){s=null;action=null;crest=0;popup='';fx.replaceChildren();put('met',1);put(slotKey(slot),'')}
+ if(key==='onward')crest=0
+ wide=key==='allcards'||key==='lang'&&wide
  if(key==='start')startRun()
  if(key==='rematch'&&R.rematch(s)){action=null;popup='';fx.replaceChildren()}
- if(key==='retry'){book=s.book;hero=s.h;trial=s.trial;hard=s.mode;const g=s.gift;startRun(s.origin,s.seal??-1);R.inherit(s,g)}
+ if(key==='retry'){const again=s.page==='lose',one=s.first;book=s.book;hero=s.h;trial=s.trial;hard=s.mode;const g=s.gift;startRun(s.origin,s.seal??-1);R.inherit(s,g);if(again){if(one===1)s.first=1;R.enter(s,'fight')}}
  if(key==='trim'){retired=[];popup='trim'}
  if(key==='omit'&&popup==='trim'){
  const list=retired.includes(+i)?retired.filter(j=>j!==+i):retired.concat(+i)
@@ -410,21 +472,30 @@ function click(cmd,el){
  let x=key==='end'?R.end(s):R.play(s,i)
  if(!x)return msg(i===-1?tr('需六势','Need 6 tide'):s.f.hand[i]!=null&&!R.fits(s.f,R.card(s.f.hand[i]))?R.canReset(s)?tr('起势不合 · 可撤刀','Wrong height · Reset'):tr('断势 · 撤刀后无招可用','Locked · Reset will not help'):tr('余步不足','Need more steps'),50,65,'note')
  if(x.t>0)x.t=s.f.tide-oldTide
+ if(!x.enemy)s.f.moves=(s.f.moves||0)+1;else delete s.f.moves
+ ending()
+ x.show=s.first===1&&(x.cut||x.special||x.enemy&&!x.damage&&!!s.hp&&x.scar<1||!s.f.hp)?1:0
  x.dead=!s.hp||!s.f.hp;x.fall=!s.hp?1:!s.f.hp&&!x.claim?2:0
  x.guard=!x.enemy&&!x.special&&!x.a&&!x.w
- if($('.coach'))$('.coach').remove()
+ document.querySelectorAll('.coach,.finger').forEach(e=>e.remove())
+ document.querySelector('.guide')?.classList.remove('guide','now')
  if(!x.enemy){clearAim();fly(el||$('.hand button:nth-child('+(i+1)+')'),x);if(el?.classList.contains('card'))el.remove()}
  if(!x.guard&&$('.intent'))$('.intent').style.opacity='0'
+ document.body.classList.toggle('finale',!!(x.special&&x.show))
  action={...x,nextLine:s.f.line,nextIntent:s.f.intent,nextBroken:s.f.broken,time:0,impact:x.special?.51:x.guard?.23:.31,length:x.special?1.16:x.guard?.54:.82}
- if(x.special&&!opts.shake)msg(R.heroes[s.h][2+en],50,23,'signature hero'+s.h)
+ if(x.special&&!opts.shake)msg(R.heroes[s.h][2+en],x.show?(innerWidth<innerHeight?50:27):50,x.show?(innerWidth<innerHeight?57:69):23,'signature hero'+s.h+(x.show?' long':''))
  sound(x.special?'charge':'swish');tip.style.display='none';save();return
  }
  general(key,index)
  if(key==='go')R.enter(s,index)
  if(key==='choose'){
- let was=JSON.stringify(s);R.choose(s,i)
+ let was=JSON.stringify(s);const opening=s.first===1;R.choose(s,i)
  if(was===JSON.stringify(s))return msg(tr('当前无法选择','Unavailable'),50,45,'note')
+ if(s.first===3)delete s.first
+ if(opening){s.first=2;s.seed=s.origin=Date.now()>>>0}
  }
+ if(key==='go'&&s.first===3)delete s.first
+ if(s?.first===2&&s.page==='fight')s.first=3
  if(key==='speed'){fast=1-fast;put('speed',fast)}
  if(key==='lang'){en=1-en;put('en',en)}
  if(key==='sound'){mute=!mute;if(!mute&&!opts.volume){opts.volume=2;put('opts',JSON.stringify(opts))};put('mute',+mute)}
@@ -432,11 +503,23 @@ function click(cmd,el){
 }
 ui.onclick=e=>{let b=e.target.closest('button');if(b)click(b.dataset.act,b)}
 let aim
+// 头一次淬炼先摆三张:打得最重的、挡得最多的、手里最多的,各写清磨完变多少
+let wide=false
+function honeable(deck){
+ const all=deck.map((id,i)=>i).filter(i=>deck[i]<144),out=[],c=i=>R.card(deck[i])
+ const top=v=>{const l=all.filter(i=>!out.some(j=>deck[j]===deck[i]));if(l.length)out.push(l.reduce((a,b)=>v(b)>v(a)?b:a))}
+ top(i=>c(i).a);top(i=>c(i).a?0:c(i).b);top(i=>deck.filter(x=>x===deck[i]).length*10+c(i).a-c(i).cost)
+ return out
+}
+function honeCard(id,i){
+ const c=R.card(id),d=R.card(id+144),hit=d.a>c.a,g=gist(id+144,en)
+ return btn('choose:'+i,'<canvas class="demo" data-id="'+(id+144)+'"></canvas><i class="cost">'+c.cost+'</i><b class="word">'+g.word+'</b><strong>'+t(c.n)+'</strong><p class="hone">'+(hit?tr('伤','Hit'):tr('甲','Guard'))+' '+(hit?c.a:c.b)+' → <b>'+(hit?d.a:d.b)+'</b></p><div class="edge">'+track(c.from,c.to)+'<u>'+line(c.from)+' → '+line(c.to)+'</u></div>','card pick suit'+c.k)
+}
 const clearAim=()=>document.querySelectorAll('.follow').forEach(el=>el.classList.remove('follow','finishBreak'))
 function aimAt(b){
  clearAim()
  const plan=b?.querySelector('.art')?.dataset.plan
- if(!plan||action||popup)return
+ if(!plan||action||popup||s?.first===1)return
  document.querySelectorAll('.hand .card').forEach((el,j)=>{
  if(plan[j]==='+'||plan[j]==='!')el.classList.add('follow')
  if(plan[j]==='!')el.classList.add('finishBreak')
@@ -448,7 +531,7 @@ ui.onpointermove=e=>{
  if(b!==aim){
  aim=b;aimAt(b)
  }
- if(!str||action){tip.style.display='none';return}
+ if(!str||action||s?.first===1){tip.style.display='none';return}
  let r=b.getBoundingClientRect();tip.innerHTML=str.split('|').join('<br>');tip.style.display='block'
  tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-6,r.x+r.width/2-tip.offsetWidth/2))+'px'
  tip.style.top=(r.top>tip.offsetHeight+20?r.top-tip.offsetHeight-8:r.bottom+8)+'px'
@@ -518,11 +601,18 @@ window.onkeydown=e=>{
 }
 window.addEventListener('pointerdown',()=>{padActive=false;padFocus='';ui.querySelector('.focused')?.classList.remove('focused')})
 
+// 第一场的几下放慢:挡开、全挡、收头
+function pace(a){
+ if(!a.show)return 1
+ const d=a.time-a.impact
+ return a.special?d>-.42&&d<.34?d>-.06&&d<.12?.13:.42:1:d>-.05&&d<(a.dead?.3:.13)?a.dead?.2:.15:1
+}
 function tick(){
  clock+=1/60
+ if(crest>0){crest-=1/60;if(crest<=0)render()}
  if(!action)return
  let a=action;if(a.hold>0){a.hold--;return}
- a.time+=(fast?2:1)/60
+ a.time+=(fast?2:1)/60*pace(a)
  if(a.time>=a.impact&&!a.struck){
  a.struck=true;if(!a.guard&&!opts.shake)a.hold=fast?2:4;world.strike(a);
  if($('.bars')){
@@ -545,27 +635,35 @@ function tick(){
  if(a.rage)msg(tr('半血 · 变线再攻','Half HP · Shift'),50,34,'note')
  if(a.capture)msg(line(a.to)+tr('路夺旗',' flag seized'),50,29,'note')
  if(a.ambush)msg(tr('奇袭','Ambush'),50,29,'note')
- if(a.cut)msg(tr('破势　卸力 ','Break　−')+a.parry,50,44,'break')
+ if(a.cut&&a.show&&!a.dead)msg(tr('挡开！','Parried!'),50,27,'grand')
+ else if(a.cut)msg(tr('破势　卸力 ','Break　−')+a.parry,50,44,'break')
  if(a.risk)msg(tr('反制 +','Counter +')+a.risk,52,38,'loss')
  if(a.damage)msg('−'+a.damage,a.enemy?17:84,41,'loss')
- if(a.enemy&&!a.damage&&a.fall!==2)msg(tr('格挡','Guard'),29,42)
+ if(a.enemy&&!a.damage&&a.fall!==2)msg(a.show?tr('全挡住了！','Blocked!'):tr('格挡','Guard'),a.show?50:29,a.show?27:42,a.show?'grand':'')
  if(a.scar)msg('−'+a.scar,70,40,'scar')
  if(a.b)msg(tr('甲 +','Guard +')+a.b,31,46)
  if(a.w)msg(tr('痕 +','Scar +')+a.w,66,51,'scar')
  if(a.t>0)msg(tr('势 +','Tide +')+a.t,23,57)
  }
- if(a.time>a.length+(a.dead?.88:0)){if(a.dead)fx.replaceChildren();action=null;render()}
+ if(a.time>a.length+(a.dead?a.show?.5:.88:0)){if(a.dead)fx.replaceChildren();action=null;if(s.named===1&&s.first===1){s.named=2;crest=2.3}render()}
 }
 function advance(dt){
  if(popup&&s&&dt>0)return
  acc+=dt;while(acc>=1/60-1e-9){tick();acc-=1/60}
  world.draw(clock,action)
+ if((s?.page==='reward'||s?.page==='forge')&&!(crest>0))for(const c of document.querySelectorAll('canvas.demo'))demo(c,clock,en)
 }
 let last=0
 function loop(now){gamepad();if(!manual)advance(Math.min(.1,(now-last)*.001));last=now;requestAnimationFrame(loop)}
 init(qs).then(w=>{
  world=w
  try{if(sessionStorage.rideReturn==='1')s=saved(slot);sessionStorage.removeItem('rideReturn')}catch{}
+ if(!s&&!manual&&!qs.has('title')){
+ const old=saved(slot)
+ if(old?.first)s=old
+ else if(!get('vault')&&!get('met')&&![0,1,2].some(i=>saved(i)))prologue()
+ if(s)hero=s.h
+ }
  render();advance(0)
  window.game={state:()=>s,busy:()=>!!action,advance,click,info:w.info,clock:()=>clock,...(manual?{load:x=>{fx.replaceChildren();action=null;s=x;popup='';render();advance(0)}}:{})}
  requestAnimationFrame(loop)

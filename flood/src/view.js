@@ -1401,6 +1401,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     }
     a.finish()
   }
+  let shot = null
   function vantage() {
     rot = [0.055, -0.14, 0.11, 3.02, -0.13, 3.27, 0.18, -0.16, -0.07, 3.02, 0.21, -0.06][s.level]
     pitch = [1.045, 1.13, 1.27, 0.96, 1.21, 1.03, 1.03, 0.94, 1.16, 1.18, 1.04, 1.24][s.level]
@@ -1415,6 +1416,8 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     lastTick = lastAction = -1
     visiting = false
     fire.visible = false
+    slip.t = -1
+    clods.visible = false
     clear(dec)
     decorate(s, dec, low)
     settle()
@@ -1422,6 +1425,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     zoom = 1
     cx = 31.5
     cz = 17.5
+    shot = null
     vantage()
   }
   function draw(t, dt, current = s) {
@@ -1431,7 +1435,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
       particles.fill(0)
     }
     tune(dt)
-    let f = menu ? 0 : s.status === 'plan' ? 0 : clamp((s.flow(s.time) - 0.27) * 1.6)
+    let f = menu ? 0 : s.status === 'plan' && !s.first ? 0 : (s.first ? 0.8 : 1) * clamp((s.flow(s.time) - 0.27) * 1.6)
     wet = mix(wet, f, clamp(dt * 2))
     scene.fog.density = menu ? 0.0072 : camera.aspect < 0.86 ? 0.00175 : 0.0037
     let night =
@@ -1450,6 +1454,14 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     leaf.color.setScalar(1.27 - night * 1.15)
     pine.color.copy(leaf.color)
     sun.position.x = menu ? -6 : 3 + sin(s.level * 3) * 17
+    if (shot && !menu) {
+      const k = 1 - Math.exp(-dt * shot.rate)
+      cx = mix(cx, shot.cx, k)
+      cz = mix(cz, shot.cz, k)
+      zoom = mix(zoom, shot.zoom, k)
+      rot = mix(rot, shot.rot, k)
+      pitch = mix(pitch, shot.pitch, k)
+    }
     let a = menu ? 0.32 + sin(t * 0.07) * 0.07 : rot,
       e = menu ? 0.45 : pitch,
       d = menu ? 30 : clamp(97 / camera.aspect, 48, 102) / zoom
@@ -1502,6 +1514,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
       rainGeom.attributes.position.needsUpdate = true
     }
     streamers(dt, t)
+    tumble(t, dt)
     renderer.render(scene, camera)
   }
   function motion(t) {
@@ -1532,8 +1545,61 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
       }
     while (n < carts.length) carts[n++].visible = false
   }
+  // Boulders and clods coming off both shoulders of the cut.
+  const slideMat = new T.MeshStandardMaterial({ color: 0x8a6243, roughness: 1, flatShading: true }),
+    clods = new T.InstancedMesh(new T.DodecahedronGeometry(0.5, 0), slideMat, 90),
+    slip = { t: -1, i: 0, held: false },
+    Q = new T.Object3D()
+  clods.castShadow = true
+  clods.visible = false
+  clods.frustumCulled = false
+  scene.add(clods)
+  function tumble(t, dt) {
+    if (slip.t < 0) return
+    slip.t += dt
+    const u0 = slip.t
+    clods.visible = u0 < 4.6
+    if (!clods.visible) {
+      slip.t = -1
+      return
+    }
+    const cx0 = slip.i % 64,
+      cz0 = (slip.i / 64) | 0
+    for (let j = 0; j < 90; j++) {
+      const side = j % 3 ? 1 : -1,
+        a = Math.abs(sin(j * 12.99) * 43758.5) % 1,
+        c = Math.abs(sin(j * 78.23) * 12345.6) % 1,
+        u = clamp((u0 - a * 0.9) / 1.25),
+        k = u * u * (1.6 - 0.6 * u),
+        far = 3.6 + c * 5,
+        // Lined cuts stop the slide at the kerb; bare ones swallow it.
+        near = slip.held ? 1.25 + c * 1.1 : (c - 0.5) * 1.5,
+        x = cx0 + side * mix(far, near, k),
+        z = cz0 + (a - 0.5) * 7 + sin(j) * 0.3,
+        h = 0.42 + 0.75 * c * c
+      Q.position.set(x, profile(s, x, z) + h * 0.25 + Math.abs(sin(u * 9 + j)) * (1 - u) * 1.1 * (u > 0), z)
+      Q.rotation.set(j + k * 7, j * 2, k * 9 * -side)
+      Q.scale.setScalar(h * clamp((4.5 - u0) * 1.4) * (u > 0 || u0 > 0.05 ? 1 : 0))
+      Q.updateMatrix()
+      clods.setMatrixAt(j, Q.matrix)
+    }
+    clods.instanceMatrix.needsUpdate = true
+  }
   const ray = new T.Raycaster()
-  function pick(x, y, tool) {
+  function pick(x, y, tool, snap = null) {
+    if (snap) {
+      let best = 27,
+        j = -1
+      for (const i of snap) {
+        const [a, b] = project(i, 0),
+          d = hypot(a - x, b - y)
+        if (d < best) {
+          best = d
+          j = i
+        }
+      }
+      if (j >= 0) return j
+    }
     if (tool === 4 && s.m.skill) {
       for (let m of s.marks) {
         let [u, v] = project(m.i, 0.45)
@@ -1543,9 +1609,9 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     ray.setFromCamera({ x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 }, camera)
     let p = ray.intersectObject(land, false)[0]?.point
     if (tool === 0 && s.level === 0 && s.phase === 0 && s.status === 'plan' && s.cut < 14) {
-      let nearest = 18,
+      let nearest = s.first ? 38 : 18,
         j = -1
-      for (let n = 18; n <= 24; n++) {
+      for (let n = s.first ? 17 : 18; n <= (s.first ? 25 : 24); n++) {
         const i = idx(24, n),
           [a, b] = project(i, 0),
           d = hypot(a - x, b - y)
@@ -1563,6 +1629,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     return [((1 + p.x) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2]
   }
   function move(dx, dz, scale = 1, angle = 0, tilt = 0) {
+    shot = null
     zoom = clamp(zoom * scale, 0.74, 4)
     cx = clamp(cx + (dx * cos(rot) + dz * sin(rot)) / zoom, 4, 59)
     cz = clamp(cz + (dz * cos(rot) - dx * sin(rot)) / zoom, 4, 31)
@@ -1571,6 +1638,21 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
   }
   return {
     load,
+    slide(i, held) {
+      Object.assign(slip, { t: 0, i, held })
+    },
+    // Ease to a framing; rate 0 cuts there. Any manual pan or zoom lets go.
+    frame(o, rate = 1) {
+      if (rate) shot = { cx, cz, zoom, rot, pitch, ...o, rate }
+      else {
+        shot = null
+        cx = o.cx ?? cx
+        cz = o.cz ?? cz
+        zoom = o.zoom ?? zoom
+        rot = o.rot ?? rot
+        pitch = o.pitch ?? pitch
+      }
+    },
     draw,
     pick,
     project,
@@ -1586,6 +1668,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
         return
       }
       visiting = true
+      shot = null
       ;[cx, cz] = s.m.town
       cz += 1.05
       zoom = 3.9
@@ -1594,6 +1677,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     },
     reset() {
       visiting = false
+      shot = null
       cx = 31.5
       cz = 17.5
       zoom = 1

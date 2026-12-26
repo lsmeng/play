@@ -9,6 +9,8 @@ export function opening(id){
  const r=[0,0,2,1,0][id],j=[0,3,10,17,22][id],{p,best}=book[j]
  return {p,r,id:j,n:best[r],limit:id===4,story:id}
 }
+// Two guards bar the gate. Slide each aside, then Cao Cao walks out.
+export const prologue=()=>({p:[9,1,0,3,8,11,17,18,5,6],r:0,id:-1,n:3,story:-2})
 chapter(pair('乌林渡','Flood tide'),pair('江面全是断木。艄公指了指水纹，船到中流，得把下游那一格也算上。','The ferryman points to the ripples. Allow a square for the current, he warns.'),pair('湿透的兵攥着铜环上了岸。芦苇荡后，追骑的马铃近了。','The guards climb ashore, still clutching their rings. Bells sound behind the reeds.'),pair('渡船铜环','Ferry ring'),'试水 横流 逆涌 双湾 回澜','Cast off|Crosscurrent|Backwash|Two bends|Whirlpool',0)
 chapter(pair('芦荡追骑','Reed bank'),pair('一张硬弩，四条窄堤。黄忠的箭已射穿船篷，留守的弩手还得替伤兵争几息。','Four paths and a single crossbow. The wounded need time. Hold the bank as the riders emerge.'),pair('弩弦绷断的那一刻，末一艘船也离开了岸。乱石间只容一人落脚。','As the string snaps, the last boat pushes off. Only one man can stand on each rock.'),pair('断弓弦','Bowstring'),'立弩 侧翼 重甲 双骑 背水','Take aim|Flank|Armour|Outriders|Last stand',1)
 chapter(pair('乱石滩','Stepping stones'),pair('马陷在滩泥里。传令兵得踩着石墩越过同伴，逐一把他们拉上岸。','Horses sink into the silt. Leap over each man in turn to pull him out of the mud.'),pair('最后一人登上高岸，抬眼看见巡营的灯笼。曹操下令熄火。','The last guard climbs out. Lanterns sweep the road ahead. Douse the torches.'),pair('泥中马镫','Stirrup'),'援手 折路 迂回 悬石 孤军','Lifeline|Turn|Detour|Ledge|Alone',0)

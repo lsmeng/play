@@ -680,8 +680,220 @@ body:has(#verdict:not([hidden])) #run {
 @media (min-width: 1100px) {
   .side {
     max-width: 23em;
-    border-left: 2px solid #dab671;
     padding-left: 1em;
     line-height: 1.52;
+  }
+}
+
+/* First flood: the river, one line of text, nothing to read. */
+#leak {
+  pointer-events: auto;
+  z-index: 3;
+  background: var(--red);
+  color: #fff;
+  text-align: center;
+  padding: 0.4em 0.9em 0.5em;
+  font-size: 1.05rem;
+  box-shadow: 0 3px 16px #1a0c0199;
+  transform: translate(-50%, 16px);
+  animation: nudge 0.9s ease-in-out infinite;
+}
+#leak[hidden],
+#ask[hidden] {
+  display: none;
+}
+#leak b {
+  display: block;
+  color: #fff;
+  font: inherit;
+  font-size: 1.22em;
+}
+#leak:after {
+  border-top-color: transparent;
+  border-bottom-color: var(--red);
+  top: auto;
+  bottom: 100%;
+}
+@keyframes nudge {
+  50% {
+    translate: 0 -5px;
+  }
+}
+.t0 .top > *:not(.strap),
+.t0 #run,
+.t0 #speed,
+.t0 .side,
+.t0 .control,
+.t0 #field,
+.t0 #extra,
+.t1 .ribbon,
+.t2 #plot,
+.t2 #tool5,
+.t1 #tool2,
+.t1 #tool5,
+.t1 #tool7,
+.t1 #tool8 {
+  display: none;
+}
+.t0 .top {
+  justify-content: flex-end;
+}
+#skip {
+  margin-right: 0.4rem;
+}
+.t0 .strap {
+  background: none;
+  box-shadow: none;
+}
+.t0 .shade {
+  background: linear-gradient(180deg, transparent 72%, #120d09c4);
+}
+.t0 #village {
+  cursor: default;
+  font-size: 1.1rem;
+}
+.t0 #pause,
+#skip {
+  background: #17120fb8;
+  font-size: 1rem;
+  min-height: 44px;
+  padding: 0.4em 1em;
+}
+.brand {
+  position: absolute;
+  left: 3vw;
+  top: 2vh;
+  font: clamp(44px, 7vw, 108px)/1.2 brush;
+  text-shadow: 0 4px 14px #1b1008;
+  animation: fade 1.2s 3.4s forwards;
+}
+html[lang='en'] .brand {
+  font-family: Georgia, serif;
+  font-size: clamp(32px, 4.6vw, 70px);
+}
+@keyframes fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.ask {
+  position: absolute;
+  left: 50%;
+  bottom: 5.5vh;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  text-align: center;
+  font-size: clamp(20px, 2.1vw, 34px);
+  line-height: 1.35;
+  text-shadow:
+    0 2px 6px #140b06,
+    0 0 18px #140b06;
+}
+.first-end {
+  position: absolute;
+  left: 50%;
+  bottom: 6vh;
+  transform: translateX(-50%);
+  width: min(33rem, 92vw);
+  text-align: center;
+  padding: 1.1em 1.4em 1.2em;
+  background: #17120fe0;
+}
+.first-end h2 {
+  font-size: clamp(34px, 4vw, 60px);
+  line-height: 1.2;
+}
+.first-end .next {
+  color: #ffd9a0;
+  margin: 0.5em 0 0.8em;
+}
+.first-end button {
+  min-height: 46px;
+  padding: 0.5em 1.5em;
+  font-size: 1.15em;
+}
+@media (max-width: 950px), (max-height: 620px) {
+  .t0 .strap {
+    font-size: 1rem;
+  }
+}
+@media (max-height: 500px) {
+  .first-end {
+    bottom: 2vh;
+    padding: 0.6em 1em 0.7em;
+  }
+  .first-end .next {
+    margin: 0.25em 0 0.4em;
+  }
+}
+
+/* Second flood: one large line above the tools, like the first. */
+:is(.t1, .t2) .side {
+  top: auto;
+  left: 50%;
+  bottom: calc(2.5vh + 5.2rem);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  text-align: center;
+  background: none;
+  padding: 0;
+  font-size: clamp(18px, 1.75vw, 28px);
+  text-shadow:
+    0 2px 6px #140b06,
+    0 0 18px #140b06;
+}
+.t1 #toast {
+  bottom: auto;
+  top: 13%;
+  font-size: 1.25rem;
+}
+.fill {
+  display: inline-block;
+  width: 5.2em;
+  height: 0.62em;
+  margin: 0 0.3em 0 0.5em;
+  background: #ffffff2e;
+}
+.fill u {
+  display: block;
+  height: 100%;
+  background: var(--lake);
+}
+@media (max-width: 680px) {
+  :is(.t1, .t2) .side {
+    bottom: 8.2rem;
+  }
+}
+@media (max-height: 500px) {
+  :is(.t1, .t2) .side {
+    bottom: 5.2rem;
+    font-size: 16px;
+  }
+  .t1 #toast {
+    top: 20%;
+  }
+}
+
+.picks {
+  display: flex;
+  gap: 0.6em;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.picks button:not(.hot) {
+  border: 1px solid #efefdf59;
+}
+.t2:has(#verdict:not([hidden])) .side {
+  display: none;
+}
+@media (max-height: 500px) {
+  .t2 #verdict {
+    bottom: 5.8em;
+  }
+  .t2:has(#verdict:not([hidden])) #field {
+    visibility: hidden;
   }
 }

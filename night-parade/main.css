@@ -1,7 +1,8 @@
 @font-face{font-family:Brush;src:url(lib/Brush.ttf)}
+@font-face{font-family:Fell;src:url(lib/Fell.ttf)}
 body{margin:0;background:#17120f;color:#e8e0d2;overflow:hidden;touch-action:none;user-select:none}
 canvas,#ui{position:absolute;inset:0;width:100%;height:100%}
-:root{--bone:#f5ebd7;--shell:#bfdfd8;--seal:#ac2820;--ink:#191316;--s:clamp(13px,min(1.34vw,2.32vh),27px)}
+:root{--bone:#f5ebd7;--shell:#bfdfd8;--seal:#ac2820;--ink:#191316;--s:clamp(14px,min(1.42vw,2.46vh),28px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:'Songti SC','SimSun',serif;font-size:var(--s);color:var(--bone);background:#13151c}
 #ui{pointer-events:none;display:flex;align-items:center;justify-content:center}
@@ -13,7 +14,7 @@ h2{font-size:2.65em;line-height:1.2}
 h3{font-size:1.48em}
 small,p{font:inherit;line-height:1.58;color:var(--shell);font-size:.86em}
 button{cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;font:inherit;line-height:1.2;color:inherit;border:none;border-radius:0;background:none;padding:.53em .94em;min-height:2.28em}
-button:disabled{opacity:.38;cursor:default}
+button:disabled{opacity:.6;cursor:default}
 button:hover:not(:disabled),button.focus{color:#bfdfd8;background-color:#91342e99;outline:1px solid #edbf9488;outline-offset:-2px}
 button.main{background-color:#98291f;background-image:repeating-linear-gradient(0deg,#44111222 0 1px,transparent 1px 3px);box-shadow:inset 0 0 0 3px #812019,inset 0 0 0 4px #eba77599}
 button.main:hover,button.main.focus{background-color:#c03e2b}
@@ -23,7 +24,8 @@ button.main:hover,button.main.focus{background-color:#c03e2b}
 .seal{display:inline-block;background:#91261ec9;outline:1px solid #ffd6af;outline-offset:-3px;padding:.4em .45em;color:#e8e0d2;font:1.04em Brush;transform:rotate(-4deg);letter-spacing:0;line-height:1.02}
 .nav{display:flex;align-items:flex-start;flex-direction:column;gap:.28em}
 .nav button{font:1.38em Brush,serif;letter-spacing:.1em;min-width:7.35em;justify-content:flex-start;min-height:1.84em;padding:.29em .9em}
-.nav button:before{content:'◆';font: .44em serif;color:#c3e2dc;margin-right:1.85em}
+.nav button.main{font-size:1.75em}
+.nav button:before{content:'◆';font: .44em serif;speak:none;color:#c3e2dc;margin-right:1.85em}
 .foot{position:absolute;bottom:4vh;left:8vw;display:flex;gap:.28em;font-size:.92em}
 .foot button{padding:.51em}
 .veil{background:#0b0b1499;display:grid;place-items:center;backdrop-filter:blur(4px)}
@@ -35,26 +37,44 @@ button.main:hover,button.main.focus{background-color:#c03e2b}
 .list button,.entry{border-bottom:1px solid #dfc8b739;justify-content:space-between;text-align:left}
 .entry{padding:.6em;opacity:.55}.entry.win{color:var(--shell);opacity:1}
 .line{margin:1em 0;height:1px;background:#d8d5b85e}
-.talents{display:grid;grid-template-columns:repeat(3,1fr);margin:1.24em 0 .48em}
-.talents button{flex-direction:column;gap:.65em;padding:.64em;border-left:1px solid #e6e1bc42;justify-content:flex-start}
-.talents button:first-child{border:0}
-.talents .seal{font-size:2.48em}
-.talents small{color:var(--bone)}
-.talents p{color:var(--shell)}
+.talents{display:grid;grid-template-columns:repeat(3,1fr);gap:.8em;margin:1em 0 .3em}
+.talents button{flex-direction:column;gap:.5em;padding:1.1em .7em;justify-content:flex-start;background:#0e0a1366;outline:1px solid #e6e1bc33;outline-offset:-1px}
+.talents p{font-size:1.06em;line-height:1.35;color:var(--bone)}
+.talents p.fuse{color:#ffc061}
+.talents em{font-style:normal;font-size:.55em;color:#ffb347;vertical-align:.25em;letter-spacing:.05em}
+.talents kbd{position:absolute;top:.5em;left:.6em;font:.95em Georgia,serif;color:#d8cfbd;border:1px solid #d8cfbd66;border-radius:3px;padding:.05em .45em}
 #ui .pause{position:absolute;top:2.1%;right:2%;background:#311a1fb5;font:bold 1em serif;min-height:2em;width:2em}
-#ui .touch{position:absolute;background:#29161d99;border:1px solid #ffeac8ab;bottom:13px;border-radius:50%;height:60px;width:60px;font:20px Brush}
+#ui .touch{position:absolute;overflow:hidden;background:#7e2a22cc;border:1px solid #ffeac8ab;bottom:max(16px,env(safe-area-inset-bottom));border-radius:50%;height:70px;width:70px;font:22px Brush}
+.en #ui .touch{font:600 16px Georgia,serif}
+#ui .skill{position:absolute;overflow:hidden;bottom:1.1em;background:#7e2a22d9;outline:1px solid #ffeac888;outline-offset:-1px;min-width:7.2em;min-height:2.5em;gap:.6em;font-size:1.05em}
+#ui .skill:nth-of-type(2){right:calc(50% + .3em)}#ui .skill:nth-of-type(3){left:calc(50% + .3em)}
+.skill b,.touch b{position:relative;font-weight:inherit}.skill small{position:relative;font-size:max(11px,.78em);color:#f3dcb4;border:1px solid #f3dcb477;border-radius:3px;padding:0 .45em}
+/* The shade drains upward as the skill comes back. */
+.skill>i,.touch>i{position:absolute;left:0;right:0;top:0;height:0;background:#120c18d0}
+.who{font-size:1.32em;color:#ffcf8a;line-height:1.35}.how{font-size:1.06em;color:var(--bone);margin-top:.35em}.tally{margin-top:.7em}
+.shop{margin:1em 0 .2em;padding:.8em 0 .2em;border-top:1px solid #d8d5b83d}
+.shop h3{color:#ffc061}.shop h3 small{font-size:.75em;color:#ffe3ad}
+.shop>div{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em;margin-top:.5em}
+.shop button{flex-direction:column;gap:.15em;background:#0e0a1366;outline:1px solid #e6e1bc33;outline-offset:-1px;padding:.55em .3em}
+.shop button.can{background:#6b431aa8;outline-color:#ffc061aa}
+.shop b{font-weight:400;font-size:1.05em}.shop span{color:#ffb347;letter-spacing:.08em;font-size:.86em}.shop small{line-height:1.3}
+#ui[data-screen=result] .row:not(:last-child) .main{font-size:1.3em;padding:.5em 1.6em}
+#ui[data-screen=draft] .page{width:min(50em,95vw)}#ui[data-screen=draft] .veil,#ui[data-screen=result] .veil{backdrop-filter:none;background:#0b0b1466}
 #ui .joy{position:absolute;bottom:15px;left:26px;width:68px;height:68px;border-radius:50%;border:1px solid #e7f6ef91;background:#1810195e;pointer-events:none}
 .joy i{display:block;width:27px;height:27px;background:#f8ead5aa;margin:20px;border-radius:50%}
-.en h1{font:normal min(7vw,12vh)/.97 serif;letter-spacing:-.07em}
+.en h1{font:normal min(8vw,13.5vh)/.95 Fell,Georgia,serif;letter-spacing:-.035em}
 .en .sub,.en button{letter-spacing:0}
-.en .nav button{font:1.14em serif}
+.en h2,.en h3{font-family:Fell,Georgia,serif}
+.en{font-family:Georgia,'Noto Serif','DejaVu Serif',serif}
+.en .nav button{font:1.2em Fell,Georgia,serif}.en .nav button.main{font-size:1.7em}
+#boot{font-size:18px;text-align:center;color:#f5ebd7}
 .large{font-size:calc(var(--s) * 1.13)}
 @media(max-aspect-ratio:1/1){
 .splash{padding:8vh 0 0 6vw;background:linear-gradient(#120c13de,transparent 47%,#130c17d9 88%)}
 h1{font-size:20vw}.en h1{font-size:15vw}
 .splash .nav{position:absolute;bottom:12vh}
 .nav button{font-size:1.42em}.foot{left:5vw}
-.page{padding:1.75em 1.25em}.talents{grid-template-columns:1fr}.talents button{border-left:0;border-top:1px solid #e6e1bc42;display:grid;grid-template-columns:2.9em 1fr 1fr;align-items:center}.talents p{grid-column:2/4}.talents .seal{font-size:1.4em}
+.page{padding:1.75em 1.25em}.talents{grid-template-columns:1fr}.talents button{display:grid;grid-template-columns:3.8em 1fr;column-gap:.9em;row-gap:.1em;align-items:center;text-align:left;padding:.8em}.talents .relic{grid-row:1/3;width:3.6em}.talents kbd{display:none}
 }
 @media(max-height:540px){.splash{padding-top:5vh}.nav{gap:0}.nav button{font-size:1.03em}.foot{bottom:1vh}.page{padding:1.36em}.page h2{font-size:1.9em}.page button{min-height:2.1em}}
 #ui[data-screen=map] .page{width:min(57em,94vw)}
@@ -62,19 +82,40 @@ h1{font-size:20vw}.en h1{font-size:15vw}
 #ui[data-screen=map] .list button{display:grid;grid-template-columns:41% auto;grid-template-rows:1fr 1fr;gap:.04em .3em;text-align:left;justify-content:stretch;border-bottom-color:#ecd2a84d;padding:.24em .15em}
 #ui[data-screen=map] .list svg{grid-row:1/3;width:100%;max-height:4.4em}
 #ui[data-screen=map] .list b{font:1.26em Brush,serif}
-#ui[data-screen=map] .list small{color:#dac49e;letter-spacing:.23em;font-size:.72em}
+.en #ui[data-screen=map] .list b{font-family:Georgia,serif}
+#ui[data-screen=map] .list small{color:#dac49e;letter-spacing:.23em;font-size:max(11px,.72em)}
 .en #ui[data-screen=map] .list b{font-size:1em}
 @media(max-width:720px){#ui[data-screen=map] .list{grid-template-columns:1fr 1fr;gap:.2em}#ui[data-screen=map] .list b{font-size:1em}}
 .relic{width:4em;display:block;filter:drop-shadow(0 2px 3px #170e11)}
 .entry .relic{float:left;margin-right:.6em;width:2.5em}
 .talents button:hover .relic,.talents button.focus .relic{transform:translateY(-.12em)}
 .talents h3{color:#ffdd9e}
-@media(max-width:640px),(max-height:540px){.relic{width:2.6em}.talents button{gap:.38em}}
+@media(max-height:540px){.relic{width:3em}.talents button{gap:.3em;padding:.7em}}
 .talents b{display:inline-block;color:#f5c384;font-weight:400;margin-top:.38em;line-height:1.4}
-@media(max-width:640px),(max-height:540px){.talents p{font-size:.82em}.talents b{margin-top:.16em}}
 
 #ui[data-screen=map] .list button{grid-template-rows:auto auto auto;grid-template-columns:36% 1fr}
 #ui[data-screen=map] .list svg{grid-row:1/4}
-#ui[data-screen=map] .list span{font-size:.76em;color:#a9e6df;letter-spacing:.05em}
+#ui[data-screen=map] .list span{font-size:max(11.5px,.8em);color:#a9e6df;letter-spacing:.05em}
 #ui[data-screen=map] .list small{letter-spacing:.14em}
 @media(max-width:720px){#ui[data-screen=map] .list button{grid-template-columns:26% 1fr}#ui[data-screen=map] .page{padding:1.6em 1.2em}}
+
+/* Nothing on any page may fall under 11 px at 800 x 450. */
+small,p,.foot,.entry small{font-size:max(11.5px,.88em)}
+.nav button:before,.page h2:before,.page h2:after{font-size:max(11px,.44em)}
+.who{font-size:1.32em}.how{font-size:1.06em}.talents p{font-size:1.06em}.talents em,.shop span{font-size:max(11px,.6em)}.talents h3{white-space:nowrap}
+.shop h3 small{font-size:.75em}
+@media(max-height:540px){.page{padding:1em 1.4em}.row{margin-top:.6em}.shop{margin:.6em 0 0;padding-top:.5em}.tally{margin-top:.3em}.line{margin:.5em 0}}
+
+/* Fingers: nothing smaller than 44 px to hit, on any page. */
+.finger .page button,.finger .splash button{min-height:44px;min-width:44px}.finger #ui .pause{min-height:44px;width:44px}
+@media(max-height:420px){.finger .page .row{margin-top:.2em}.finger .shop{margin:.3em 0 0;padding-top:.3em}.finger .page{padding:.5em 1.2em}.finger .page h2{font-size:1.6em}}
+
+/* The card that carries on this run's way of fighting. One stamp, same gold edge all round. */
+.talents .suited{outline:2px solid #ffc061;outline-offset:-2px;background:#5c2a1c99}
+.talents .suits{position:absolute;top:.35em;right:.45em;margin:0;font:1.5em/1 Brush,'Kaiti SC',serif;color:#fff3d6;background:#b0301f;padding:.22em .26em .16em;transform:rotate(-5deg)}
+.en .talents .suits{font:600 .95em/1 Georgia,serif;padding:.32em .5em}
+.talents .relic{width:5.6em}
+@media(max-height:540px){.talents .relic{width:3.6em}}
+@media(max-aspect-ratio:1/1){.talents .relic{width:4em}}
+.why{text-align:center;color:#d8cfbd;font-size:max(12px,.92em);line-height:1.3}
+@media(max-height:420px){.why{margin-top:-.2em}}

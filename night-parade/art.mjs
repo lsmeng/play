@@ -337,6 +337,70 @@ function spirit(k,b,phase=1){
  }
  return m.geo()
 }
+// The foes that need an answer. Each silhouette says what it is before the banner does.
+function oddity(k){
+ let m=new Carve()
+ const feet=(w,c=black)=>{for(let i of [-1,1])m.orb(i*w,.11,.09,.13,.11,.2,c,7)}
+ const eyes=(w,y,z,r,c=0xffe27a)=>{for(let i of [-1,1])m.orb(i*w,y,z,r,r*1.25,r*.6,c,8,3.6)}
+ if(k==='bomb'){
+ // A paper lantern blown up tight: ribs, a stitched grin, a lit wick on top.
+ m.orb(0,.72,0,.62,.56,.62,0xff7a2a,18,1.9)
+ for(let j=-3;j<=3;j++){let r=.635*Math.sqrt(1-(j*.24)**2),y=.72+j*.135;m.lat(0,y,0,[[-.017,r],[.017,r]],0xb4281a,18)}
+ for(let j of [-1,1])m.lat(0,.72+j*.55,0,[[-.07,.27],[.07,.27],[.071,0]],black,12)
+ eyes(.2,.86,.53,.095,0xfff2b0);for(let i of [-1,1]){m.orb(i*.2,.85,.6,.035,.06,.03,black,6);m.beam([i*.08,1.0,.52],[i*.33,1.08,.42],.035,black,5,.02)}
+ for(let j=-3;j<=3;j++)m.beam([j*.085,.56+.012*j*j,.6-.02*Math.abs(j)],[j*.085+.05,.5+.012*j*j+(j%2?.07:0),.6-.02*Math.abs(j)],.024,black,4)
+ m.beam([0,1.3,0],[.1,1.58,.04],.035,bone,5);m.orb(.11,1.64,.04,.1,.14,.1,0xfff0a0,8,4)
+ feet(.24)
+ }
+ if(k==='door'){
+ // Someone tore a gate off its hinges and walks behind it.
+ m.orb(0,.6,-.2,.42,.55,.36,0x5a3a86,10);feet(.26)
+ m.box(0,.92,.36,1.5,1.7,.14,0x7a3c22)
+ for(let j=-2;j<=2;j++)m.box(j*.29,.92,.44,.25,1.62,.04,j%2?0x93492a:0xa35a33)
+ for(let y of [.28,1.55]){m.box(0,y,.47,1.56,.15,.07,0x39304a);for(let j=-3;j<=3;j++)m.orb(j*.21,y,.52,.05,.05,.04,gold,6)}
+ for(let i of [-1,1]){m.box(i*.8,.92,.36,.13,1.84,.2,0x4a2418);m.orb(i*.34,.92,.5,.13,.13,.06,gold,10);m.orb(i*.34,.85,.55,.08,.1,.03,black,8)}
+ m.box(0,1.08,.49,.34,.62,.02,0xf3dfae);m.box(0,1.14,.51,.2,.07,.015,red);m.box(0,1.02,.51,.07,.36,.015,red)
+ for(let i of [-1,1]){m.beam([i*.5,.7,.1],[i*.74,.98,.42],.09,0x8b6ac0,6);eyes(.2,1.86,.2,.07)}
+ m.orb(0,1.78,-.02,.33,.24,.26,0x5a3a86,10)
+ }
+ if(k==='thief'){
+ // Lean, masked, all arms.
+ m.lat(0,0,0,[[.1,.42,.5,0,-.3],[.3,.3,.7,0,-.12],[.8,.2],[1.02,.24],[1.06,0]],0x28406a,10)
+ m.orb(0,1.16,.08,.25,.25,.24,0x1b2740,12);m.orb(0,1.14,.22,.18,.1,.12,bone,10);for(let i of [-1,1]){m.orb(i*.07,1.15,.34,.035,.028,.02,0xff3a2a,6,4);m.beam([i*.14,1.3,0],[i*.3,1.62,-.18],.08,0x28406a,6,.01)}
+ for(let i of [-1,1]){m.beam([i*.2,.92,.05],[i*.5,.72,.35],.07,0x3b5c92,6);m.beam([i*.5,.72,.35],[i*.34,.86,.72],.055,0x3b5c92,6);for(let j=-1;j<=1;j++)m.beam([i*.34,.86,.72],[i*.34+j*.06,.9,.88],.022,bone,4,.006)}
+ m.beam([-.2,1.02,-.1],[.35,.92,-.95],.09,0xd13a2c,5,.02);m.beam([.1,1.02,-.1],[-.3,.8,-.9],.09,0xd13a2c,5,.02)
+ }
+ if(k==='gong'){
+ m.orb(0,.55,0,.5,.5,.44,0x2f8d74,14);m.orb(0,1.08,.05,.33,.28,.3,0x37a587,12);feet(.27);eyes(.13,1.12,.31,.06)
+ for(let i of [-1,1])m.lat(i*.2,1.28,0,[[0,.1],[.34,0,1,i*.12]],bone,7)
+ m.lat(0,.5,0,[[0,.515],[.1,.5]],red,14)
+ // Gong and frame beside him, broad enough to spot from across the yard.
+ for(let i of [-1,1])m.beam([.95+i*.5,.05,.1],[.95+i*.46,1.72,.1],.055,red,6)
+ m.beam([.36,1.72,.1],[1.54,1.72,.1],.07,red,6)
+ m.beam([.95,1.02,.05],[.95,1.02,.16],.5,gold,22,.5,1.7);m.beam([.95,1.02,.0],[.95,1.02,.2],.18,0xffe39a,16,.18,2)
+ m.orb(.95,1.02,.17,.5,.5,.05,gold,22,1.6);m.orb(.95,1.02,.22,.17,.17,.06,0xfff0b8,14,2)
+ m.beam([.45,.75,.2],[.72,1.15,.6],.05,wood,6);m.orb(.74,1.2,.63,.13,.13,.13,bone,9)
+ }
+ if(k==='head'){
+ m.orb(0,.95,0,.52,.46,.62,0xd62f22,14);m.orb(0,.8,.62,.36,.22,.42,0xe8472a,12);m.orb(0,.62,.55,.3,.1,.4,bone,10)
+ for(let j=-3;j<=3;j++)m.beam([j*.08,.72,.98-.03*j*j],[j*.08,.58,1-.03*j*j],.035,0xfff6dc,4,.005)
+ for(let i of [-1,1]){
+ m.orb(i*.3,1.16,.42,.15,.17,.13,0xfff0a8,10,3.4);m.orb(i*.33,1.17,.53,.06,.09,.05,black,8)
+ m.beam([i*.2,1.3,0],[i*.42,1.85,-.35],.085,gold,7,.05);m.beam([i*.36,1.66,-.2],[i*.62,1.85,-.12],.05,gold,6,.01)
+ m.orb(i*.16,.92,1,.07,.06,.06,black,7);m.beam([i*.26,.82,.9],[i*.95,1.1,.75],.03,gold,5,.004)
+ for(let j=0;j<4;j++)m.beam([i*.42,.95-j*.1,-.2],[i*(.85-j*.05),1.12-j*.2,-.75],.11,j%2?gold:0x23a08a,5,.01)
+ }
+ for(let j=0;j<5;j++)m.beam([0,1.36-j*.05,.2-j*.18],[0,1.72-j*.06,-.05-j*.22],.09,j%2?0x23a08a:gold,5,.01)
+ }
+ if(k==='joint'){
+ // A lantern hoop laid on its side. The burnable tail wears the same paper, lit from inside.
+ for(let j=-2;j<=2;j++)m.beam([0,.72,j*.17-.03],[0,.72,j*.17+.03],.5-.03*Math.abs(j),j%2?gold:0x9c1e18,14)
+ m.beam([0,.72,-.44],[0,.72,.44],.44,0xf0532c,14,.44,1.35)
+ for(let i of [-1,1])m.beam([i*.36,.5,0],[i*.62,.12,.12],.07,gold,5,.02)
+ m.beam([0,1.14,.3],[0,1.5,-.12],.15,0x23a08a,5,.01)
+ }
+ return m.geo()
+}
 function surface(n,biome){
  seed=442+n
  let a=document.createElement('canvas');a.width=2048;a.height=1280
@@ -697,10 +761,10 @@ function world(n,lamps){
 }
 function floorRand(n){return Math.floor(rand()*n)}
 export async function renderer(canvas,gl){
- let type=gl?'module':'webgpu'
+ let type='module'
  let t=await import('./lib/three.'+type+'.js')
  init(t)
- let r=gl?new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:false,alpha:false}):new T.WebGPURenderer({canvas,antialias:true})
+ let r=gl?new T.WebGLRenderer({canvas,powerPreference:'high-performance',antialias:devicePixelRatio<2&&!matchMedia('(pointer:coarse)').matches,alpha:false}):new T.WebGPURenderer({canvas,antialias:true})
  if(!gl)await r.init()
  r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.25
  let scene=new T.Scene(),camera=new T.PerspectiveCamera(43,1,.14,112)
@@ -716,6 +780,22 @@ export async function renderer(canvas,gl){
  function batch(geo,m,n){let a=new T.InstancedMesh(geo,m,n);a.frustumCulled=false;a.count=0;scene.add(a);return a}
  for(let i=0;i<24;i++)crowd.push(batch(spirit(i%6,i>=18?4:i>=12?3:i>=6?2:0),mat,i<6?550:i<18?4:550))
  for(let k=0;k<2;k++)for(let phase=2;phase<=3;phase++)crowd.push(batch(spirit(k,2,phase),mat,3))
+ // A spirit on fire swaps to an ember copy of itself: same carving, painted by its own light and dark from oxblood to flame.
+
+ function ember(geo){
+ const a=geo.clone(),c=a.attributes.color.array,y=a.attributes.position.array,o=new Float32Array(c.length)
+ const ramp=[[.42,.03,.01],[1,.2,.02],[1,.52,.06],[1,.93,.55]].map(p=>p.map(x=>x**1.5))
+ for(let i=0;i<c.length;i+=3){
+ let f=Math.min(2.999,Math.max(0,(c[i]*.35+c[i+1]*.5+c[i+2]*.15)*2.1+y[i+1]*1.15)),k=Math.floor(f);f-=k
+ for(let j=0;j<3;j++)o[i+j]=ramp[k][j]*(1-f)+ramp[k+1][j]*f
+ }
+ a.setAttribute('color',new T.BufferAttribute(o,3));return a
+ }
+ const blaze=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,toneMapped:false,fog:false}),burning=[]
+ for(let i=0;i<6;i++)burning.push(batch(ember(crowd[i].geometry),blaze,550))
+ // One small batch each: a handful are ever on stage together.
+ const odd={};for(const k of ['bomb','door','thief','gong','head','joint'])odd[k]=batch(oddity(k),mat,k==='joint'?24:40)
+ const stolen=new Carve();fireLamp(stolen,0,0,0,.36);const loot=batch(stolen.geo(),mat,4)
  let satellite=new Carve();fireLamp(satellite,0,.96,0,.65)
  let moons=batch(satellite.geo(),mat,6)
  let plate=new T.Mesh(new T.PlaneGeometry(32,20),new T.MeshStandardMaterial({roughness:.56}))
@@ -733,6 +813,16 @@ export async function renderer(canvas,gl){
  let roadside=batch(lampPole.geo(),mat,20),bobbing=[]
  let water=new T.Mesh(new T.PlaneGeometry(148,130),new T.MeshBasicMaterial({map:cloth.river,transparent:true,depthWrite:false,opacity:.88,toneMapped:false}))
  water.position.y=-.44;water.rotation.x=-PI/2;scene.add(water)
+ // Night one, second ground: the river comes up over both long edges of the ferry.
+ const shore=document.createElement('canvas');shore.width=2048;shore.height=372
+ {const q=shore.getContext('2d'),W=2048,H=372,edge=x=>26+9*sin(x*.0123*4)+6*sin(x*tau*7/W)+4*sin(x*tau*19/W)
+ const run=(o,w,c)=>{q.strokeStyle=c;q.lineWidth=w;q.beginPath();for(let x=0;x<=W;x+=6)q.lineTo(x,edge(x%W)+o);q.stroke()}
+ const g=q.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2f9fb4b0');g.addColorStop(.3,'#14607fd8');g.addColorStop(1,'#0b3550f2')
+ q.fillStyle=g;q.beginPath();q.moveTo(0,H);for(let x=0;x<=W;x+=6)q.lineTo(x,edge(x%W));q.lineTo(W,H);q.fill()
+ run(0,9,'#e9fffbd0');run(13,3,'#bff4f388');run(27,2,'#a5ebf055')
+ seed=77;for(let i=0;i<300;i++){const x=rand()*W,y=60+rand()*(H-70),k=20+rand()*60;q.strokeStyle=i%4?'#7fd9e436':'#e2fff866';q.lineWidth=1+rand()*3;q.beginPath();q.moveTo(x-k,y);q.quadraticCurveTo(x,y-12*rand(),x+k,y);q.stroke()}}
+ const tideMap=new T.CanvasTexture(shore);tideMap.colorSpace=T.SRGBColorSpace;tideMap.wrapS=T.RepeatWrapping
+ const tide=[-1,1].map(i=>{let m=new T.Mesh(new T.PlaneGeometry(32,5.9),new T.MeshBasicMaterial({map:tideMap,transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide,toneMapped:false}));m.rotation.x=-PI/2;m.scale.y=-i*-1;m.position.set(0,.016,i*7.05);m.visible=false;scene.add(m);return m})
  let light=new T.DirectionalLight(0xffdeaf,2.65);light.position.set(-12,14,-9);scene.add(light)
  scene.add(new T.HemisphereLight(0xb4d7ff,0x7b5988,1.29))
  let lantern=new T.PointLight(0xff7534,14,5.5);scene.add(lantern)
@@ -848,7 +938,7 @@ export async function renderer(canvas,gl){
  }
  let boats=batch(skiff.geo(),mat,10),flowers=batch(lotus.geo(),mat,12)
  let marks=seals(T,batch)
- let all=[boats,flowers,roadside,floats,moons,...marks.meshes,shade,...crowd,post,wagon,fence,looking,cauldron,rocks,stars,train]
+ let all=[...Object.values(odd),loot,boats,flowers,roadside,floats,moons,...marks.meshes,shade,...crowd,...burning,post,wagon,fence,looking,cauldron,rocks,stars,train]
  function draw(g,time,title,shake,cb){
  ghost.visible=rim.visible=!title&&!(g.n===11&&g.stage)
  setNight(g.n)
@@ -878,10 +968,15 @@ export async function renderer(canvas,gl){
  sash.position.copy(player.position);sash.position.z-=title?.45:0;sash.rotation.y=title?1.24:player.rotation.y
  sash.scale.z=title?1.36:.63+g.run*3
  
- lantern.position.set(g.x+.46,1.55,g.z+.42);lantern.intensity=17+sin(11*t)*2+g.run*46
+ lantern.position.set(g.x+.46,1.55,g.z+.42);lantern.intensity=g.dark?1:17+sin(11*t)*2+g.run*46+40*(g.dusk||0)
  glow.position.set(g.x-3,1.2,g.z-3);glow.intensity=title?26:4
  for(let a of all)a.count=0
  if(!title)marks.draw(g,cb)
+ const lane=!title&&g.lane||0,ground=plate.material.map
+ // The bridge: planks narrow to a strip and the river shows on both sides.
+ plate.scale.y=lane?(lane+.65)/10:1;ground.repeat.y=plate.scale.y;ground.offset.y=(1-plate.scale.y)/2
+ for(let m of tide){m.visible=!title&&g.flood>0;m.material.opacity=.9*(g.flood||0);m.position.z=Math.sign(m.position.z)*(7.05+(1-(g.flood||0))*4+.12*sin(t*1.3))}tideMap.offset.x=t*.006
+ {const k=title?0:g.dusk||0;light.intensity=2.65-2*k;scene.fog.density+=.02*k}
  cloth.river.offset.x=t*.008;cloth.river.offset.y=.008*sin(t)
  if(g.n===0&&season!==g.phase){
  season=g.phase
@@ -928,25 +1023,40 @@ export async function renderer(canvas,gl){
  let a=g.cart,t=plate.material.map;t.wrapS=T.RepeatWrapping;t.offset.x=g.t*.139
  for(let [i,p] of bobbing.entries()){
  p[0]=((Math.floor(i/2)*4-g.t*.139*32)%36+36)%36-20
- place(roadside,p[0],0,p[2],1)
+ place(roadside,p[0],0,lane?Math.sign(p[2])*(lane+.5):p[2],1)
  }
  place(wagon,a.x,.04,a.z,1);place(shade,a.x,.017,a.z,3.7)
  if(a.rival)place(wagon,a.rival.x,.05,a.rival.z,1,PI)
- for(let i=-9;i<=9;i++)if(Math.abs(i-a.gate)>1.87)place(fence,a.wall,.03,i,1)
+ for(let i=-9;i<=9;i++)if(Math.abs(i-a.gate)>1.87&&(!lane||Math.abs(i)<=lane))place(fence,a.wall,.03,i,1)
  }
  place(shade,g.x,.017,g.z,2.32)
  place(shade,g.x+.34,.012,g.z+.36,2.46,.82,0,1)
  for(let e of g.en){
- let k=e.type,s=(e.boss?2.73:e.elite?1.27:e.siege?1.8:widths[k])*(.84+(e.id%9)*.043),m=e.st?0:sin(t*(6+k)+e.id*13)
+ if(e.odd&&(e.odd!=='door'||e.door)){
+ const o=e.odd,hot=e.fuse!=null?1-e.fuse/1.25:0,beat=e.st||o==='drake'?0:sin(t*7+e.id)
+ let s={bomb:1.12+hot*.5+.05*hot*sin(t*40),door:1.3,thief:1.5,gong:1.45,drake:e.seg==null?1.75:1.32}[o]
+ color.setHex(e.st?0x9fe9ff:0xffffff).multiplyScalar(e.flash?1.9:1.1)
+ if(o==='bomb'&&hot)color.setRGB(1.3+hot,1.1+(sin(t*(18+hot*22))>0?1.1:0),.9+(sin(t*(18+hot*22))>0?.9:0))
+ if(o==='drake'&&e.seg!=null&&!e.guard)color.setRGB(2.5,1.7+.5*sin(t*9),.8)
+ place(o==='drake'?e.seg==null?odd.head:odd.joint:odd[o],e.x,.04+Math.abs(beat)*.1+(o==='drake'?.12+.12*sin(t*4+(e.seg||0)*.8):0),e.z,s,e.a,beat*(o==='door'?.05:.12),1,color)
+ if(e.lamp)place(loot,e.x+.75*sin(e.a),1.45,e.z+.75*cos(e.a),1.15)
+ place(shade,e.x+.16,.019,e.z+.14,s*1.7)
+ continue
+ }
+ let k=e.type,s=(e.boss?2.73:e.mini?2.9:e.gold?1.75:e.elite?1.27:e.siege?1.8:widths[k])*(.84+(e.id%9)*.043),m=e.st?0:sin(t*(6+k)+e.id*13)
  if(!e.boss){
  bounds.center.set(e.x,.73*s,e.z);bounds.radius=1.62*s
  if(!view.intersectsSphere(bounds))continue
  }
  let f=e.siege?0xffdc39:e.st?0x75ebff:e.wet?0x6ac7ff:0xffffff
- color.set(e.boss?(e.fire?0xffdcc2:0xffffff):f);if(f===0xffffff&&!e.boss)color.setHSL((e.id%7)/7,.39,.87);color.multiplyScalar(e.boss?(e.flash?1.57:1.15):e.flash?2.3:e.fire?1.48:1.18)
+ color.set(e.boss?(e.fire?0xffdcc2:0xffffff):f);if(f===0xffffff&&!e.boss)color.setHSL((e.id%7)/7,.39,.87);color.multiplyScalar(e.boss?(e.flash?1.57:1.15):e.flash?2.3:.98)
  if(e.moons)for(let p of e.moons)if(!p.cd)place(moons,p.x,.1,p.z,1)
  if(e.raider)color.set(0xff8fde).multiplyScalar(1.8)
- place(crowd[e.boss>1&&g.n<2?24+k*2+e.boss-2:k+(e.boss?(g.n>5?12:6):e.elite?18:0)],e.x,.04+Math.abs(m)*.135*s,e.z,s,e.a,m*.18,(e.boss?1:heights[k])*(1-m*.07),color)
+ if(e.gold)color.set(0xffd23a).multiplyScalar(2.6)
+ const lit=e.fire&&!e.boss&&!e.raider&&!e.siege&&!e.gold&&!e.mini
+ if(lit)color.setScalar(e.flash?1.7:1+.14*sin(t*21+e.id*3))
+ if(e.mini&&e.fire)color.set(0xff9a4a).multiplyScalar(1.9)
+ place(lit?burning[k]:crowd[e.boss>1&&g.n<2?24+k*2+e.boss-2:k+(e.boss?(g.n>5?12:6):e.elite||e.mini?18:0)],e.x,.04+Math.abs(m)*.135*s,e.z,s,e.a,m*.18,(e.boss?1:heights[k])*(1-m*.07),color)
  place(shade,e.x+.14*s,.019,e.z+.12*s,s*1.49)
  }
  for(let p of g.targets)if(!p.cd&&p.kind!=='gap'&&p.kind!=='hole'){

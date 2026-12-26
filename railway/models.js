@@ -55,9 +55,10 @@ export class Batch{
 }
 const black=0x17232a,steel=0x48545c,gold=0xecbd69,ivory=0xffedd0,red=0xb72719,glass=0x195167,wood=0x71402c
 const sides=[1,-1]
-export function train(kind){
+export function train(kind,old){
  let b=new Batch(),color=kind?0x126a67:red
- for(let j=0;j<2;j++){
+ if(old)engine(b,color)
+ for(let j=+!!old;j<2;j++){
   let x=j?-6.05:6.05
   b.box(x,.79,0,11.8,.34,2.64,black)
   for(let z of sides){
@@ -143,6 +144,7 @@ export function train(kind){
   }
  }
  for(let z of sides){
+  if(old)break
   b.box(5.18,4.1,z*.61,2.51,.16,.081,black)
   for(let k=0;k<4;k++)b.pole(4.36+k*.56,4.197,z*.58,.082,.266,0x592d22)
   b.rod([6,4.23,.56*z],[4.51,4.83,.36*z],.046,steel,3)
@@ -150,10 +152,12 @@ export function train(kind){
   b.rod([5.7,5.36,.51*z],[5.7,5.43,1.04*z],.031,steel,3)
   b.rod([5.7,5.43,1.04*z],[5.7,5.22,1.27*z],.03,steel,3)
  }
- b.rod([4.51,4.83,-.36],[4.51,4.83,.36],.042,black)
- b.rod([5.7,5.36,-1.05],[5.7,5.36,1.05],.033,black)
- b.box(0,2.11,0,.34,2.46,2.3,black)
- for(let dir of sides){
+ if(!old){
+  b.rod([4.51,4.83,-.36],[4.51,4.83,.36],.042,black)
+  b.rod([5.7,5.36,-1.05],[5.7,5.36,1.05],.033,black)
+  b.box(0,2.11,0,.34,2.46,2.3,black)
+ }
+ for(let dir of old?[-1]:sides){
   let X=dir*11.98
   if(kind&&dir<0){
    b.box(X,.73,0,.28,.36,2.74,black)
@@ -193,6 +197,49 @@ export function train(kind){
   b.box(X,.71,0,.97,.258,.32,black)
  }
  return b.mesh()
+}
+// The old steam engine of the opening. Same footprint as the railcar's front coach.
+function engine(b,color){
+ b.box(6.2,.82,0,11.4,.3,2,black)
+ b.box(6.9,1.5,0,9.7,.09,2.72,black)
+ for(let z of sides){
+  b.box(6.9,1.41,z*1.36,9.7,.2,.05,color,3);b.box(6.9,1.53,z*1.37,9.7,.045,.05,gold,3)
+  for(let x of [4.9,6.75,8.6]){
+   b.rod([x,.8,z*.68],[x,.8,z*.86],.8,black,3,28);b.rod([x,.8,z*.86],[x,.8,z*.885],.7,color,3,28)
+   for(let k=0;k<5;k++)b.box(x,.8,z*.9,.075,1.36,.03,gold,3,0,0,k*pi/5)
+   b.rod([x,.8,z*.88],[x,.8,z*1.08],.15,steel,3,14)
+  }
+  for(let x of [1.7,10.75]){b.rod([x,.43,z*.68],[x,.43,z*.88],.43,black,3,22);b.rod([x,.43,z*.88],[x,.43,z*.9],.33,color,3,22)}
+  b.box(6.75,.52,z*1.1,4,.17,.09,0xb9c2bd,3)
+  b.rod([9.7,.95,z*1.12],[11.15,.95,z*1.12],.4,color,3,22);b.rod([9.62,.95,z*1.12],[9.72,.95,z*1.12],.43,gold,3,22);b.rod([11.13,.95,z*1.12],[11.24,.95,z*1.12],.43,gold,3,22)
+  b.rod([7,.62,z*1.17],[9.7,.95,z*1.17],.06,0xb9c2bd,3)
+  b.rod([3.9,3.05,z*.93],[11.1,3.05,z*.93],.03,gold,3)
+  for(let x of [4.6,6.6,8.6,10.6])b.rod([x,2.95,z*.84],[x,3.05,z*.94],.035,gold,3)
+ }
+ b.rod([3.4,2.42,0],[10.2,2.42,0],1.02,color,3,36)
+ b.rod([10.2,2.42,0],[11.62,2.42,0],1.06,black,3,36)
+ for(let x of [3.8,5.5,7.2,8.9,10.2])b.rod([x-.045,2.42,0],[x+.045,2.42,0],1.05,gold,3,36)
+ b.rod([11.6,2.42,0],[11.72,2.42,0],.88,0x2b3940,3,32);b.rod([11.7,2.42,0],[11.78,2.42,0],.6,steel,3,30);b.rod([11.76,2.42,0],[11.86,2.42,0],.2,gold,3,20)
+ for(let z of sides)b.rod([11.82,2.42,0],[11.82,2.72,z*.3],.035,gold,3)
+ b.box(11.3,1.75,0,.9,.5,1.5,black)
+ b.rod([11.5,3.78,0],[11.95,3.78,0],.3,black,3,24);b.rod([11.9,3.78,0],[11.99,3.78,0],.25,0xffe2ac,2,24);b.rod([11.93,3.78,0],[11.97,3.78,0],.31,gold,3,24);b.box(11.6,3.42,0,.3,.22,.24,black)
+ b.pole(10.85,3.98,0,.29,1.2,black,3,.33,24);b.pole(10.85,4.62,0,.36,.17,gold,3,.43,24);b.pole(10.85,3.45,0,.44,.16,black,3,.31,24)
+ b.pole(8.9,3.5,0,.38,.5,color,3,.38,22);b.ball(8.9,3.75,0,.38,.26,.38,color,3)
+ b.pole(6.6,3.52,0,.48,.56,gold,3,.46,26);b.ball(6.6,3.8,0,.46,.36,.46,gold,3)
+ b.pole(4.6,3.62,.2,.07,.6,gold,3);b.ball(4.6,3.97,.2,.12,.14,.12,gold,3)
+ b.round(2.2,1.98,0,2.6,1.1,2.8,.1,color,3);b.round(2.2,3.2,0,.001+2.6,.24,2.8,.06,color,3)
+ for(let x of [1.05,2.2,3.38])for(let z of sides)b.box(x,2.75,z*1.32,.18,.95,.14,color,3)
+ for(let z of sides){b.box(2.2,2.42,z*1.415,2.5,.05,.03,gold,3);b.box(2.2,1.62,z*1.415,2.5,.05,.03,gold,3);b.box(2.2,2.02,z*1.42,.95,.36,.02,ivory);b.box(1.62,2.8,z*1.3,.95,.86,.03,0xffcf8c,4)}
+ for(let z of sides)b.rod([3.45,2.85,z*1.02],[3.49,2.85,z*1.02],.3,glass,1,20)
+ b.round(2.15,3.5,0,3.5,.24,3.15,.11,0x2b3940,3);b.round(2.15,3.63,0,3.1,.16,2.2,.07,0x2b3940,3)
+ b.box(.55,1.75,0,.75,1.5,2.5,black)
+ for(let k=0;k<26;k++)b.ball(.55+.3*Math.sin(k*7),2.52+.12*Math.sin(k*3),1.1*Math.sin(k*2.3),.17,.15,.18,0x1a1c20,3)
+ b.box(12.02,1.02,0,.2,.58,2.7,red,3);b.box(12.13,1.02,0,.03,.4,2.4,ivory)
+ for(let z of sides){
+  b.rod([12.1,1.02,z*.92],[12.5,1.02,z*.92],.1,steel,3);b.rod([12.46,1.02,z*.92],[12.54,1.02,z*.92],.25,steel,3,20)
+  b.rod([12.02,1.62,z*1.02],[12.2,1.62,z*1.02],.17,gold,3,20);b.rod([12.18,1.62,z*1.02],[12.22,1.62,z*1.02],.13,0xffe2ac,2,20);b.box(11.98,1.4,z*1.02,.12,.2,.12,black)
+ }
+ for(let k=-6;k<=6;k++)b.rod([12.05,.72,k*.19],[12.6-Math.abs(k)*.045,.14,k*.17],.035,black)
 }
 export function cab(){
  let b=new Batch(),root=new T.Group(),trim=0x314542,polished=new T.SphereGeometry(1,40,28)
@@ -355,6 +402,9 @@ export function track(l,preview=false){
    continue
   }
   let slab=(z,dy,w,d,col,type=0)=>b.box(x,h+dy,z,step+.022,w,d,col,type,0,0,A)
+  if(l.gap&&i>=l.gap[0]&&i<l.gap[1]){
+   b.box(a,(y(a)-3)/2,0,1.45,y(a)+2.37,2.36,0x858783);b.box(a,y(a)-.97,0,2.22,.51,3.61,0x596368);continue
+  }
   slab(0,-.58,.52,3.28,preview?0x67efba:0x6b7774,preview?2:0)
   if(preview)continue
   b.box(a,(y(a)-3)/2,0,1.45,y(a)+2.37,2.36,0x858783)
@@ -370,7 +420,7 @@ export function track(l,preview=false){
    }
   }
   for(let k=0;k<15;k++){let X=a+step*k/15;b.box(X,h+(X-x)*Math.tan(A)-.264,0,.236,.145,2.61,wood,0,0,0,A)}
-  if(i%3===0&&a>50&&a<l.len-50){
+  if(!l.old&&i%3===0&&a>50&&a<l.len-50){
    let Z=-2.32,Y=y(a)
    b.box(a,Y-.33,-1.95,.41,.32,1.7,steel)
    b.pole(a,Y+3.15,Z,.112,6.94,steel,3,.065)
@@ -421,6 +471,42 @@ export function track(l,preview=false){
  }
  let mesh=b.mesh();mesh.position.copy(point(0));mesh.position.y=0;mesh.rotation.y=angle
  return mesh
+}
+// One short length of deck laid under the player's finger. n pieces fill the gap.
+export const PIECES=12
+export function gapSpan(l){let step=(l.len-36)/Math.round((l.len-36)/11);return [18+l.gap[0]*step,18+l.gap[1]*step]}
+export function piece(l,i,ghost){
+ let {height:y,angle,point}=geom(l),b=new Batch(),[from,to]=gapSpan(l),w=(to-from)/PIECES,x=from+(i+.5)*w,h=y(x)
+ if(ghost){for(let j of sides){b.box(x,h-.05,.76*j,w*.7,.12,.26,0x7a5418,2);b.box(x,h-.3,1.58*j,w*.7,.1,.14,0x7a5418,2)}for(let k=0;k<2;k++)b.box(x+(k-.5)*w*.42,h-.26,0,.3,.08,2.7,0x5c3a10,2)}
+ else{
+  b.box(x,h-.58,0,w+.02,.52,3.28,0x6b7774)
+  for(let j of sides){b.box(x,h-.116,.76*j,w+.02,.17,.123,0x60514a,3);b.box(x,h-.018,.76*j,w+.02,.045,.159,0xbac4b8,3);b.box(x,h-.38,1.57*j,w+.02,.35,.21,steel,3)}
+  for(let k=0;k<4;k++)b.box(x+(k-1.5)*w/4,h-.264,0,.236,.145,2.61,wood)
+ }
+ let mesh=b.mesh();mesh.position.copy(point(0));mesh.position.y=0;mesh.rotation.y=angle;return mesh
+}
+// Semaphore for the opening. Arm level is stop, arm raised is go.
+export function semaphore(l,d,go){
+ let {height:y,angle,point}=geom(l),b=new Batch(),h=y(d),z=2.75,A=go?.75:0
+ b.box(d,h-.5,2.2,.5,.26,1.7,steel,3);b.pole(d,h+2.6,z,.11,6.4,ivory,3,.08);b.pole(d,h+5.95,z,.1,.34,red,3,.02)
+ for(let k=0;k<11;k++)b.box(d,h+.2+k*.45,z+.22,.05,.05,.34,steel)
+ b.box(d-.16,h+5.2+Math.sin(A)*1.05,z-Math.cos(A)*1.05,.07,.42,1.75,red,0,-A);b.box(d-.2,h+5.2+Math.sin(A)*1.5,z-Math.cos(A)*1.5,.03,.42,.22,ivory,0,-A)
+ b.round(d,h+4.25,z,.42,1.5,.72,.1,black)
+ for(let [k,on,c] of [[0,!go,0xff2410],[1,go,0x13ff9a]]){
+  b.rod([d-.2,h+4.6-k*.68,z],[d-.32,h+4.6-k*.68,z],.27,black,3,22);b.rod([d-.3,h+4.6-k*.68,z],[d-.35,h+4.6-k*.68,z],.22,on?c:k?0x0d3a30:0x431512,on?2:1,22)
+  b.rod([d+.2,h+4.6-k*.68,z],[d+.32,h+4.6-k*.68,z],.27,black,3,22);b.rod([d+.3,h+4.6-k*.68,z],[d+.35,h+4.6-k*.68,z],.22,on?c:k?0x0d3a30:0x431512,on?2:1,22)
+ }
+ let mesh=b.mesh();mesh.position.copy(point(0));mesh.position.y=0;mesh.rotation.y=angle;return mesh
+}
+// Fresh fish on the platform, waiting for a freight train.
+export function catchOfDay(l,d){
+ let {height:y,angle,point}=geom(l),b=new Batch(),h=y(d)+1.05,rnd=random(91)
+ for(let k=0;k<17;k++){
+  let j=k<12?k%6:k-12+.5,x=d+(j-2.5)*1.36,z=k<12?-3.85-(k>5?1.02:0):-4.4,Y=h+.33+(k<12?0:.72)+.02*rnd()
+  b.box(x,Y,z,1.12,.62,.86,k%3?0xb98350:0x2d7f86);b.box(x,Y+.26,z,1.02,.12,.76,0xdfeef0)
+  for(let i=0;i<5;i++){b.ball(x-.4+i*.2,Y+.4,z+.1*Math.sin(i*2),.1,.13,.42,[0xc9d8de,0x9fb9c6,0xe08a72][(i+k)%3],3);b.box(x-.38+i*.19,Y+.38,z-.34,.03,.16,.12,0x9fb9c6,3)}
+ }
+ let mesh=b.mesh();mesh.position.copy(point(0));mesh.position.y=0;mesh.rotation.y=angle;return mesh
 }
 function traveler(b,x,y,z,seed){
  let rnd=random(76543+seed*1763),coat=[0x944830,0x176366,0x674336,0xd5bd8f,0x29333b][Math.floor(rnd()*5)]

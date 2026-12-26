@@ -1,7 +1,7 @@
 @font-face{font-family:Brush;src:url(MaShanZheng-Regular.woff)}@font-face{font-family:Song;src:url(ZhuqueFangsong-Regular.woff)}
 body{margin:0;background:#17120f;color:#f4ead5;overflow:hidden;user-select:none;font-family:Song,serif;touch-action:none}
 canvas{display:block;position:fixed;inset:0}
-#loading{position:fixed;inset:0;background:#17120f;display:grid;place-items:center;font:8vh Brush}
+#loading{position:fixed;inset:0;background:#17120f;display:grid;place-items:center;font:8vh Brush;animation:beat 1s infinite alternate}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--cream:#fff0ce;--aqua:#a3ddcc;--red:#b6341c;--m:clamp(15px,1.88vh,26px);--pad:clamp(16px,3.6vw,90px)}
 body{font-size:var(--m);-webkit-user-select:none}
@@ -376,3 +376,40 @@ article.book,.levels{scrollbar-color:#76482b #dfc48b}
  .folio.play .head:has(.fuel) h2{line-height:1.1;font-size:min(1.5em,5.4vw)}
 }
 .escaped .result h2{width:fit-content;max-width:100%}
+
+/* 序章:没有面板,只有盘、一只手和一句话 */
+.hail{position:absolute;left:5.5vw;width:28vw;top:50%;transform:translateY(-50%);text-align:center}
+.hail .title{pointer-events:none}
+.cue{font-size:clamp(17px,2.9vh,34px);line-height:1.5;margin:4.5vh auto 0;color:var(--cream);text-shadow:0 1px 5px #120804,0 0 12px #120804}
+.english .cue{max-width:18em}.cue{text-wrap:balance}
+.prologue main::before{opacity:.86}
+.prologue.escaped .hail,.prologue.escaped header [data-k=skip]{visibility:hidden}
+.hand{position:absolute;width:min(7.6vh,12.5vw);left:0;top:0;margin:-.4vh 0 0 calc(min(7.6vh,12.5vw)*-.44);transform-origin:46% 14%;filter:drop-shadow(0 3px 5px #1009)}
+.hand svg{width:100%;height:auto;display:block;fill:#fff3d8;stroke:#4a2415;stroke-width:2.4}
+.ahead{width:100%;justify-content:flex-start;gap:.95em;padding:.62em 1.1em;margin:.35em 0 .7em;text-align:left;animation:none}
+.ahead span{display:flex;flex-direction:column;font-size:1.18em;line-height:1.35}
+.ahead small{color:#ffe0ae;font-size:.74em;letter-spacing:.03em}
+.ahead .diagram{width:2.7em;height:3.375em;flex-shrink:0;outline-color:#f3c98a}
+@media(max-aspect-ratio:112/100){
+ .prologue main::before{background:linear-gradient(#100603d9,transparent 27%,transparent 79%,#140602ed);opacity:1}
+ .prologue.escaped main::before{background:linear-gradient(#10060366,transparent 16%)}
+ .hail{inset:0;width:100%;transform:none}
+ .hail .title{position:absolute;top:max(9dvh,58px);left:50%;transform:translateX(-50%);white-space:nowrap}
+ .hail .title h1{font-size:min(19vw,10.5dvh)}
+ .hail .roman{font-size:min(12vw,6.4dvh)}
+ .cue{position:absolute;left:6vw;right:6vw;bottom:max(6.5dvh,calc(env(safe-area-inset-bottom) + 26px));margin:0;font-size:clamp(18px,5.3vw,30px);max-width:none!important}
+ .ahead{min-height:64px}
+}
+/* 手机横屏:头两关的面板字放大 */
+@media(min-aspect-ratio:112/100) and (max-height:480px){
+ .novice .folio.play,.novice .folio.result,.english.novice .folio.play{font-size:12.5px;width:34vw;padding:14px 16px}
+ .novice .folio .rule{margin:.6em 0}.novice .folio p{margin:.5em 0}
+ .novice .commands{grid-template-columns:repeat(3,1fr)}.novice .commands button{padding:.3em .1em;gap:.2em;min-height:38px}
+ .novice .ahead{min-height:48px}
+}
+@media(min-aspect-ratio:112/100){.novice .commands{grid-template-columns:repeat(3,1fr)}.novice .commands button{padding:.4em .1em}}
+/* 手机带着地址栏时常只剩六百多高 */
+@media(max-aspect-ratio:112/100) and (max-height:699px){
+ .hail .title{top:52px}.hail .title h1{font-size:min(16vw,9dvh)}.hail .roman{font-size:min(9.5vw,5.6dvh)}
+ .cue{font-size:clamp(16px,4.7vw,22px);line-height:1.3;bottom:18px}
+}

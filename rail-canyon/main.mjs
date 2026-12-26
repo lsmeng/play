@@ -10,7 +10,7 @@ const ui=document.querySelector('#ui'),view=await atelier(),cv=view.lens.rendere
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('hour'+k))||d}catch{return d}}
 const put=(k,v)=>{try{localStorage.setItem('hour'+k,JSON.stringify(v))}catch{}}
 const fresh=()=>({wins:{},stars:{},medals:{},daily:0,free:0,attempts:0,perfect:0})
-const cfg=get('options',{en:0,q:innerWidth<900?0:1,vol:4,big:0,contrast:0,calm:0,key:0,slot:0})
+const cfg=get('options',{en:+!!window.startEnglish,q:innerWidth<900?0:1,vol:4,big:0,contrast:0,calm:0,key:0,slot:0})
 const slots=get('slots',[fresh(),fresh(),fresh()])
 let data=slots[cfg.slot],l=level(0),b,sel=0,mode='title',overlay='',t=0,trace=[],follow=!cfg.calm
 let lap,score=null,forecast

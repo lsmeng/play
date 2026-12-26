@@ -1,0 +1,11 @@
+《晨钟未响》 Before the Bell — 素材出处 / Credits
+
+程序 Code: Three.js r188 (MIT, see three.txt). Everything else written for this game.
+字体 Fonts: Zhuque Fangsong, Chill Jinshu Song (subset, renamed "Siege Song"), League Gothic, IM FELL English (subset, renamed), Old Standard. All SIL Open Font License 1.1, see fonts-OFL.txt.
+音乐 Music: written and synthesised for this game. Instrument samples from VSCO 2 Community Edition and the Versilian Community Sample Library (CC0 1.0).
+钟声 Bell: "Striking a bell 15cm large" by stephan, Wikimedia Commons (public domain), slowed down and layered with synthesis.
+音效 Sound effects: OpenGameArt packs and Freesound recordings (via FSD50K), all CC0 1.0. OpenGameArt authors: StarNinjas, rubberduck, qubodup, Kresiek The Furry, Thimras, themightyglider, bart, TinyWorlds, Vehicle, PagDev, HaelDB, JaggedStone, NenadSimic, Ylmir, artisticdude, RandomMind, bonebrah, Luke.RUSTLTD, isaiah658, VishwaJai, AntumDeluge, fvcalderan, IgnasD, MedicineStorm, WuxiaScrub.
+地面和墙的贴图 Ground and wall textures: Poly Haven and ambientCG (CC0 1.0).
+动作 Animation: Quaternius Universal Animation Library 1 and 2, and the Quaternius horse rig (CC0 1.0); the rest made for this game.
+人、马、巨兽、城的模型 Models of people, horses, beasts and the city: built in code for this game.
+人像和插画 Portraits and illustrations: made for this game.

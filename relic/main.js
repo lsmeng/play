@@ -7,7 +7,8 @@ import {inquiry} from './testimony.js'
 import {cast} from './exposure.js'
 import {roll,route,cell,gate} from './gravity.js'
 import {threadPipe,fitLock,flow,restore,P,build,play,order,chapter,nights,count,deposition,describe,suggest} from './night.js'
-import {music,volume} from './sound.js'
+import {music,volume,awaken} from './sound.js'
+import {lines,hand,dim} from './first.js'
 import {audio,audioTrack,bell,click,action} from './sound.js'
 import {decorate} from "./icons.js"
 import {palette} from "./shop.js"
@@ -19,15 +20,18 @@ import {records,parts,endings} from './cases.js'
 for(let [j,clue] of Object.entries(fragments))P[j].clue=clue
 const $=q=>document.querySelector(q),canvas=$('canvas'),dlg=$('dialog'),params=new URLSearchParams(location.search),test=params.has('qa')
 const empty=()=>({last:0,done:{},states:{},ends:[],sealed:{},mode:0,quality:0,volume:.8})
-let slots=[empty(),empty(),empty()],slot=0
+let slots=[empty(),empty(),empty()],slot=0,legacy=null
 try{let state=JSON.parse(localStorage.getItem('relicWatch'));if(state){slots=state.slots;slot=state.slot}
  else{
-  let legacy=JSON.parse(localStorage.getItem('relicFull'))
+  legacy=JSON.parse(localStorage.getItem('relicFull'))
   for(let [n,b] of (legacy?.slots||[]).entries()){
    for(let k of ['quality','en','contrast','large','calm','alt','off','volume'])if(k in b)slots[n][k]=b[k]
   }
  }}catch{}
 let db=slots[slot]
+db.en??=!!window.startEnglish
+// 头一回来的人不看标题页,直接上手。玩到一半刷新也直接回到手上这件。
+if(!legacy&&!slots.some(a=>a.started))db.first=true
 let mute=params.get('mute')==='1'||db.off
 document.addEventListener('pointerdown',e=>{audio(!mute);if(e.target.closest('button'))click()})
 const L=a=>a.split('|')[+db.en]??a.split('|')[0],pad=n=>String(n).padStart(2,0)
@@ -35,7 +39,7 @@ let s,i,view,target=new T.Quaternion(),zoom=1,z=1,t=0,d=[],lost=false,level=0,mo
 function save(){
  if(db.mode===3)db.dailyState=s
  else{
-  db.last=i;db.active=!!s.watch;if(s.watch){db.watch=s;db.logbook??={};db.logbook[s.watch.ch]=s}else db.states[i]=s;db.cleared??={}
+  db.last=s.first?0:i;db.active=!!s.watch;if(s.watch){db.watch=s;db.logbook??={};db.logbook[s.watch.ch]=s}else db.states[i]=s;db.cleared??={}
   if(s.won&&!s.watch){
    db.cleared[i]=Math.max(db.cleared[i]||0,s.k+1)
    db.layers??={};db.layers[i+'.'+s.k]=true
@@ -69,15 +73,23 @@ scene.add(root)
 await palette()
 const room=cabinet(scene),desk=setScene(scene,r,mobile),render=lens(r,mobile)
 const events=incidents(scene)
+let ox=0,oy=0,vw=0,vh=0
 let tall=false,travel=null,impact=-1,kick=0,stats
 function resize(){
  let w=innerWidth,h=innerHeight;tall=w/h<1.13
  r.setPixelRatio(Math.min(db.quality===1?.68:devicePixelRatio,(mobile?1.5:2),Math.sqrt((db.quality===2?39e5:mobile?9e5:29e5)/(w*h))))
  r.setSize(w,h);cam.position.set(0,(i===1||i===5)?2.15:-3,11.6);cam.lookAt(0,0,0)
- cam.setViewOffset(w,h,tall?0:-w*.146,tall?h*.15:0,w,h)
+ frameCam(1)
  cam.updateProjectionMatrix();if(s)ui()
 }
 resize();window.addEventListener('resize',resize)
+// 头一件摆在正中,灯亮以后让到右边,给标题腾地方
+function frameCam(k){
+ let w=innerWidth,h=innerHeight,mid=s?.first&&!cover&&i===0&&t<wonAt+.7
+ let x=tall||mid?0:-.146,y=tall?(mid?.09:.15):mid?.045:0
+ if(k<1&&Math.abs(x-ox)+Math.abs(y-oy)<1e-4&&vw===w&&vh===h)return
+ ox+=(x-ox)*k;oy+=(y-oy)*k;vw=w;vh=h;cam.setViewOffset(w,h,ox*w,oy*h,w,h)
+}
 function orient(f){
  let q=new T.Quaternion().setFromEuler(new T.Euler([-.058,0,-.08,-.237,-.044,0,-.11,0,-.065][i]??-.075,[-.15,0,.088,.068,.227,0,-.2,0,.09][i]??.065,.02))
  if(i>=30)q.setFromEuler(new T.Euler(i===30?.254:.092,-.088,.012))
@@ -93,13 +105,21 @@ function rebuild(){
 }
 function shift(ch=0,step=0,signal=0,wire=0,boost=false,valve=ch===1&&!!db.salvaged){
  let pair=order.slice(ch*2,ch*2+2),[j,k]=itinerary(ch,pair,wire)[step]
+ const first=db.first===true&&!ch&&step<3
+ if(first&&step===1){j=6;k=0}
  let b=build(j,k)
+ if(first){
+  b.first=true
+  // 转左边一只,另一只跟着回来。读数按原来那块星盘的 3 送进港口,后面的航道不变。
+  if(j===6){b.v=[9,3,0];b.initialSignal=3}
+ }
+ if(db.first===2&&!ch&&step===3)b.guide=true
  b.watch={ch,step,signal,wire,boost,valve}
  if(j>=30){
   b.signal=signal;sites[ch].start(b)
  }else if(j===9)b.locked=true;else if(j===11)fitLock(b,signal)
  open(j,false,0,b)
- if(j>=30)alarm(ch);if(j===9)alarm(0)
+ if(j>=30&&!first)alarm(ch);if(j===9)alarm(0)
 }
 function resume(){
  if(db.mode===3){
@@ -115,20 +135,28 @@ function onward(){
  if(step+1===itinerary(ch,order.slice(ch*2,ch*2+2),wire).length)return deduce(ch)
  let signal=i>=30?sites[ch].send(s):pulse(s)
  if(i>=30&&!s.k)wire=signal
- if(i<20&&(pos()%2||i!==0||s.k===1))db.done[i]=true
+ if(s.first&&i===6)db.done[0]=true
+ else if(i<20&&(pos()%2||i!==0||s.k===1))db.done[i]=true
+ if(step===2&&s.first)db.first=2;else if(step>1)delete db.first
  shift(ch,step+1,signal,wire,!!s.primed,i===31?s.valve:s.watch.valve)
 }
 function open(j,reset=false,k=0,given){
  cursor=-1;held.clear();axis=[0,0];
  dlg.close();travel=null;note('',0);$('#tip').textContent='';i=j;s=given||!reset&&db.states[i]||build(i,k)
  restore(s);s.contrast=db.contrast;d=s.v.slice();replay=level=0;mouse=null;flash=-1;wonAt=s.won?t-4:1e8
- site(desk,chapter(i));room.visible=i===1||i===5;desk.visible=!room.visible
+ calm0=t;leaving=0;$('#veil').style.opacity=0;
+ site(desk,night());room.visible=i===1||i===5;desk.visible=!room.visible
  cam.position.set(0,room.visible?2.15:-3,11.6);cam.lookAt(0,0,0)
  desk.rotation.z=[0,0,.118,-.119,.096,0,-.08,0,-.13][i]??(i%2?-.08:.1)
  orient();root.quaternion.copy(target);zoom=1;z=.88;rebuild();ui();save()
 }
+let calm0=0,leaving=0
+// 两件之间不用找按钮:看完自己接上,点一下就走。
+function leave(){if(!leaving){leaving=t+.32;$('#veil').style.opacity=1}}
+const opening=()=>!!s?.first&&i<20
+function skip(){db.started=true;db.done[0]=true;shift(0,2,3)}
 function note(x,sec=2){$('#notice').textContent=x;notice=t+sec}
-const lastSection=()=>s.k===count[i]-1,night=()=>chapter(i),pos=()=>order.indexOf(i)
+const lastSection=()=>s.k===count[i]-1,night=()=>s.first?0:chapter(i),pos=()=>order.indexOf(i)
 function part(j){
  if(i>=30)return P[i].name(s,j,L)
  if(i===9&&j===99)return L('铅封|Seal')
@@ -175,6 +203,14 @@ function ui(){
  }
  $('#note').textContent=w?last?L(a[4]):(P[i].clue?.[s.k]?L(P[i].clue[s.k]):L('已修复第 |Restored layer ')+(s.k+1)+L(' 层。铜片脱落，露出更深的刻痕。|. A plate falls away to reveal deeper markings.')):instruction
  document.body.dataset.instrument=i
+ document.body.classList.toggle('first',opening()&&!cover)
+ document.body.classList.toggle('port',!!s.first&&i===30&&!cover);document.body.classList.toggle('lead',!!s.guide&&!cover)
+ $('#skip').textContent=L('跳过|Skip')+' ›'
+ const said=opening()?lines(i,w,L):''
+ if($('#cold').innerHTML!==said)$('#cold').innerHTML=said
+ $('#cold').className=i===0?(w?'title':'mid'):w?'found':'side'
+ if(s.first&&i===30&&!w&&s.v[1]===1&&!s.v[2])$('#note').textContent=L('还差一座。左边漂着求救瓶，愿意就顺路捞起来。|One more to light. A bottle is adrift on the left, if you care to fetch it.')
+ if(s.first&&i===30&&!w&&!s.v[1]&&!s.v[2])$('#note').textContent=L('船在等光。点箭头放船，把两座航标点亮。|The boat is waiting for light. Tap an arrow to send it. Light both buoys.')
  $('#status').textContent=w?L(last?'证物归档|Filed':'已复原|Restored')+'　'+(s.ball?s.ball.bumps+L(' 次碰撞| contacts'):s.moves+L(' 次操作| moves')):status()
  if(!s.watch&&s.ball&&!w&&db.mode===2)$('#reading').textContent=modeName()+'　'+s.ball.bumps+' / '+limit()
  if(w&&s.badge)$('#status').textContent+=s.badge===1?'　◇':'　◆'
@@ -250,6 +286,7 @@ function ui(){
   if(i===1&&s.watch.valve&&w)$('#reading').textContent=L('浮圈上的泄水轮已装好|Salvaged wheel fitted')
   if(i===10&&w&&s.watch.valve)$('#reading').textContent=L('泄水轮留到回程|Wheel saved for return')
   if(i===9&&!s.locked&&!w)$('#reading').textContent=L(wire===21?'近岸线　|Inner　':'远海线　|Offshore　')+s.keys.map((x,j)=>s.v.includes(x)?'◆':['Ⅰ','Ⅱ','Ⅲ'][j]).join(' ─ ')
+  if(s.guide&&w)$('#status').textContent=L('航线已送回港口|Course sent to the port')
   if(w)$('#hint').textContent=L(next?records[next[0]][0]:'合卷推理|Deduce')+'　›'
  }
  document.body.classList.toggle('field',i>=30)
@@ -296,7 +333,7 @@ function deduce(ch){
   if(j!==right){action(0,0,false);dlg.querySelectorAll('button')[j].disabled=true;dlg.querySelector('h2').textContent=L('证词不合 · |Try again · ')+L(q);return}
   if(!ch&&s.salvaged)db.salvaged=true
   db.sealed[ch]=true;db.done[order[ch*2]]=db.done[order[ch*2+1]]=true;save();bell(3)
-  dialog(L(nights[ch])+'　◆','<p>'+L(why)+'</p>',ch===9?endings.map(([n],k)=>[L(n),()=>finale(k)]):[[L('下一夜|Next night')+'　›',()=>shift(ch+1)]])
+  dialog(L(nights[ch])+'　◆','<p>'+L(why)+'</p>',ch===9?endings.map(([n],k)=>[L(n),()=>finale(k)]):[[L('下一夜|Next night')+' · '+L(nights[ch+1])+'　›',()=>shift(ch+1)]])
  }]))
 }
 function finale(j){
@@ -305,7 +342,7 @@ function finale(j){
 }
 function credits(){dialog(L('制作名单|Credits'),'<p>'+L('遗物监测局　·　回潮档案<br>设计、编程、器物建模与合成配乐<br>Codex　／　回潮档案制作组|Relic Bureau · The Returning Tide<br>Design, code, models and score<br>Codex · Returning Tide project')+'</p><p>Three.js　·　MIT<br>LXGW WenKai　·　OFL 1.1</p>')}
 function selectSlot(){
- dialog(L('值班牌|Save files'),'',slots.map((a,j)=>[pad(j+1)+'　'+L(a.started?nights[chapter(a.last)]:'空白|Empty')+'　'+order.filter(k=>a.done[k]).length+' / 20',()=>{save();db=slots[slot=j];mute=params.has("mute")||db.off;cover=true;resume();apply()}]))
+ dialog(L('值班牌|Save files'),'',slots.map((a,j)=>[pad(j+1)+'　'+L(a.started?nights[chapter(a.last)]:'空白|Empty')+'　'+order.filter(k=>a.done[k]).length+' / 20',()=>{save();let {en}=db;db=slots[slot=j];db.en??=en;if(!db.started)delete db.first;mute=params.has("mute")||db.off;cover=true;resume();apply()}]))
 }
 function apply(){
  document.body.classList.toggle('contrast',!!db.contrast)
@@ -356,7 +393,8 @@ function limit(){if(s.ball)return i===19?5+s.k*2:8;if(s.parVersion!==2){
  for(let a of path||[])play(ref,...a)
  s.par=(ref.won?ref.moves:80)+2;s.parVersion=2
 }return s.par}
-$('#begin').onclick=()=>{cover=false;db.started=true;ui();save()}
+$('#skip').onclick=skip
+$('#begin').onclick=()=>{cover=false;if(!db.started){db.first=true;shift()}db.started=true;ui();save()}
 $('#slot').onclick=selectSlot
 $('#settings').onclick=settings
 $('#pause').onclick=pause
@@ -367,6 +405,7 @@ $('#home').onclick=()=>{orient();zoom=1}
 $('#hint').onclick=()=>{
  if(s.won){
   if(db.mode===3){db.mode=0;db.daily=db.dailyDate;delete db.dailyState;resume();note(db.daily+' '+L('值班完成|Shift complete'));return}
+  if(opening())return leave()
   if(s.watch)return onward()
   if(db.sealed[night()])return folder(night())
   if(!lastSection())open(i,true,s.k+1)
@@ -401,8 +440,10 @@ function move(id,n=1){
   else if(left<=4)bell(0,0,.05)
  }
  if(i===31&&id===99&&ok){alarm(1);note(L('三井泄水　潮拍不变|Vented · no surge'))}
- level=0
- action(i===31?1:i,id,ok)
+ level=0;calm0=t;if(ok)db.started=true
+ if(opening()&&ok==='win')awaken(i,i?.95:.34)
+ else action(i===31?1:i,id,ok)
+ if(s.first&&i===30&&ok&&s.v[1]>JSON.parse(s.log.at(-1)).v[1]){bell(2,.2);bell(4,.38);bell(0,.38,.09)}
  kick=!ok||ok==='mistake'?.075:ok==='win'?.046:.017;impact=t
  if(!ok||ok==='mistake')note(L(ok==='mistake'?i===35?'错音，本拍可重敲或等下一圈|Try again this beat or next pass':'错音，请重奏本句|Try this phrase again':i===7?'先释放锁扣或退出盲道|Check catches or return first':'已受阻|Blocked'))
  if(i===10&&ok&&id===99){bell(4);note(L('泵已蓄压 · 每次多抽一格|Primed · One extra unit'))}
@@ -418,7 +459,7 @@ function move(id,n=1){
  if(i===7&&ok){rebuild();orient()}
  if(ok==='spill')alarm(night())
  if(i===3||P[i].refresh)rebuild()
- if(replay)note(L('请听留音|Listen'),4);if(s.won){s.badge=medal();wonAt=t+(i===7?.5:0);zoom=1;if(i!==7)orient();if(!s.watch&&lastSection()&&db.mode!==3)db.done[i]=true}
+ if(replay)note(L('请听留音|Listen'),4);if(s.won){s.badge=medal();wonAt=t+(i===7?.5:opening()?i?.95:.34:0);zoom=1;if(i!==7)orient();if(!s.watch&&lastSection()&&db.mode!==3)db.done[i]=true}
  save();ui()
 }
 let held=new Set(),axis=[0,0],lastBump=-10,stored=0
@@ -480,7 +521,11 @@ canvas.onpointerdown=e=>{
  let {clientX:x,clientY:y,pointerId:id}=e
  if(e.isTrusted)canvas.setPointerCapture(id);pointers.set(id,{x,y});$('#tip').textContent=''
  if(pointers.size>1){span=dist();mouse=null;return}
+ if(opening()&&s.won){if(t>wonAt+.8)leave();return}
  let h=!s.won&&!travel&&!replay&&pick(x,y)
+ // 头一件按在盘上哪里都算转外圈
+ if(h&&s.first&&i===0)h=view.hits.find(a=>a.id===0)
+ calm0=t
  mouse={h,trail:i===10&&s.watch&&h?[h.id]:null,tilt:s.ball&&!h&&!s.won?[0,0]:null,x,y,a:x,b:y,delta:0,last:h?angle(h,x,y):0}
  if(i===9&&!s.locked&&h&&h.id===s.v.at(-1)){
   mouse.board=s;mouse.lastStud=h.id
@@ -518,11 +563,22 @@ canvas.onpointermove=e=>{
  else if(h.kind==='turn'){
   let u=angle(h,x,y),q=u-m.last;m.last=u
   let u0=m.delta;m.delta+=Math.atan2(Math.sin(q),Math.cos(q))*(i===7?4:12)/tau;if(Math.round(u0)!==Math.round(m.delta))click(1)
+  if(opening()&&meet(m,u0))return
  }else if(i===2){
   let e=h.kind==='x'?V(G,0,0):V(0,G,0),o=xy(root.localToWorld(V())),u=xy(root.localToWorld(e)),dx=u.x-o.x,dy=u.y-o.y
   m.delta=((x-m.x)*dx+(y-m.y)*dy)/Math.max(4,dx*dx+dy*dy)
  }
  m.a=x;m.b=y
+}
+// 对准的那一刻就咬住,不用等松手,也不会转过头
+function meet(m,from){
+ const lo=Math.min(from,m.delta)-.12,hi=Math.max(from,m.delta)+.12
+ for(let n=Math.ceil(lo);n<=hi;n++){
+  if(!n)continue
+  const v=s.v.slice(),row=i===0?[1,0,0]:[[1,-1,0],[0,1,-1],[2,0,1]][m.h.id]
+  if(i===0){v[0]+=n;v[1]-=n}else row.forEach((x,j)=>v[j]+=x*n)
+  if(v.every(x=>!mod(x))){mouse=null;move(m.h.id,n);return true}
+ }
 }
 canvas.onpointerup=e=>{
  pointers.delete(e.pointerId)
@@ -602,6 +658,8 @@ function tick(){
  if(dlg.open)return
  if(cover){root.quaternion.slerp(target,.1);return}
  t+=dt
+ if(opening()&&s.won&&t>wonAt+(i===0?5.4:4.6))leave()
+ if(leaving&&t>leaving){leaving=0;onward();return}
  if(t>notice)$('#notice').textContent=''
  if(replay&&t>=start){
   let a=(s.tunes||tunes)[s.v[0]]
@@ -658,23 +716,27 @@ function tick(){
   d[j]+=q*(i===1?.035:.16)
  })
 }
+cover=db.first!==true
 resume();apply()
 let last=performance.now(),acc=0,frames=0
 function frame(now){
  if(unavailable)return
- padFrame();music(night(),t,dlg.open||cover||i===5||i===35)
+ padFrame();music(night(),t,dlg.open||cover||i===5||i===35||opening()&&i===0&&!s.won)
  acc+=Math.min(.1,(now-last)/1000);last=now
  while(acc>=dt){tick();acc-=dt}
- cam.zoom=(cover?1.05:z)*Math.min(tall?.591:1,innerWidth/innerHeight*1.025);cam.updateProjectionMatrix()
+ frameCam(.06)
+ cam.zoom=(cover?1.05:z*(opening()&&i===0?.95:1))*Math.min(tall?.591:1,innerWidth/innerHeight*1.025);cam.updateProjectionMatrix()
  for(let fn of view.steps)fn(d,t,t<flashEnd?flash:-1,Math.max(0,t-wonAt))
  desk.position.z=i>=30?-1.74:i===7||i>=20&&i<30?-2.9:-1.05;const focus=i===7?(s.won?9.65:10.42):s.won?10.61:11.65
  let refresh=mouse||s.ball||travel||t-impact<1.3||s.won||t<1.7||root.quaternion.angleTo(target)>.0002
  if(refresh||frames%18===0)desk.userData.shadow.needsUpdate=true
- events(s,t,cover,db.calm)
+ const dark=dim(s,i,cover,t-wonAt)
+ events(s,t,cover,db.calm,dark);desk.userData.flame(Math.min(1.25,dark))
+ hand($('#guide'),{s,i,d,root,xy,view,suggest,now:t,idle:t-calm0,back:V(0,0,1).applyQuaternion(root.quaternion).z<0,on:!!(s.first||s.guide)&&!cover&&!s.won&&!mouse&&!dlg.open})
  try{render(scene,cam,focus)}catch(e){graphicsLost();throw e}frames++
  if(frames===2)$('#load').remove()
  requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
-if(test)window.qa={shift,open,orient,turn,audioTrack,hit:(x,y)=>pick(x,y)?.id,
+if(test)window.qa={get guide(){return {t,calm0,first:s.first,cover,mouse:!!mouse,open:dlg.open}},suggest:()=>suggest(s),shift,get won(){return s.won?t-wonAt:-1},open,orient,turn,audioTrack,hit:(x,y)=>pick(x,y)?.id,
  get travel(){return !!travel},get units(){return [xy(root.localToWorld(V())),xy(root.localToWorld(V(G,0,0))),xy(root.localToWorld(V(0,G,0)))]},get replay(){return replay},get state(){return s},get frames(){return frames},get hits(){return view.hits.map(h=>({...screen(h),id:h.id,k:h.kind,c:center(h)}))},get ready(){return frames>5},get mem(){return [r.info.memory.geometries,r.info.memory.textures]},get info(){return [r.info.render.drawCalls,r.info.render.triangles,r.domElement.width]}}

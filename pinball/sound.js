@@ -49,6 +49,7 @@ export function fx(k,n=1,c=1){
  if(!ac)return
  let v=Math.min(.26,.045+n/5300),f=scale(5+Math.min(12,c),0)
  if(k==='flip'||k==='brass'){tap(.43,4000);note(195,.17,.14,'triangle',.43);note(968,.045,.19)}
+ if(k==='fox'){note(62,.3,2.4,'sine',.7);tap(.3,900);for(let i=0;i<9;i++)note(scale(3+i,0),.15,1.7,'triangle',1,.3+.07*i)}
  if(k==='warn'){note(164,.21,.42,'triangle',1.5);note(328,.19,.34,'sine',1,.16)}
  if(k==='flare'){tap(.22,1800);note(600,.19,.46,'triangle',.28)}
  if(k==='precision'){for(let i=0;i<3;i++)note(scale(10+i*2,0),.17,1.3,'triangle',1,.055*i)}

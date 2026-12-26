@@ -9,10 +9,26 @@ export function restore(){
  }
  pieces=[];previous=-1
 }
+// Opening only: the block above the crushed storey tips over its toe, like the soft-storey
+// blocks that lay down whole in past earthquakes. Analytic in time, so it rewinds.
+export const landing=2.15
+function topple(t,storeys,k,dir,l,W){
+ const swing=.045*(Math.exp(1.62*Math.max(0,t-.12))-1),hit=t-landing,flat=1.5
+ const theta=hit<0?Math.min(flat,swing/(.045*(Math.exp(1.62*(landing-.12))-1))*flat):flat-.085*Math.abs(Math.sin(hit*7.5))*Math.exp(-hit*3.4)
+ const drop=Math.min(1,t*t*3.4),low=Math.min(1,theta/flat),crush=Math.min(1,Math.max(0,hit)*5)
+ let x=dir*(W+1.1*low*low),y=k*h+h-2.5*drop-(k*h+3.1)*low*low
+ for(let i=k+1;i<storeys.length;i++){
+  const j=i-k-1,a0=theta-.05*j*Math.sin(Math.min(1,low*1.02)*Math.PI)*(hit<0?1:0)+crush*.055*Math.sin(j*2.4+.6),T=dir*a0,c=Math.cos(T),a=Math.sin(T)
+  const s=1-crush*(.1+.07*Math.sin(j*1.9)),side=crush*.42*Math.sin(j*2.7)
+  storeys[i].matrix.set(c*s,a,0,x-c*s*dir*W, -a*s,c,0,y+a*s*dir*W, 0,0,1,side, 0,0,0,1)
+  x+=a*h;y+=c*h
+ }
+}
 export function fracture(t,storeys,k,dir,l){
  // Local soft-storey failure leaves the upper block bearing on the crushed level.
- const local=l.weak===k+1
- if(local){
+ const local=l.topple||l.weak===k+1
+ if(l.topple)topple(t,storeys,k,dir,l,7)
+ else if(local){
   let drop=Math.min(1,t*t*2.1),tilt=dir*(.059*drop+.018*Math.sin(t*10)*drop*Math.exp(-t))
   let rebound=Math.max(0,t-.69)*Math.max(0,1.9-6*(t-.69))
   for(let i=k+1;i<storeys.length;i++){

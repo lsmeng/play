@@ -51,7 +51,17 @@ export function step(s,m,game){
  for(let k of ['hot','lock','buff'])if(s[k]>0)s[k]--
  s.tilt=Math.max(0,s.tilt-.28*d)
  if(!s.balls.length){
-  if(m&4)s.charge=Math.min(1,s.charge+1.45*d)
+  // The newcomer's table fires on any press. A saved ball fires itself.
+  const f=s.first
+  if(f&&(edge&~24||f.auto&&s.t>=f.auto)){
+   let b=ball(layout.launch,layout.start,0,0)
+   b.vx=-540-440*(f.t0?.55:f.charge);b.vy=-720-270*(f.t0?.55:f.charge)-rand(s)*55
+   if(f.t0){b.aim=HZ*4;b.sure=1}
+   f.t0||=s.t;f.auto=0;b.rail=1;s.balls.push(b);s.fire=s.t;s.charge=0;emit(s,'launch',268,850,.6)
+   m&=~3
+  }
+  else if(f);
+  else if(m&4)s.charge=Math.min(1,s.charge+1.45*d)
   else if(s.old&4){
    let b=ball(layout.launch,layout.start,-540-440*s.charge,-720-270*s.charge-rand(s)*55)
    if(s.level===9){b.y=330;b.vy=340}b.rail=1;s.balls.push(b);s.fire=s.t;emit(s,'launch',268,850,s.charge);s.charge=0
@@ -106,7 +116,7 @@ export function step(s,m,game){
    let j=bounce(b,line,w?.62:.28,w,power)
    if(j>65&&!b.touch){
     b.touch=13;emit(s,'brass',b.x,b.y,j)
-    if(Math.abs(w)>8){s.hits++;s.buff=HZ*3;s.strike=true
+    if(Math.abs(w)>8){if(s.first){b.aim=HZ*2;b.sure=0}s.hits++;s.buff=HZ*3;s.strike=true
      if(w*(line[2]-line[0])*(line[1]<500?-1:1)<0){
       b.precise=b.ready>=s.t?s.t+360:0;b.ready=0
       if(b.precise)emit(s,'draw',b.x,b.y)
@@ -143,8 +153,11 @@ export function step(s,m,game){
  s.balls=s.balls.filter(b=>b.y<935&&b.y>65||s.level!==9&&b.y<=65)
  if(!s.balls.length&&!s.end){
   s.strike=false
-  if(s.t-s.fire<HZ*5||s.ward){
-   if(s.t-s.fire>=HZ*5)s.ward=false
+  const gift=s.first&&s.t-s.first.t0<HZ*30
+  if(gift||s.t-s.fire<HZ*5||s.ward){
+   if(s.first)s.first.auto=s.t+110
+   if(gift)s.first.gifts++
+   if(!gift&&s.t-s.fire>=HZ*5)s.ward=false
    s.saves++;emit(s,'save')}
   else {s.out++;s.left--;emit(s,'drain');if(!s.left)s.end='loss'}
   s.hot=0

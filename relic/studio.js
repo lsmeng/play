@@ -75,7 +75,7 @@ export function setScene(scene,r,low){
   g.addColorStop(0,'#fff6af');g.addColorStop(.22,'#ffaf42bb');g.addColorStop(1,'#ff6b0800')
   c.fillStyle=g;c.fillRect(0,0,128,128)
  })
- mesh(lampbase,new T.PlaneGeometry(1.66,1.66),new T.MeshBasicMaterial({map:halo,color:new T.Color(3,2.1,1.3),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,-.12,1.34)
+ const glow=mesh(lampbase,new T.PlaneGeometry(1.66,1.66),new T.MeshBasicMaterial({map:halo,color:new T.Color(3,2.1,1.3),transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,-.12,1.34)
  let compass=group(a,4.71,1.51,.03);compass.rotation.z=.38
  disc(compass,M.brass,0,0,.12,1.13,.31);ring(compass,M.gold,0,0,.28,1.06,.075)
  disc(compass,M.dark,0,0,.29,1,.07);ticks(compass,.95,.34,72,.85);dial(compass,.72,.35,8,.16,0,j=>['N','NE','E','SE','S','SW','W','NW'][j])
@@ -111,7 +111,9 @@ export function setScene(scene,r,low){
  shadow(-3.89,3.8,.16,2.8,2.8,0)
  shadow(.19,-.32,.154,7.34,7.29,0,.99,.74)
  shadow(.66,-.83,.151,7.91,7,0,.71,.46)
- bake(a);a.userData.shadow=key.shadow;key.shadow.autoUpdate=false;key.shadow.needsUpdate=true;return a
+ bake(a);a.userData.shadow=key.shadow;const lampOn=M.lamp.color.clone(),beamOn=M.beam.color.clone();let was=1
+ a.userData.flame=e=>{if(e===was)return;was=e;M.lamp.color.copy(lampOn).multiplyScalar(e);M.beam.color.copy(beamOn).multiplyScalar(e);glow.material.color.setRGB(3*e,2.1*e,1.3*e)}
+ key.shadow.autoUpdate=false;key.shadow.needsUpdate=true;return a
 }
 export function lens(r,low){
  let out=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4})

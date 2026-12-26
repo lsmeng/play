@@ -4,7 +4,7 @@ const pad=n=>String(n).padStart(2,'0')
 export function panel(ui,page,o,stats,read,task){
  const l=+o.en,L=(a,b)=>l?b:a,btn=(id,name,active=false)=>'<button data-id="'+id+'" class="'+(active?'on':'')+'">'+name+'</button>'
  const pair=(name,ch)=>'<div class="line"><span>'+name+'</span><div class="pair">'+ch+'</div></div>'
- const back=btn('menu','‹　'+L('返回峰顶','Summit')),go=(key,title)=>'<button data-id="'+key+'" class="go">'+title+'<i>ENTER　❯❯</i></button>'
+ const back=btn('menu','‹　'+L('返回峰顶','Summit')),go=(key,title)=>'<button data-id="'+key+'" class="go">'+title+'<i><kbd>ENTER　</kbd>❯❯</i></button>'
  let earned=awards.filter(a=>(stats[a[2]]||0)>=a[3]).length,n=stats.steps||0
  let html='',title='',kicker='RIDGELINE　　/　　'+L('档案','FILE')+' 0'+o.slot+'　　'+n+' / '+(n<story?story:count)
  if(page==='journey'){
@@ -46,7 +46,9 @@ export function panel(ui,page,o,stats,read,task){
   html+=cycle('contrast',L('色弱辅助','Color assist'),value(o.contrast))
   html+=cycle('steady',L('减少晃动','Steady view'),value(o.steady))
   html+=cycle('expert',L('单场难度','Single run'),o.expert?L('专家','Expert'):L('普通','Normal'))
-  html+=pair(L('键位','Keys'),btn('keys',L('更改','Remap ›'))+btn('credits',L('制作名单','Credits ›')))
+  html+=cycle('pads',L('屏幕按键','Touch buttons'),value(o.pads))
+  html+=cycle('language',L('语言','Language'),L('中文','English'))
+  html+=pair(o.ui?.touch?L('关于','About'):L('键位','Keys'),(o.ui?.touch?'':btn('keys',L('更改','Remap ›')))+btn('credits',L('制作名单','Credits ›')))
  }else if(page==='keys'){
   title=L('键位','Controls')
   html+=Object.entries(o.bind).map(([k,v],j)=>pair((l?['Turn left','Turn right','Tuck / dive','Brake / lift','Jump','Flip']:['左转','右转','加速 / 俯冲','减速 / 拉起','起跳','空翻'])[j],btn('bind'+k,o.pending===k?L('按键…','Press key…'):v,true))).join('')

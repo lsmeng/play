@@ -1,5 +1,5 @@
 import {incursion} from './traffic.mjs'
-import {departures,fly,waveOff} from './corridor.mjs'
+import {departures,fly,waveOff,late} from './corridor.mjs'
 import {rewind,init,lock,special,advance,before} from './duty.mjs'
 // Flight deck simulation. Times in seconds. Only issue() accepts player orders.
 export const dt=.05, stations=['E','F','A','H','R','C','D','M']
@@ -85,6 +85,10 @@ export function crossing(s,p,to){
  return hold
 }
 export function conflict(s,p,to){
+ if(s.relief?.length&&s.layout[to]){
+  const d=duration(s,p.loc,to),kind=p.loc==='air'?'land':p.loc==='bay'?'raise':'taxi'
+  if(late(s,p,{kind,to,left:d,dur:d}))return 'passSoon'
+ }
  if(s.clearAt>s.t&&s.layout[p.loc]&&incursion(s,{...p,job:{kind:'taxi',to,left:duration(s,p.loc,to),dur:duration(s,p.loc,to)}},0,s.clearAt-s.t))return 'lifelineBusy'
  if(at(s,to,p))return 'occupied'
  if(p.loc==='bay')return ''
@@ -112,9 +116,9 @@ export function check(s,p,k){
  if((k==='C'||k==='D')&&need(p)!=='C')return 'prep'
  return rules(s,p,k)||conflict(s,p,k)
 }
-const duration=(s,a,k)=>a==='air'?6:a==='bay'?4:2+Math.abs(s.layout[a][0]-s.layout[k][0])/(s.perk===3?24:17)
+export const duration=(s,a,k)=>a==='air'?6:a==='bay'?4:2+Math.abs(s.layout[a][0]-s.layout[k][0])/(s.perk===3?24:17)
 function job(p,kind,to,dur,path=null){p.job={kind,to,left:dur,dur,path}}
-const waitable=['winding','noWire','occupied','traffic','lifelineBusy','busy','debris','wind','bridge','power','closed','wide','ice','blaze','silent','pair']
+const waitable=['winding','noWire','occupied','traffic','lifelineBusy','passSoon','busy','debris','wind','bridge','power','closed','wide','ice','blaze','silent','pair']
 export function issue(s,i,k,auto=false){
  if(s.end)return 'end'
  if(k==='rewind'||k==='pump')return rewind(s,k==='pump',event)

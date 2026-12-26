@@ -16,12 +16,20 @@ export function effect(k,play){
  if(k==='fan'||k==='dash')for(let j=0;j<6;j++)play(250+j*51,.27,.037,68+j*12)
  if(k==='shot')play(960,.12,.05,320)
  if(k==='road'||k==='burst'){play(87,.53,.31,28);play(121,.31,.23,66)}
+ if(k==='boom'){play(64,.9,.5,24);play(150,.45,.3,38);for(let j=0;j<5;j++)play(420-j*60,.22,.06,60)}
+ if(k==='nova')for(let i of [1,1.25,1.5,2])play(392*i,.7,.12)
+ if(k==='gong'){play(98,1.9,.3,92);play(147,1.6,.16,141);play(233,1.1,.08)}
+ if(k==='crack'){play(210,.12,.34,70);play(95,.3,.3,40)}
+ if(k==='clink')play(1480,.07,.05,1100)
+ if(k==='splash')play(520,.22,.07,140)
  if(k==='death')play(267,.11,.08,87)
  if(k==='bell'||k==='heal')for(let i of [1,2.01,3.26])play(392*i,1.4,.1/i)
+ if(k==='coin')for(let i of [0,1,2,3])setTimeout(()=>play(880*[1,1.25,1.5,2][i],.22,.11),i*70)
+ if(k==='news'){play(294,.7,.13);play(440,.5,.1);play(74,.6,.22,50)}
  if(k==='arc')play(1220,.15,.09,99)
 }
 export function audio(config,mute){
- let ctx,master,step=0,due=0,cool={}
+ let ctx,master,step=0,due=0,cool={},heard=0,self={}
  function wake(){
  if(mute||!window.AudioContext)return
  if(!ctx){ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination)}
@@ -35,9 +43,10 @@ export function audio(config,mute){
  }
  function update(g,n){
  if(!ctx||ctx.state!=='running')return
- let t=ctx.currentTime;master.gain.value=config.vol/10
+ let t=ctx.currentTime;master.gain.value=self.hush?0:config.vol/10
  if(t>=due){music(n,step++,voice);due=t+(n===12?.41:.32-.016*(n%5))}
+ if(g?.news&&g.news.t!==heard){heard=g.news.t;if(g.t-heard<1)effect('news',voice)}
  if(g)for(let e of g.fx)if(e.life>e.d-.04&&!(cool[e.k]>t)){effect(e.k,voice);cool[e.k]=t+.115}
  }
- return {wake,update,tap:()=>ctx&&voice(640,.24,.09,830)}
+ return Object.assign(self,{hush:false,wake,update,tap:()=>ctx&&voice(640,.24,.09,830)})
 }

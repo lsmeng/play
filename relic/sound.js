@@ -95,3 +95,21 @@ export function alarm(n){
  else if(n===2||n===8)for(let t of [0,.183,.577]){strike(112,.27,t);dust(529,.32,.19,t)}
  else for(let j=0;j<3;j++)bell((n+j)%5,.26*j,.08)
 }
+
+// 头两件对上的那一下。0:钟体苏醒,一串上行的铃;1:三只轮子咬紧、越转越快,匣子弹开
+export function awaken(i,d=0){
+ if(!enabled)return
+ strike(196,.26,d-.02);strike(98,.24,d)
+ pulse(72,.42,1.5,d,34,'sine');dust(120,.4,1.1,d)
+ if(i===0){
+  dust(900,.05,1.6,d+.1);dust(2600,.032,2.3,d+.35)
+  for(const [n,m] of [[0,50],[.02,57],[.05,62],[.09,66]])pulse(440*2**((m-69)/12),.052,5.2,d+.12+n,440*2**((m-69)/12),'sine',(n-.04)*6,.5)
+  ;[0,1,2,3,4].forEach((k,n)=>bell(k,d+.24+n*.21,.105))
+  bell(2,d+1.5,.08);bell(4,d+1.52,.08)
+  for(let k=0;k<16;k++)strike(1500+(k%2)*260,.018,d+.7+k*.19)
+ }else{
+  for(let k=0,x=d+.1;k<22;k++){strike(330+k*17,.05,x);x+=Math.max(.05,.17-k*.009)}
+  strike(140,.3,d+.62);dust(300,.3,.4,d+.62)
+  ;[1,3,4].forEach((k,n)=>bell(k,d+.95+n*.17,.11))
+ }
+}

@@ -67,7 +67,7 @@ export function finish(p,s){
  if(w){
   p.wins[key]=true;p.high[key]=Math.max(s.score,old)
   if(m===0){
-   if(!p.ghost[i]||s.score>old)p.ghost[i]={record:s.record,seed:s.seed0,score:s.score,t:s.t}
+   if(!p.ghost[i]||s.score>old)p.ghost[i]={record:s.record,seed:s.seed0,score:s.score,t:s.t,...s.first&&{first:1}}
    add(i)
    if(names.every((_,n)=>p.wins[n+'/0']))add(39)
   }

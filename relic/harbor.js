@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {M,V,PI,tau,mesh,box,disc,lathe,ring,band,sphere,line,group,gear,around,bake,print,screw,ticks,leaf,text,rng} from './shop.js'
+import {beacon} from './first.js'
 import {sites,N,tideSide,overflow,bearing,remaining,buoyCell,sinkAfter} from './watch.js'
 const draw=[]
 export function harbor(root,s){
@@ -146,6 +147,7 @@ draw[0]=({p,s,sync,live,key,chest,hull,pond})=>{
   disc(g,black,0,0,.119,.174,.076)
   text(g,0,0,.167,['I','II','III'][n],.241)
   let lamp=ring(g,gold,0,0,.16,.208,.034)
+  if(s.first)sync(beacon(p,x,y,n,s.v[1],s))
   sync(([pos,k],t)=>{
    lamp.material=k===n?M.lamp:k>n?light:steel
    g.position.z+=(pos===j?-.084-g.position.z:.066+Math.sin(t*3+n)*.019-g.position.z)*.16

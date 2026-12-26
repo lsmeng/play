@@ -1,6 +1,7 @@
 import {rigid} from './batch.mjs'
 import * as T from './vendor/three.webgpu.js'
 import {clamp,lerp,random} from './physics.mjs'
+import {kits} from './kits.mjs'
 const V=(...p)=>new T.Vector3(...p),up=V(0,1,0),tau=2*Math.PI
 function group(parent,x=0,y=0,z=0){
  let a=new T.Group();parent.add(a);a.position.set(x,y,z);return a
@@ -87,13 +88,14 @@ function panel(parent,fabric,w,edge,trim){
  }
  g.computeVertexNormals();return mesh(parent,g,fabric)
 }
-export function rider(fly,ghost=false){
+export function rider(fly,ghost=false,kit=0){
+ const look=kits[kit]||kits[0]
  const root=new T.Group(),pivot=group(root),body=group(pivot),head=group(body,0,.674,-.012)
  let cloth=makeCloth()
  function mat(color,roughness=.89,tex=true){
   return ghost?new T.MeshBasicMaterial({color:0x96fff8,transparent:true,opacity:.26,depthWrite:false}):new T.MeshStandardMaterial({color,roughness,side:T.DoubleSide,map:tex?cloth:null})
  }
- const red=mat(0xff351a),rust=mat(0xb71e0e),black=mat(0x172433),pants=mat(0x263e55),slate=mat(0x425563),snow=mat(0xfeeee1),rubber=mat(0x0e131c,.52,false),metal=mat(0x90a3b3,.31,false),lens=mat(0xfa6c19,.16,false),lime=mat(0xffb62b)
+ const red=mat(look.jacket),rust=mat(look.dark),black=mat(0x172433),pants=mat(look.pants),slate=mat(0x425563),snow=mat(0xfeeee1),shell1=mat(look.helmet),board=mat(look.board),tips=mat(look.tip),rubber=mat(0x0e131c,.52,false),metal=mat(0x90a3b3,.31,false),lens=mat(0xfa6c19,.16,false),lime=mat(0xffb62b)
  let torso=[]
  for(let j=0;j<=36;j++){
   let t=j/36,w=.193+.035*Math.sin(t*10)*.56+.066*Math.exp(-((t-.76)**2)*76)
@@ -152,7 +154,7 @@ export function rider(fly,ghost=false){
  }
  // Ski helmet with edge gasket, goggle band and paired vents
  oval(head,rubber,0,.071,-.011,.141,.159,.163)
- shell(head,fly?red:snow,[[.047,.142,.171],[.083,.151,.177],[.147,.149,.17],[.192,.133,.154],[.224,.096,.12],[.244,.054,.065],[.25,0,0]])
+ shell(head,fly?red:shell1,[[.047,.142,.171],[.083,.151,.177],[.147,.149,.17],[.192,.133,.154],[.224,.096,.12],[.244,.054,.065],[.25,0,0]])
  shell(head,black,[[.059,.154,.18],[.104,.156,.184]])
  oval(head,lens,0,.07,-.111,.155,.072,.093)
  line(head,snow,.003,[[-.113,.098,-.17],[-.043,.104,-.195],[.064,.099,-.189]])
@@ -196,7 +198,7 @@ export function rider(fly,ghost=false){
    line(hand,red,.005,[[.046*s,-.042,.015],[.052*s,-.016,-.02],[.039*s,.009,-.052]])
    cast(hand,[0,0,0],[s*.094,-.637,1.053],.018)
    cast(foot,[0,0,-1],[0,0,.8],.105)
-   ski(foot,rubber,red,snow)
+   ski(foot,rubber,board,tips)
    line(hand,metal,.009,[[0,.097,-.043],[s*.047,-.27,.505],[s*.094,-.637,1.053]])
    line(hand,black,.018,[[0,.084,-.059],[0,.012,.024],[0,-.078,.149]])
    let ring=group(hand,s*.088,-.589,.976)
@@ -261,10 +263,10 @@ export function rider(fly,ghost=false){
  function pose(p,menu=false){
   let {x,d,h,m,vx,v,lean:a,t}=p
   let floor=m.ground(x,d),slope=(m.ground(x+vx/v*.65,d+.65)-m.ground(x-vx/v*.65,d-.65))/1.3
-  let end=+(!['win','run'].includes(p.phase)),jump=fly?0:clamp(h*.72),bob=.014*Math.sin(t*8)+.009*Math.sin(d*.351)
+  let end=p.down>0?clamp(p.down*2.6):+(!['win','run'].includes(p.phase)),jump=fly?0:clamp(h*.72),bob=.014*Math.sin(t*8)+.009*Math.sin(d*.351)
   const tuck=menu?.135:clamp((v-11)/56+.28*Math.abs(a)+.51*p.land+.19*jump+.42*end)
   root.position.set(x,floor+h+(fly?.02:.079),-d)
-  root.rotation.y=-Math.atan2(vx,v)
+  root.rotation.y=-Math.atan2(vx,v)+(p.down>0?Math.max(0,p.down-.25)*7:0)
   pivot.position.y=fly?0:.84-.12*end
   pivot.rotation.order='XZY'
   pivot.rotation.x=fly?-Math.PI/2+Math.atan2(p.vy||-v*m.s,v):Math.atan(slope)*(1-jump*.7)+p.rot+.6*end

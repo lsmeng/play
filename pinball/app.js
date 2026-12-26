@@ -2,15 +2,18 @@ import {skies,weather} from './sky.js'
 let constellation=0
 import {setup} from './view.js'
 import {overlay} from './hud.js'
-import {tick,start,bot,names,labels} from './game.js'
+import {tick,start,opening,need,bot,names,labels} from './game.js'
 import {renown,glazes,blank,finish,today,daily,awards,schemes,tips,lores,route,relics,nextRun,playback} from './book.js'
 import {audio,fx,music} from './sound.js'
-const q=new URLSearchParams(location.search),muted=q.has('mute'),mobile=matchMedia('(pointer: coarse)').matches||innerWidth<800
+const q=new URLSearchParams(location.search),muted=q.has('mute'),touchMode=matchMedia('(pointer: coarse)').matches,mobile=touchMode||innerWidth<800
 const key='jade-3',get=(k,d)=>{try{return JSON.parse(localStorage.getItem(key+k))??d}catch{return d}}
 const defaults=['KeyA','KeyD','Space','KeyQ','KeyE','KeyW']
-let opt=get('opt',{en:0,vol:60,quality:mobile?.65:1,size:1,color:false,reduce:false,keys:[...defaults],slot:1})
-let p=get(opt.slot,blank()),en=opt.en,level=0,mode=0,s=start(),screen='title',parent='title',page=0,skill=0,selected=-1
+let opt=get('opt',{en:0,vol:60,quality:1,size:1,color:false,reduce:false,keys:[...defaults],slot:1})
+if(!get('opt'))opt.en=+!!window.startEnglish
+let p=get(opt.slot,blank()),en=opt.en,level=0,mode=0,s=start(),screen='title',parent='title',page=0,selected=-1
 let mask=0,pointer=0,pad=0,padUI=0,waiting=-1,ptr=new Map(),actions=[],nav=-1,tape,ghost,auto=false,manual=q.has('manual'),last=0,acc=0,failSave=false,recording=false
+// Newcomer flow. show: the fox waking (sim paused), held: waiting for the first flip.
+let show0=0,ease=0,held=0,want=0,force=0,forceT=0,tap=0,hand=touchMode?'touch':'key',born=0
 let view=await setup(world,q.has('gl')),ui=overlay(hud)
 await document.fonts.load('48px Brush')
 const F=(a,b)=>en?b:a,enterSound=()=>{if(!muted)audio(opt.vol)}
@@ -74,32 +77,42 @@ function launch(){
  if(mode===3){if(p.day===today())return home();p.day=today()}
  tape=p.ghost[level]
  let seed=[2,7].includes(mode)?tape.seed:mode===3?today():Math.floor(Math.random()*4294967295)
- s=start(level,mode===7?0:mode,seed,constellation);ghost=mode===2?start(level,0,seed):null
+ const taped=[2,7].includes(mode)&&tape.first
+ s=mode===7&&taped?opening():start(level,mode===7?0:mode,seed,constellation);ghost=mode===2?(taped?opening():start(level,0,seed)):null
+ if(mode===0&&!level&&!p.trained)return debut()
  if(mode!==7){p.save=null;save()}
- if(mode===0&&!level&&!p.trained){skill=0;lesson()}else play()
+ play()
+}
+// First visit: no menu. The ball is already on the plunger and any press fires it.
+function debut(){
+ level=mode=0;s=opening();ghost=null;p.simple=true;show0=ease=held=want=forceT=tap=0;born=performance.now()
+ play()
+}
+function newcomer(){
+ let fresh=a=>!a||!a.trained&&!a.feats?.length&&!Object.keys(a.wins||{}).length&&(!a.save||a.save.state?.first&&!a.save.state.stage)
+ try{if(Object.keys(localStorage).some(k=>/^jade-[12]/.test(k)))return false}catch{}
+ return [1,2,3].every(i=>fresh(get(i,null)))
 }
 function resume(){
  if(!p.save)return
  let r=p.save;s=r.state;mode=r.mode;level=s.level;constellation=s.sky||0;tape=p.ghost[level];ghost=null
- if(mode===2){ghost=start(level,0,tape.seed);while(!ghost.end&&ghost.t<s.t)playback(tape,ghost)}
+ if(mode===2){ghost=tape.first?opening():start(level,0,tape.seed);while(!ghost.end&&ghost.t<s.t)playback(tape,ghost)}
  if(s.end==='win'&&mode===8)return branch()
  play()
 }
-const lessonText=[
- ['蓄力发球','Launch','按住空格，看到右侧力条后松开。','Hold the launch key. Release when the meter fills.'],
- ['接住玉珠','Catch','长按接稳，松开看虚线，再击。金环亮时打回，撞靶加三千分。','Trap, release and aim along the dots. Flip with a gold ring and hit a target for 3,000.'],
- ['定住狐火','Bind','按唤灵。击中双箭标出的狐火，兽醒后每击先挥板蓄势。','Use spirit. Aim for the arrows. Charge each boss shot with a flip.']
-]
-function lesson(){
- init();let a=lessonText[skill]
- show('lesson',label(F('引路','Learn')+'  0'+(skill+1)+' / 03')+head(a[en])+text(a[2+en].replace('空格',code(opt.keys[2])))+label([code(opt.keys[2])+' / A',code(opt.keys[0])+' '+code(opt.keys[1])+' / LB RB',code(opt.keys[5])+' / X'][skill])+row(B(F('跳过教学','Skip'),()=>{p.trained=true;play()})+main(F('试一试','Try it'),play)),true)
-}
 function help(f){
  init()
- show('help',head(F('操盘','Controls'))+text(F('决战等红环唤灵破防，定击破两印。两次推进间前四次普通碰撞计分，150 秒内每省整秒奖千分。','Counter at red. Skill hits break two seals. First four rebounds per goal score. Save full seconds under 150s for 1,000 each.'))+text(F('按住蓄力，松开发球。长按接球，松开再击。双箭标出目标。开球五秒内掉珠免扣。','Hold and release to launch. Cradle, release and strike. Aim at the arrows. 5s launch save.'))+text(F('长按接稳出现金环，松开再击，出手后 1.5 秒内撞靶奖 3000 分，悬赏奖 12000。','Trap until the gold ring. Release, flip and hit a target in 1.5s for 3,000 or 12,000 in Bounty.'))+text(keylabels().map((a,i)=>a+' '+code(opt.keys[i])).join(' · '))+text(F('鼠标左右键挡板，中键唤灵。推台太快会锁板。','Mouse L/R flip, middle spirit. Excess nudging locks flippers.'))+text(F('手柄 LB/RB 挡板 · A 发球 · X 唤灵 · LT/RT 推台 · Start 暂停','Pad LB/RB flip · A launch · X spirit · LT/RT nudge · Start pause'))+back(f),true)
+ show('help',head(F('操盘','Controls'))+text(F('决战等红环唤灵破防，定击破两印。两次推进间前四次普通碰撞计分，150 秒内每省整秒奖千分。','Counter at red. Skill hits break two seals. First four rebounds per goal score. Save full seconds under 150s for 1,000 each.'))+text(F('按住蓄力，松开发球。长按接球，松开再击。双箭标出目标。开球五秒内掉珠免扣。','Hold and release to launch. Cradle, release and strike. Aim at the arrows. 5s launch save.'))+text(F('长按接稳出现金环，松开再击，出手后 1.5 秒内撞靶奖 3000 分，悬赏奖 12000。','Trap until the gold ring. Release, flip and hit a target in 1.5s for 3,000 or 12,000 in Bounty.'))+(touchMode?text(keylabels().join(' · ')):text(keylabels().map((a,i)=>a+' '+code(opt.keys[i])).join(' · '))+text(F('鼠标左右键挡板，中键唤灵。推台太快会锁板。','Mouse L/R flip, middle spirit. Excess nudging locks flippers.'))+text(F('手柄 LB/RB 挡板 · A 发球 · X 唤灵 · LT/RT 推台 · Start 暂停','Pad LB/RB flip · A launch · X spirit · LT/RT nudge · Start pause')))+back(f),true)
 }
 function play(){
- init();screen='play';menu.className='';menu.innerHTML='';clear();last=performance.now();acc=0;touchUI();remember()
+ init();lead=0;screen='play';menu.className='';menu.innerHTML='';clear();last=performance.now();acc=0;touchUI();remember()
+}
+let lead=0
+// How close the last attempt came, in hits.
+function shortBy(){
+ let n=need(s)-s.progress,part=(s.hunt?4:s.stage+1)
+ if(s.hunt)return F('只差 '+n+' 下就收服'+names[level][2],n===1?'One hit from taming it':n+' hits from taming it')
+ return F('闯到第 '+part+' 阵，共四阵。这一阵'+(n<3?'只差 ':'还差 ')+n+' 下','Round '+part+' of 4, '+(n===1?'one hit short':n+' hits to go'))
 }
 function advice(){
  return s.hunt?F('红环出现时唤灵反击。撞兽身后挥板回击，定击可破两印。','Counter with Spirit at red. Hit the beast and flip again. A skill hit breaks two seals.'):tips[level][en]
@@ -113,11 +126,12 @@ function pause(){
 }
 function pausePanel(){screen='play';pause()}
 function end(){
- init();let w=s.end==='win'
+ show0=0;init();let w=s.end==='win'
  if(mode===7){return show('result',head(F('回响终了','Replay complete'))+text(s.score)+back(map),true)}
  let got=finish(p,s);selected=-1
  if(mode===8&&w&&s.path.length<9){p.save={state:s,mode};save();return branch()}
- save()
+ p.trained=true;if(w&&!level)p.simple=false
+ save();lead=performance.now()+450
  let outcome=!w?({heat:F('山火燎原','Forest burned'),axe:F('城防已破','Wall fell'),time:F('时辰已到','Time expired')}[s.reason]||F('玉珠散尽','Out of balls')):mode===2?(s.score>tape.score?F('胜过影子','Ghost beaten'):F('未超越影子','Ghost holds')):F('封印已成','Seal restored')
  let c=label(names[level][2+en]+'  ·  '+labels[mode][en])+head(outcome)
  c+='<span class="stamp">'+(en?'✦':'狐龟夔日山龙焰海战夜'[level])+'</span>'+head(s.score)
@@ -126,8 +140,10 @@ function end(){
  if(got.length)c+=label(got.map(n=>awards(en)[n]).join('  /  '))
  if(w){let a=glazes.find(e=>e[2]>renown(p));if(a)c+=text(F('下一釉彩 · ','Next glaze · ')+a[en]+'　'+renown(p)+' / '+a[2])}
  if(w&&mode===0&&level===9)c+=text(p.feats.includes(39)?F('日轮浮出海面。十方有了晨昏，守夜的烛龙终于睡去。','The sun rises. Dusk returns. The sleepless dragon can rest.'):F('烛龙睁眼，十方还有未归之印。','The dragon wakes. Other seals await.'))
- if(!w)c+=text(advice())
- c+=row((mode!==3?main(w&&mode===0&&level<9?F('下一域','Next'):F('再来','Retry'),()=>{if(w&&mode===0&&level<9){level++;intro()}else launch()}):'')+B(mode===9?labels[9][en]:F('选台','Atlas'),mode===9?skyMenu:map)+B(F('标题','Title'),home))
+ if(!w)c+=text(shortBy())+label(advice())
+ const onward=w&&mode===0&&level<9
+ if(onward)c+=text(F('下一域 · ','Next: ')+names[level+1][en]+' · '+names[level+1][2+en])+label(lores[level+1][en])
+ c+=row((mode!==3?main(onward?F('去','Go to ')+names[level+1][en]:F('再来一局','Play again'),()=>{if(onward)level++;launch()}):'')+B(mode===9?labels[9][en]:F('选台','Atlas'),mode===9?skyMenu:map)+B(F('标题','Title'),home))
  show('result',c,true)
 }
 function branch(){
@@ -168,9 +184,11 @@ function touchUI(){
  touch.firstChild.onclick=pause
  if(mode===7)return
  if(mobile||innerWidth/innerHeight<1.26){
-  for(let [j,i] of [0,3,5,2,4,1].entries()){
+  const few=s.first&&!s.stage?[0,-1,1]:s.first?[0,5,1]:null
+  for(let [j,i] of (few||[0,3,5,2,4,1]).entries()){
+   if(i<0)continue
    let b=document.createElement('button');b.textContent=keylabels()[i];b.dataset.bit=1<<i
-   b.style.left=(j*16.55+.4)+'%';b.style.width='16.3%';touch.append(b)
+   b.style.left=(few?j*33.3+.4:j*16.55+.4)+'%';b.style.width=few?'32.4%':'16.3%';touch.append(b)
   }
  }
 }
@@ -188,6 +206,7 @@ function navigate(d){
  list[nav].scrollIntoView({block:'nearest'})
 }
 function accept(){
+ if(performance.now()<lead)return
  activate(menu.querySelector('button.nav')||menu.querySelector('.primary:not(:disabled)')||menu.querySelector('button:not(:disabled)')||menu)
 }
 function esc(){
@@ -211,21 +230,29 @@ onkeydown=e=>{
   settings();return
  }
  if(e.code==='Escape')return esc()
- if(screen==='play')mask|=bit(e.code)
+ if(screen==='play'){hand='key';let v=bit(e.code)||(s.first&&!s.balls.length?4:0);mask|=v;press(v)}
  else if(e.code==='Enter'||e.code==='Space')accept()
  else if(e.code.startsWith('Arrow'))navigate(['ArrowUp','ArrowLeft'].includes(e.code)?-1:1)
 }
-onkeyup=e=>mask&=~bit(e.code)
+onkeyup=e=>mask&=~(bit(e.code)||4)
+// Short taps must survive a paused or slowed frame.
+function press(v){
+ if(!s.first||!v)return
+ const t=performance.now()
+ if(show0){if(t-show0>700&&t-show0<2100)show0=t-2100;return}
+ tap|=v
+ if(held>0&&(v&want||hand!=='key'&&v&3)){force=want;forceT=44;held=-1}
+}
 oncontextmenu=e=>e.preventDefault()
 function pointers(){pointer=[...ptr.values()].reduce((a,b)=>a|b,0)}
 onpointerdown=e=>{
  if(screen!=='play'||e.target.classList.contains('pause'))return
  enterSound()
  let value=Number(e.target.dataset.bit)||(e.pointerType==='mouse'?[1,32,2][e.button]:e.clientX<innerWidth*.5?1:2)
- if(value){e.target.setPointerCapture(e.pointerId);ptr.set(e.pointerId,value);pointers();e.target.classList.add('held')}
+ if(value){hand=e.pointerType==='mouse'?'mouse':'touch';press(value);e.target.setPointerCapture(e.pointerId);ptr.set(e.pointerId,value);pointers();e.target.classList.add('held')}
 }
 onpointerup=onpointercancel=e=>{ptr.delete(e.pointerId);pointers();e.target.classList.remove('held')}
-onblur=()=>{if(!auto&&!manual)pause();clear()}
+onblur=()=>{if(!(s.first&&!s.first.t0)&&!auto&&!manual)pause();clear()}
 onpagehide=remember
 function controller(){
  let gp=navigator.getGamepads?.()[0];if(!gp){pad=padUI=0;return}
@@ -247,36 +274,47 @@ function advance(m){
  if(!muted)for(let [k,x,y,n] of s.events)fx(k,n,s.combo)
  if(recording)for(let [k,x,y,n] of s.events)window.track.push([window.clock,k,n,s.combo])
  if(s.end&&!manual&&!auto)return end()
- if(!manual&&!auto&&mode===0&&!level&&!p.trained&&((skill===0&&s.balls.length)||(skill===1&&s.hits)||(skill===2&&s.pulses))){
-  if(++skill<3)lesson()
-  else{p.trained=true;save()}
- }
+ if(s.events.some(e=>e[0]==='fox')){show0=performance.now();p.trained=true;save();touchUI()}
  if(!auto&&!manual&&s.t%480===0)remember()
 }
+// First stroke of a newcomer: time slows as the ball comes down and waits for the flip.
+function pace(n){
+ if(!s.first||mode===7||auto)return 1
+ if(n<ease)return Math.max(.25,1-.75*(ease-n)/600)
+ let b=s.balls[0];want=0
+ if(s.stage||s.hits||held<0||!b||b.rail||b.vy<0||b.y<560||Math.abs(b.x)>150){if(held>0)held=0;return 1}
+ want=b.x<0?1:2
+ if(b.y<782)return 1-(b.y-560)/222*.72
+ held||=n
+ if(n-held>7000){held=-1;return 1}
+ return 0
+}
 function draw(now){
+ let wake=show0?(now-show0)/1000:-1
+ view.cue={wake,swoop:s.first&&born&&screen==='play'?(now-born-(s.first.t0?-900:700))/1300:1}
  let v=view.draw(s,['title','slots','collection','credits','map','intro'].includes(screen),opt.quality,opt.reduce,now,ghost,glazes[p.glaze||0])
- ui.draw(s,v,opt,ghost,opt.keys.map(code),['play','pause','result','lesson'].includes(screen))
- 
+ ui.draw(s,v,opt,ghost,touchMode?[...keylabels(),'Ⅱ']:opt.keys.map(code),['play','pause','result'].includes(screen),!s.level&&!s.mode&&(p.simple||s.first)&&{idle:screen!=='play',hand,want,held:held>0,wake,now})
 }
 function frame(n){
  if(manual)return
  controller()
- acc+=Math.min(.10,(n-last)*.001);last=n
+ if(show0&&n-show0>2800){show0=0;ease=n+600}
+ acc+=show0?0:Math.min(.10,(n-last)*.001)*pace(n);last=n
  if(screen==='play'){
-  while(acc>=1/240&&screen==='play'&&!s.end){
+  while(acc>=1/240&&screen==='play'&&!s.end&&!show0){
    if(auto&&s.t%4===0)mask=bot(s)
-   advance(mask|pointer|pad);acc-=1/240
+   advance(mask|pointer|pad|tap|(forceT>0&&forceT--?force:0));tap=0;acc-=1/240
   }
  }else acc=0
  if(!muted)music(screen==='play'?s.level:10,s.stage===2&&screen==='play')
  draw(n);requestAnimationFrame(frame)
 }
-home()
+newcomer()&&!manual&&!q.has('auto')&&!q.has('title')?debut():home()
 window.live={
  get s(){return s},get page(){return screen},get options(){return opt},get profile(){return p},get renderer(){return view.renderer.info.render},get memory(){return view.renderer.info.memory},
  load(l,m=0,seed=73,id=0){level=l;mode=m;constellation=id;s=start(l,m,seed,id);ghost=null;screen='play';menu.className='';menu.innerHTML=touch.innerHTML='';clear();return s},
  step(n=4){for(let i=0;i<n&&!s.end;i++){if(!(s.t%4))mask=bot(s);advance(mask)}},
- draw(t=s.t/240*1000){draw(t)},home,map,pause,play,finish:end,launch,settings,slots,collection,credits,
+ draw(t=s.t/240*1000){draw(t)},home,map,pause,play,debut,finish:end,launch,settings,slots,collection,credits,
  set record(v){recording=v},get mode(){return mode},
  set auto(v){auto=v},get auto(){return auto}
 }

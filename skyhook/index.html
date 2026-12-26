@@ -1,4 +1,44 @@
 <!doctype html>
 <html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="robots" content="noindex"><title>凌霄</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"></head>
-<body><canvas id="world"></canvas><canvas id="ui"></canvas><main id="menu"><h1>凌霄</h1></main><div id="touch" hidden></div><script type=module src="./main.mjs"></script></body></html>
+<meta name="robots" content="noindex"><title>凌霄</title><!--share--><meta name="description" content="Swing on a grappling line between old cities in the clouds, racing the ghost of your last run. 在云上古城之间用飞索荡行,和自己上一趟的影子赛跑。"><meta property="og:type" content="website"><meta property="og:site_name" content="试玩间 · Playtest Room"><meta property="og:title" content="凌霄 · Skycord"><meta property="og:description" content="Swing on a grappling line between old cities in the clouds, racing the ghost of your last run. 在云上古城之间用飞索荡行,和自己上一趟的影子赛跑。"><meta property="og:url" content="https://lsmeng.github.io/play/skyhook/"><meta property="og:image" content="https://lsmeng.github.io/play/share/skyhook.jpg?v=4798495c"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="凌霄 · Skycord"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="凌霄 · Skycord"><meta name="twitter:description" content="Swing on a grappling line between old cities in the clouds, racing the ghost of your last run. 在云上古城之间用飞索荡行,和自己上一趟的影子赛跑。"><meta name="twitter:image" content="https://lsmeng.github.io/play/share/skyhook.jpg?v=4798495c"><!--/share--><link rel="icon" href="data:,"><link rel="stylesheet" href="./g6ebc2a30/style.css"><link rel="modulepreload" href="./g6ebc2a30/main.js">
+<style>.en .slips u{top:auto;bottom:.4em}@media(max-height:500px){.en .scrolls .on b{font-size:15px}.en .slips u{font-size:.6em;right:.4em}}
+#load p{white-space:nowrap}#load small{display:block;margin:.5em 0 0!important;font-size:.8em;opacity:.85;font-variant-numeric:tabular-nums}
+#load.idle i{transform:scaleX(.06)!important;animation:idle 1.4s ease-in-out infinite alternate}#load.work i{animation:idle 1s ease-in-out infinite alternate}
+@keyframes idle{from{opacity:.45}to{opacity:1}}
+.shell{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:#170c0ae0;padding:5vh 6vw}
+.shell div{max-width:27em;padding:1.5em 1.8em;background:#e9d6b2;color:#33190f;border:1px solid #b3402e;font-size:max(17px,1em);line-height:1.55}
+.shell p{color:#33190f;margin:0 0 .5em;max-width:none}.shell p+p{font-size:.85em;color:#6a4a38}
+.shell button{margin:.5em .6em 0 0;padding:.35em 1.3em;background:#b7251e;color:#fff4e0;text-align:center}.shell button+button{background:none;color:#5a2c1c;border:1px solid #5a2c1c66}
+.shell button:enabled:hover{background:#d23525;color:#fff4e0}.shell button:before{display:none}
+.shell p,.shell button{font-family:"Kaiti SC",STKaiti,KaiTi,"PingFang SC","Microsoft YaHei",sans-serif}
+.lang{position:absolute!important;right:2.2vw;top:2.4vh;margin:0!important;font-size:1em!important}
+#turn{display:none}@media(orientation:portrait) and (pointer:coarse){html:not(.up) #turn{display:flex}}
+</style></head>
+<body><!--share-img--><img src="../share/skyhook-s.jpg?v=8e9d0ebc" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><canvas id="world"></canvas><canvas id="ui"></canvas><main id="menu" class="home"><div class="banner"><h1>凌霄</h1></div><div id="load" class="idle"><p>点灯　Loading</p><b><i></i></b><small></small></div></main><div id="touch" hidden></div>
+<div id="turn" class="shell"><div><p>请把手机横过来，看得远，也好按。</p><p>Please turn your phone sideways.</p><button onclick="document.documentElement.classList.add('up')">就这样玩　Play upright</button></div></div>
+<noscript><div class="shell"><div><p>这个游戏要打开 JavaScript 才能玩。</p><p>Please enable JavaScript to play.</p></div></div></noscript>
+<script>
+// 外壳:进度、出错时的一句话和重试。写成老语法,老浏览器也能看到提示
+(function(){
+ var open=null,ready=false,$=function(q){return document.querySelector(q)}
+ function card(zh,en,label,fn){
+  if(open)return open
+  var s=document.createElement('div');s.className='shell';s.id='oops';s.innerHTML='<div role="alert"><p>'+zh+'</p><p>'+en+'</p><button>'+label+'</button></div>'
+  document.body.appendChild(s);open=s;s.querySelector('button').onclick=function(e){e.stopPropagation();document.body.removeChild(s);open=null;fn()};return s
+ }
+ var again=function(){location.reload()},waiting=[]
+ window.boot={
+  bar:function(k,got,all){var l=$('#load');if(!l)return;l.className='';l.querySelector('i').style.transform='scaleX('+Math.max(.02,k).toFixed(3)+')';l.querySelector('small').textContent=(got/1e6).toFixed(1)+' / '+(all/1e6).toFixed(1)+' MB'},
+  work:function(){var l=$('#load');if(!l)return;l.className='work';l.querySelector('i').style.transform='none';l.querySelector('small').textContent='布置云城　Setting the scene'},
+  done:function(){ready=true},
+  // 几个文件一起断,只出一张卡;点了就都接着下
+  ask:function(){return new Promise(function(ok){waiting.push(ok);card('网断了一下，有文件没下来。看看网络，再点重试，已经下好的不用重来。',"Connection lost. Check your network, then retry. Files already downloaded are kept.",'重试　Retry',function(){var w=waiting;waiting=[];w.forEach(function(f){f()})})})},
+  stuck:function(e){console.warn(e&&e.message?e.message+'\n'+e.stack:e);card('这个浏览器打不开三维画面。请换新版 Chrome、Edge、Firefox 或 Safari，并确认开着硬件加速。','3D graphics could not start. Please use a current Chrome, Edge, Firefox or Safari with hardware acceleration on.','再试一次　Try again',again);return new Promise(function(){})},
+  lost:function(){card('显卡断开了，画面停了。进度已经存好，点一下重新打开。',"The graphics device was reset. Your progress is saved. Reload to continue.",'重新打开　Reload',again)},
+  miss:function(){card('网断了一下，游戏没下来。看看网络，再点重试。',"The game did not finish downloading. Check your network, then retry.",'重试　Retry',again)}
+ }
+ window.addEventListener('error',function(e){if(!ready&&e.error)boot.stuck(e.error)})
+ window.addEventListener('unhandledrejection',function(e){if(!ready)boot.stuck(e.reason)})
+ if(!window.DecompressionStream||!window.WebGL2RenderingContext)boot.stuck('缺 WebGL2 或 DecompressionStream')
+})()
+</script><script type="module" src="./g6ebc2a30/main.js" onerror="boot.miss()"></script></body></html>

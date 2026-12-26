@@ -3,7 +3,7 @@ import {height} from './layout.js'
 import {skyHud,skies} from './sky.js'
 import {aim,names,goal,power,need,labels} from './game.js'
 let bone='#fff1cc',gold='#eec383',jade='#85ffe1',red='#ff915c'
-const brush='Brush,serif',song='"Noto Serif CJK SC",serif',sans='system-ui,sans-serif'
+const brush='Brush,serif',song='"Noto Serif CJK SC",serif',sans='system-ui,sans-serif',type='"Noto Serif CJK SC","Songti SC",Georgia,serif'
 export function overlay(canvas){
  let shotGuide=0
  let g=canvas.getContext('2d'),tails=[],prev=0,tag='',notice=0,points=[]
@@ -27,9 +27,137 @@ export function overlay(canvas){
    if(['wake','tilt','save','drain','break'].includes(k)){tag=k;notice=s.t+270}
   }
  }
- function draw(s,v,settings,ghost,keys,playing=true){
+ // One line of help with key caps set inline: 'Press [A] to flip'.
+ function line(t,x,y,size,col,lit=0){
+  let parts=t.split(/(\[[^\]]+\])/).filter(Boolean),gap=size*.3
+  const face=a=>a[0]==='['?'600 '+size*.86+'px '+sans:size+'px '+type
+  let wide=parts.map(a=>{g.font=face(a);return a[0]==='['?Math.max(size*1.5,g.measureText(a.slice(1,-1)).width+size*.9)+gap*2:g.measureText(a).width})
+  let X=x-wide.reduce((a,b)=>a+b,0)/2
+  g.textBaseline='middle';g.textAlign='center'
+  parts.forEach((a,i)=>{
+   if(a[0]==='[')cap(X+wide[i]/2,y,a.slice(1,-1),size*.86,wide[i]-gap*2,lit)
+   else{g.font=face(a);g.fillStyle=col;g.fillText(a,X+wide[i]/2,y+size*.04)}
+   X+=wide[i]
+  })
+ }
+ function widthOf(t,size){g.font=size+'px '+type;return g.measureText(t.replace(/[[\]]/g,'')).width+(t.split('[').length-1)*size*1.5}
+ function cap(x,y,t,size,w,lit=0){
+  g.font='600 '+size+'px '+sans;let h=size*1.85;w=Math.max(w||g.measureText(t).width+size*.9,h)
+  g.beginPath();g.roundRect(x-w/2,y-h/2+size*.16,w,h,size*.34);g.fillStyle='#5d4427';g.fill()
+  g.beginPath();g.roundRect(x-w/2,y-h/2+size*.16*lit,w,h,size*.34);g.fillStyle=lit?'#ffd98c':'#fff1cc';g.fill()
+  g.fillStyle='#1b1712';g.font='600 '+size+'px '+sans;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+size*(.05+.16*lit))
+ }
+ // What a newcomer needs right now, in one short sentence.
+ function coach(s,en,nov,keys){
+  const F=(a,b)=>en?b:a,touch=nov.hand==='touch',mouse=nov.hand==='mouse',f=s.first,k='['+keys[5]+']'
+  if(!s.balls.length){
+   if(f&&!f.t0)return touch?F('点一下屏幕，发球','Tap anywhere to launch'):F('按 ['+keys[2]+'] 或点鼠标，发球','Press ['+keys[2]+'] or click to launch')
+   if(f?.auto)return F('送你一颗，接着来','Free ball. Keep going.')
+   if(f)return touch?F('点一下，再发一颗','Tap for the next ball'):F('按 ['+keys[2]+']，再发一颗','Press ['+keys[2]+'] for the next ball')
+   return F('按住 ['+keys[2]+'] 蓄力，松手发球','Hold ['+keys[2]+'], let go to launch')
+  }
+  if(nov.want){
+   let l=nov.want===1
+   if(touch)return l?F('点左边，把球打回去','Tap the left side to flip'):F('点右边，把球打回去','Tap the right side to flip')
+   if(mouse)return F('点一下，把球打回去','Click to flip')
+   return F('按 ['+keys[l?0:1]+']，把球打回去','Press ['+keys[l?0:1]+'] to flip')
+  }
+  let n=need(s)-s.progress
+  if(f&&!s.stage)return n>2?F('点亮三盏灯，唤醒石狐','Light 3 lanterns to wake the stone fox'):F('再点亮 '+n+' 盏，石狐就醒',n>1?n+' more lanterns to wake the fox':'One more lantern wakes the fox')
+  if(s.hunt){
+   if(s.magic)return s.strike?F('撞那只狐狸！','Hit the fox!'):F('用挡板打一下球，再撞它','Flip the ball, then hit it again')
+   if(s.cooldown)return F('按早了，等红圈','Too early. Wait for the red ring.')
+   return warning(s)?F('现在按 '+k+'！','Press '+k+' now!'):F('等圈变红，再按 '+k,'When the ring turns red, press '+k)
+  }
+  if(s.stage===1){
+   if(!s.pulses)return F('按 '+k+' 定住狐火，再打亮的那盏','Press '+k+' to hold the light still, then hit it')
+   return F('打亮的那盏，还差 '+n+' 下','Hit the lit lantern, '+n+' to go')
+  }
+  if(!s.stage)return F('打亮的那盏，还差 '+n+' 下','Hit the lit lantern, '+n+' to go')
+  if(!s.strike)return F('先用挡板打一下球','Flip the ball first')
+  if(s.magic)return F('狐心露出来了，打它！','Its heart is open. Hit it!')
+  let left=Math.ceil(s.cooldown/240)
+  return left?F('等 '+left+' 秒，'+k+' 就能再用',k+' is ready in '+left):F('按 '+k+'，逼出狐心','Press '+k+' to bare its heart')
+ }
+ function novice(s,v,nov,settings,keys,u,wide){
+  let {at}=v,w=world.width,h=world.height,en=settings.en,F=(a,b)=>en?b:a,px=w/innerWidth,t=nov.now/1000,f=s.first
+  let beat=(1+Math.sin(t*6))/2,fresh=f&&!f.t0
+  let ramp=(a,b)=>Math.max(0,Math.min(1,(nov.wake-a)/(b-a))),away=nov.wake<0?0:ramp(0,.3)*(1-ramp(2.5,2.7)),title=nov.wake<0?0:ramp(0,.3)*(1-ramp(2.2,2.48)) // the title is gone before the hint returns
+  g.globalAlpha=1-away
+  // Caps on the table itself, so the first moves need no reading.
+  if(nov.hand!=='touch'&&f&&!nov.idle){
+   let size=Math.max(23*u,12*px)
+   if(fresh){
+    let [x,y]=at(352,800,30);g.font='600 '+size*1.25+'px '+sans;let cw=g.measureText(keys[2]).width+size*1.5;cap(x+cw/2,y+beat*6*u,keys[2],size*1.25,cw,beat>.8?1:0)
+    let [X,Y]=at(322,640,40);g.strokeStyle=jade;g.lineWidth=7*u;g.lineCap='round'
+    for(let i=0;i<3;i++){g.globalAlpha=(1-away)*(.45+.55*Math.max(0,Math.sin(t*5-i*.9)));let z=Y-i*30*u,q=X-i*5*u;g.beginPath();g.moveTo(q-17*u,z+15*u);g.lineTo(q,z);g.lineTo(q+17*u,z+15*u);g.stroke()}
+    g.globalAlpha=1-away
+   }else if(!s.stage&&s.balls.length)for(let i of [0,1]){
+    let on=nov.want===i+1,[x,y]=at((i?1:-1)*216,922,0)
+    g.globalAlpha=(1-away)*(on?1:.55)
+    cap(x,y+(on?beat*5*u:0),nov.hand==='mouse'?F(i?'右键':'左键',i?'R click':'L click'):keys[i],on?size*1.35:size,0,on&&beat>.6?1:0)
+   }
+   g.globalAlpha=1-away
+  }
+  if(nov.held&&nov.want){
+   let i=nov.want-1,b=s.balls[0],[x,y]=at(b.x,b.y,20)
+   g.strokeStyle='#ffd98c';g.lineWidth=5*u;g.beginPath();g.arc(x,y,(30+16*beat)*u,0,7);g.stroke()
+  }
+  let text=nov.idle?'':coach(s,en,nov,keys),need3=need(s)
+  if(wide){
+   let U=Math.min(w/1640,u),x=w*.132,X=w-x,max=Math.min(x*1.77,412*U)
+   if(en){say('JADE',x,h*.2,66*U,bone,'Georgia,serif',max);say('ORRERY',x,h*.2+68*U,66*U,bone,'Georgia,serif',max)}
+   else say('山海弹珠',x,h*.225,86*U,bone,brush,max)
+   if(!fresh){
+    let S=Math.max(1,17*px/(27*U))
+    say(String(s.score),x,h*.43,72*U,bone,'Georgia,serif',max)
+    say(s.hot&&s.combo>1?F('连击 × ','CHAIN × ')+s.combo:F('得分','SCORE'),x,h*.43+62*U,26*U*Math.min(S,1.5),gold,sans)
+    say('● '.repeat(s.left).trim(),x,h*.6,26*U,bone,sans,max);say(F('剩余的球','Balls left'),x,h*.6+42*U,22*U*Math.min(S,1.6),gold,sans)
+    for(let i=0;i<need3;i++){
+     let q=X+(i-(need3-1)/2)*70*U,y=h*.225,lit=i<s.progress
+     g.beginPath();g.moveTo(q,y-(lit?34:20)*U);g.quadraticCurveTo(q+30*U,y+6*U,q,y+22*U);g.quadraticCurveTo(q-30*U,y+6*U,q,y-(lit?34:20)*U)
+     if(lit){g.fillStyle='#ff9b3d';g.fill()}g.lineWidth=2.5*U;g.strokeStyle=lit?'#ffe2a0':'#e4c992a0';g.stroke()
+    }
+    if(s.stage||s.hunt)say(F('第 '+(s.hunt?4:s.stage+1)+' 阵 / 共 4 阵','Round '+(s.hunt?4:s.stage+1)+' of 4'),X,h*.225+66*U,28*U,gold,song,max)
+   }
+   if(nov.hand!=='touch')say((keys[6]||'Esc')+'   '+F('菜单','Menu'),X,h*.94,Math.max(20*U,11*px),gold,sans)
+   let size=Math.max(34*U*settings.size,15*px),room=w*(innerHeight<520?.4:.62)
+   size*=Math.min(1,room/widthOf(text,size));let y=h-size*1.25,half=widthOf(text,size)/2+size*2.4
+   if(!text)return g.globalAlpha=1
+   let bg=g.createLinearGradient(w/2-half,0,w/2+half,0)
+   for(let [q,c] of [[0,'#06151c00'],[.2,'#06151cf2'],[.8,'#06151cf2'],[1,'#06151c00']])bg.addColorStop(q,c)
+   g.fillStyle=bg;g.fillRect(w/2-half,y-size*1.05,half*2,size*2.1)
+   line(text,w/2,y,size,s.hunt&&warning(s)?'#ffb08a':bone,beat>.8?1:0)
+  }else{
+   say(fresh?F('山海弹珠','JADE ORRERY'):s.score+'   '+'●'.repeat(s.left),w/2,30*px,(fresh?30:22)*px,bone,fresh&&!en?brush:'Georgia,serif',w*.7)
+   let size=20*px*settings.size;size*=Math.min(1,w*.94/widthOf(text,size));line(text,w/2,74*px,size,bone,beat>.8?1:0)
+  }
+  g.globalAlpha=1
+  if(title){
+   let q=nov.wake,[x,y]=at(0,20,60),r=h*.75,k=title
+   let dark=g.createRadialGradient(x,y,r*.3,x,y,r*1.25);dark.addColorStop(0,'#02080a00');dark.addColorStop(1,'#02080aee')
+   g.globalAlpha=k;g.fillStyle=dark;g.fillRect(0,0,w,h)
+   if(q>.42){
+    let e=q-.42,flash=Math.max(0,1-e*4);if(flash){g.globalAlpha=flash*.55;g.fillStyle='#ffe9b8';g.fillRect(0,0,w,h)}
+    g.lineWidth=6*u;for(let j of [0,.18]){let z=e-j;if(z>0&&z<1){g.globalAlpha=(1-z)**2;g.strokeStyle=j?jade:gold;g.beginPath();g.arc(x,y,(120+620*Math.sqrt(z))*u,0,7);g.stroke()}}
+    let word=en?['NINE TAILS']:[...'九尾狐'],big=Math.min(en?118*u:190*u,w*(en?.13:.24)),Y=h*(wide?.83:.72)
+    word.forEach((c,i)=>{
+     let z=Math.max(0,Math.min(1,(e-.12-i*.11)/.2));if(!z)return
+     g.globalAlpha=z*k;let S=big*(1.7-.7*(1-(1-z)**3)),X=w/2+(i-(word.length-1)/2)*big*1.12
+     g.lineWidth=big*.05;g.strokeStyle='#0b0f10cc';g.font=S+'px '+(en?'Georgia,serif':brush);g.textAlign='center';g.textBaseline='middle';g.strokeText(c,X,Y)
+     say(c,X,Y,S,bone,en?'Georgia,serif':brush,w*.92)
+    })
+    if(e>.6){g.globalAlpha=Math.min(1,(e-.6)*4)*k;let sub=F('三盏狐火，唤醒了它','Three flames, and it wakes'),Z=Math.max(big*.21,15*px);g.font=Z+'px '+song;g.lineWidth=Z*.4;g.strokeStyle='#0b0f10';g.strokeText(sub,w/2,Y+big*.78);say(sub,w/2,Y+big*.78,Z,'#ffd98c',song,w*.9)}
+   }
+   g.globalAlpha=1
+  }
+ }
+ function draw(s,v,settings,ghost,keys,playing=true,nov=null){
   let {at}=v,w=world.width,h=world.height,ratio=w/h,wide=ratio>=1.26
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+  // Phones draw the scene below screen resolution. Keep the lettering sharp.
+  const fine=settings.quality<=1&&devicePixelRatio>1&&innerWidth*innerHeight<5e5?Math.min(2,devicePixelRatio)*innerWidth/w:1,cw=Math.round(w*fine),ch=Math.round(h*fine)
+  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+  g.setTransform(fine,0,0,fine,0,0)
   g.clearRect(0,0,w,h)
   document.body.classList.toggle("play",playing);if(!playing)return
   if(s.t<prev){tails=[];points=[];notice=0}prev=s.t
@@ -83,6 +211,7 @@ export function overlay(canvas){
    g.globalAlpha=(1-d)**2;g.strokeStyle=e.k==='pulse'?jade:gold;g.lineWidth=4*u
    g.beginPath();g.arc(x,y,(38+190*d)*u,0,7);g.stroke();g.globalAlpha=1
   }
+  if(nov&&nov.wake>=0)tails=[]
   s.balls.forEach((b,i)=>{
    let tr=tails[i]??=[]
    if(b.rail){tr.length=0;return}
@@ -127,6 +256,7 @@ export function overlay(canvas){
    }
   }
   points=points.filter(a=>s.t-a[3]<150)
+  if(nov&&nov.wake>=0)points=[]
   let used=[]
   for(let [x,y,n,t,trick] of points.slice(wide?-4:-1).reverse()){
    let [X,Y]=at(x,y,60);Y-=u*(37+.31*(s.t-t))
@@ -140,6 +270,7 @@ export function overlay(canvas){
    say(label,X,Y,size,n>=500?gold:bone,brush,175*u)
   }
   g.globalAlpha=1;g.filter='none'
+  if(nov)return novice(s,v,nov,settings,keys,u,wide)
   let sky=s.mods?.map(i=>skies[i][en]).join(' × ')||''
   let ability=s.lock?F('倾斜锁定','Tilt'):s.magic?F('灵力已开','Active'):s.cooldown?(s.cooldown/240).toFixed(1)+' s':F('就绪','Ready')
   let stage=s.hunt?F('决战','Showdown'):[F('初探','Arrival'),F('变阵','Shifting'),F('兽醒','Awakened')][s.stage]
@@ -182,7 +313,7 @@ export function overlay(canvas){
    for(let [f,c] of [[0,'#06151c00'],[.23,'#06151ceb'],[.77,'#06151ceb'],[1,'#06151c00']])bg.addColorStop(f,c)
    g.fillStyle=bg;g.fillRect(mid-300,foot-24,600,48)
    say(prompt,mid,foot,27*S,tone,en?song:brush,438)
-   say('Esc    '+F('暂停','Pause'),X,985+Y,20,gold,sans)
+   say((keys[6]||'Esc')+'    '+F('暂停','Pause'),X,985+Y,20,gold,sans)
    g.restore()
   }else{
    let U=Math.min(w/400,h/630)

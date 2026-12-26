@@ -1,4 +1,5 @@
 // Seven short optional rites. Score, rewards and timing live in the save.
+import {plan} from './core.mjs'
 export const rites=[
  ['穿三印 · 结火网','Touch three seals to weave fire'],
  ['守青莲 · 圈中停留六秒','Guard the lotus for six seconds'],
@@ -10,19 +11,19 @@ export const rites=[
 ]
 export function ritual(g,api){
  let {dt,hurt,hit,heal,fx,dist,clamp}=api
- const s=g.t%300,id=Math.floor(g.t/300)*3+(s>=172?2:s>=99?1:0)
- const time=s-[32,99,172][id%3]
- if(time<0||time>38||g.t>=900){g.rite=null;return}
+ const T=plan(g),short=!!T.brisk,s=g.t%300,id=short?0:Math.floor(g.t/300)*3+(s>=172?2:s>=99?1:0)
+ const time=short?g.t-T.events.find(e=>e.k==='rite').at:s-[32,99,172][id%3],span=short?25:38
+ if(time<0||time>span||g.t>=T.end){g.rite=null;return}
  let a=g.rite
  if(!a||a.id!==id){
- let k=(id+g.n*3+(g.mode===1?4:0))%7
+ let k=T.fresh&&short?T.rites:(id+g.n*3+(g.mode===1?4:0))%7
  g.rite=a={k,id,count:0,need:[3,6,3,1,100,1,6][k],base:g.kills,parry:g.parries||0,points:[],done:0}
  for(let j=0;j<(k===0?3:1);j++){
  let b=j*2.094+id*3.51
  a.points.push({x:k===1?0:Math.cos(b)*6,z:k===1?0:Math.sin(b)*5})
  }
  }
- a.left=38-time
+ a.left=span-time
  if(a.done)return
  let p=a.points[0]
  if(a.k===0){

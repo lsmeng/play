@@ -24,10 +24,11 @@ function vignette(i) {
     '" fill="currentColor"/><path d="M4 39Q27 36 66 38L33 40ZM34 42L74 40 59 42Z" fill="var(--tint)"/></svg>'
   )
 }
+let freshEnglish = !!window.startEnglish
 const fresh = () => ({
   deaths: 0,
   wins: 0,
-  en: 0,
+  en: +freshEnglish,
   w: 0,
   record: 0,
   folio: 0,
@@ -74,6 +75,7 @@ export function save() {
 }
 export function selectSlot(i) {
   save()
+  freshEnglish = !!store.en
   slot = i
   for (let k in store) delete store[k]
   Object.assign(store, read(i))

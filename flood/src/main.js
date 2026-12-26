@@ -7,6 +7,8 @@ import { create } from './view.js'
 import { Sim, pack, revive, forecast } from './sim.js'
 import { stages, clamp, idx, W, H } from './maps.js'
 import { fx, music, volume, rain } from './music.js'
+import { opening, graduate } from './opening.js'
+import { leak } from './leak.js'
 const touches = new Map()
 let pinch = 0
 const $ = (id) => document.getElementById(id),
@@ -21,7 +23,7 @@ const ctx = overlay.getContext('2d'),
   get = (k, d) => JSON.parse(localStorage.getItem('rw2' + k) || 'null') ?? d,
   put = (k, o) => localStorage.setItem('rw2' + k, JSON.stringify(o))
 let opt = get('opt', {
-  en: false,
+  en: !!window.startEnglish,
   vol: 45,
   slot: 1,
   low: matchMedia('(pointer:coarse)').matches,
@@ -101,7 +103,17 @@ let save = get(opt.slot, { stars: {}, awards: [], wins: 0 }),
   gamepad = false,
   px = 0,
   py = 0,
-  track = -1
+  track = -1,
+  gap = null,
+  gapTick = -99,
+  near = false,
+  auto = false,
+  calmAt = 0,
+  handT = 0,
+  since = 0
+// 0: first flood, one stroke. 1: second. 2: third. 9: everything.
+const tier = () => (!s || screen === 'title' ? 9 : s.first ? 0 : save.novice && !s.level && !s.mode ? (s.phase < 2 ? 1 : 2) : 9)
+const hiddenTool = (i) => (tier() === 0 ? i !== 0 : (tier() === 1 && [2, 5, 7, 8].includes(i)) || (tier() === 2 && i === 5))
 const vol = () => (params.has('mute') ? 0 : opt.vol / 100)
 function sound(id) {
   if (track !== id) {
@@ -110,6 +122,7 @@ function sound(id) {
   }
 }
 function say(text) {
+  if (tier() === 0) return
   toast.textContent = tr(text)
   toast.style.display = 'block'
   clearTimeout(toastTimer)
@@ -142,7 +155,7 @@ const achieves = [
 function award(i) {
   if (!save.awards.includes(i)) {
     save.awards.push(i)
-    say(tr('印记 · |Seal · ') + tr(i < 16 ? achieves[i] : stages[i - 16].title))
+    if (tier() > 1) say(tr('印记 · |Seal · ') + tr(i < 16 ? achieves[i] : stages[i - 16].title))
   }
 }
 function settings() {
@@ -160,6 +173,7 @@ function persist() {
 }
 function change(id, html) {
   screen = id
+  document.body.className = id === 'hud' ? 't' + tier() : ''
   ui.innerHTML = html
   nodes.innerHTML = ''
   ctx.clearRect(0, 0, overlay.width, overlay.height)
@@ -169,7 +183,37 @@ function change(id, html) {
   locked = null
   if (gamepad) ui.querySelector('button:not([disabled])')?.focus()
 }
+function begin1() {
+  mode = 0
+  save.novice = true
+  s = opening(Sim)
+  check = pack(s)
+  prior = []
+  tool = 0
+  speed = 4
+  gap = null
+  toast.style.display = 'none'
+  v.load(s)
+  hud()
+  framing(0)
+  persist()
+}
+const narrow = () => innerWidth < innerHeight
+// Wide enough to hold the bridge, the hollow and the homes in one look.
+function framing(rate) {
+  if (narrow()) v.frame({ cx: 33, cz: 17, zoom: 1.12, pitch: 0.98, rot: 0 }, rate)
+  else v.frame({ cx: 30.5, cz: 17.2, zoom: innerHeight < 500 ? 1.12 : 1.26, pitch: 0.88, rot: 0.04 }, rate)
+}
+function follow() {
+  if (opt.calm || !s.first || s.status !== 'run') return
+  const t = s.time
+  if (!s.first.open || gap) framing(0.9)
+  else if (t < 27)
+    v.frame({ cx: 27.5, cz: 21, zoom: narrow() ? 1.6 : 1.8, pitch: narrow() ? 0.95 : 0.82, rot: -0.12 + t * 0.006 }, 0.85)
+  else v.frame({ cx: narrow() ? 36 : 34, cz: 15, zoom: narrow() ? 1.35 : 1.55, pitch: narrow() ? 0.95 : 0.72, rot: -0.1 }, 0.7)
+}
 function title() {
+  gap = null
   s = new Sim()
   check = null
   v.load(s, true)
@@ -349,6 +393,7 @@ function menu(id) {
     )
 }
 function load(level = 0, m = mode) {
+  gap = null
   toast.style.display = 'none'
   cursor = -1
   s = new Sim(level, m)
@@ -362,6 +407,8 @@ function load(level = 0, m = mode) {
   persist()
 }
 function resume() {
+  gap = null
+  if (save.run.first) return begin1()
   s = revive(save.run)
   check = save.check
   mode = s.mode
@@ -380,10 +427,15 @@ function retry() {
   prior = []
   tool = 0
   hud()
+  if (s.first) {
+    gap = null
+    speed = 4
+    framing(0)
+  }
   persist()
 }
 function recallButton() {
-  let seconds = watch.seconds(s)
+  let seconds = s.first ? 0 : watch.seconds(s)
   return seconds ? btn('recall', tr('回溯 |Rewind ') + seconds + ' s') : ''
 }
 function pause() {
@@ -470,6 +522,9 @@ function result(fresh = true) {
     persist()
     fx(won ? 5 : 4)
   }
+  if (s.first) return firstEnd(won)
+  if (tier() === 1 && won) return secondEnd()
+  if (won && end && !s.level) save.novice = false
   let tail = s.level === stages.length - 1 && end && s.mode !== 3
   panel(
     'end',
@@ -492,7 +547,8 @@ function result(fresh = true) {
       num(s.silt) +
       '</p>' +
       (!won
-        ? '<p>' + cause(s, tr) + '</p>' + btn('retry', '本汛重来|Retry', 'hot') + recallButton()
+        ? '<p>' + cause(s, tr) + '</p>' + (gap ? '<p>' + tr('入口已标在图上，回去先堵那里。|The way in is marked on the map. Shut it first.') + '</p>' : '') +
+          btn('retry', gap ? '回去堵口子|Go back and shut it' : '本汛重来|Retry', 'hot') + recallButton()
         : end
           ? '<h2>' +
             '★'.repeat(stars) +
@@ -531,6 +587,64 @@ function result(fresh = true) {
     '',
   )
 }
+// Second flood only: hurry through the lulls, slow down when something happens.
+// The river itself is stepped exactly as always.
+function pace() {
+  if (s.first) {
+    if (gap) return 1.6
+    if (!s.first.open) return 3
+    // The crest has passed and the homes are dry: nothing left to wait for.
+    return s.time > 31 && s.w[s.town] < 0.02 ? speed * 2.5 : speed
+  }
+  if (!auto || tier() !== 1) return speed
+  const t = s.time
+  if (s.w[s.town] > 0.12) return 1.2
+  return t < 19 ? 6 : t < 23 ? 2.5 : t < 31 ? 1.5 : t < 46 ? 5 : 3
+}
+// The first result says what happened and what comes next, nothing else.
+function firstEnd(won) {
+  const lost = Math.round(((100 - s.hp) * 18) / 100)
+  change(
+    'end',
+    '<section class="first-end"><h2>' +
+      tr(!won ? '水进了村|The village flooded' : lost ? '村子大半保住了|Most of the village held' : '村子保住了|The village is safe') +
+      '</h2><p>' +
+      (won && !lost
+        ? tr('你一条渠，把洪水引进了洼田。十八户，一户没淹。|One channel sent the flood into the hollow. All 18 homes stayed dry.')
+        : tr('淹了 ' + lost + ' 户。|' + lost + (lost === 1 ? ' home' : ' homes') + ' flooded. ') +
+          tr(won && s.first.patched ? '后来那道堤把水挡住了。|The bank you raised kept the rest out.' : s.first.open ? '渠口离桥再近些，能多分走水。|Cut nearer the bridge to draw off more.' : '渠没挖到洼田，水没处去。|The channel never reached the hollow, so the water had nowhere to go.')) +
+      '</p>' +
+      (won
+        ? '<p class="next">' +
+          tr('下一汛水更大，南坡还会塌下来，把渠埋住。|Next flood: more water, and a landslide that buries your channel.') +
+          '</p>' +
+          btn('second', '迎第二汛|Face the next flood', 'hot') +
+          (lost ? btn('retry', '重来，一户都不淹|Again, save them all') : '')
+        : btn('retry', '再来一次|Try again', 'hot') + btn('second', '跳到第二汛|Skip ahead')) +
+      '</section>',
+  )
+  fx(won ? 5 : 4)
+}
+// One new idea: what survives a flood carries over, and you pick the help.
+function secondEnd() {
+  toast.style.display = 'none'
+  const lost = Math.round(((100 - s.hp) * 18) / 100)
+  change(
+    'end',
+    '<section class="first-end"><h2>' +
+      tr('又守住了|Held again') +
+      '</h2><p>' +
+      (lost ? tr('淹了 ' + lost + ' 户，|' + lost + (lost === 1 ? ' home' : ' homes') + ' flooded, but ') : tr('村子没进水，|The homes stayed dry and ')) +
+      tr('南田也浇够了。|the field got its water.') +
+      '</p><p class="next">' +
+      tr('末汛水最大，田里灌太多也不行。渠和堤都留着，再挑一样帮手：|The last flood is the biggest, and too much water ruins the field. Your works stay. Pick some help:') +
+      '</p><div class="picks">' +
+      ['多 12 个工|12 more labor', '6 个工，14 方土|6 labor, 14 soil', '6 个工，修好村子|6 labor, repair homes']
+        .map((a, j) => btn('choice' + j, a, j ? '' : 'hot'))
+        .join('') +
+      '</div></section>',
+  )
+}
 function hud() {
   bursts = []
   change(
@@ -547,7 +661,8 @@ function hud() {
       tr(' 汛| ') +
       '</p></div><div class="lac ribbon"><span id="status"></span><canvas id="plot" width="340" height="66"></canvas><strong id="clock"></strong></div><div class="strap lac">' +
       btn('run', '放水|Run', 'hot') +
-      btn('speed', speed + '×') +
+      btn('speed', auto && tier() === 1 ? '自动|Auto' : speed + '×') +
+      (s.first ? btn('skip', '跳过|Skip') : '') +
       btn('pause', '菜单|Menu') +
       '</div></div><div class="side" id="objective"></div><div id="verdict" class="lac" hidden></div><div class="lac control"><div class="inventory" id="materials"></div>' +
       names
@@ -565,7 +680,15 @@ function hud() {
       '</div>',
   )
   nodes.innerHTML =
-    '<div class="pin" id="village"></div><div class="pin" id="field"></div><div class="pin" id="extra"></div>'
+    '<div class="pin" id="village"></div><div class="pin" id="field"></div><div class="pin" id="extra"></div><button class="pin" id="leak" hidden></button>'
+  if (!tier())
+    ui.insertAdjacentHTML(
+      'beforeend',
+      (s.first.path.length ? '' : '<div class="brand">' + tr('治水|Riverwright') + '</div>') + '<div class="ask" id="ask"></div>',
+    )
+  // There is no Run button here, so coming back from the menu carries on.
+  if (s.first && s.status === 'pause') s.status = 'run'
+  since = nowTime
   update()
 }
 function lesson(s) {
@@ -593,6 +716,25 @@ function lesson(s) {
       '等洪峰越过石桥。村心水深超过 0.12 就受损。|Watch the bridge. Depth above 0.12 at home causes damage.',
     )
   }
+  if (tier() === 1) {
+    if (s.status === 'run') return tr('守住村子，再给南田留够水|Keep the homes dry and get enough water to the south field')
+    const dots = nextDots()
+    return tr(
+      dots.bank
+        ? '这回水会漫进村子。沿白点拖一道堤|This time it will reach the homes. Drag a bank along the dots'
+        : dots.length
+          ? '山坡会塌下来埋住渠。沿白点铺上石头|The hill will slide into the channel. Drag stone along the dots'
+          : '备好了，点「放水」|All set. Press Run',
+    )
+  }
+  if (tier() === 2)
+    return tr(
+      s.status === 'run'
+        ? '守住村子，田里别灌过头|Keep the homes dry, and do not overfill the field'
+        : mouthDot()
+          ? '这回水太多。在橙点筑一格堤，收窄渠口|Too much water this time. Put one bank on the orange dot'
+          : '点「试水」先看结果，再放水|Press Test to see how it ends, then Run',
+    )
   return (
     (s.order ? detail(s, tr) + '<br>' : '') +
     tr(
@@ -603,6 +745,7 @@ function lesson(s) {
   )
 }
 function queueText(s) {
+  if (tier() < 9) return ''
   if (!s.seals) return ''
   let order = s.events.find((e) => e.tick > s.tick)
   return order
@@ -615,7 +758,7 @@ function queueText(s) {
     : ''
 }
 function scheduleBar() {
-  if (!s.seals) return ''
+  if (!s.seals || tier() === 2) return ''
   return (
     '<div class="orders">' +
     (s.events.length < s.seals
@@ -664,6 +807,38 @@ function dispatch(i) {
   fx(6)
   refreshOrders()
 }
+// Name the gap the water came through, and offer to shut it.
+function findGap() {
+  if (preview || s.w[s.town] < (s.first ? 0.05 : 0.12) || s.tick - gapTick < 12 && gapTick <= s.tick) return
+  gapTick = s.tick
+  const g = leak(s)
+  // Hold the first answer still long enough to be tapped.
+  // At Peach Brook the homes need the whole bend, not one tile of it.
+  if (g && !s.level) g.line = bankLine.filter((i) => s.delta[i] < 1)
+  if (g && g.line.length && (!gap || s.tick - gap.tick > 64)) gap = { ...g, tick: s.tick, level: s.level, phase: s.phase }
+}
+function shut() {
+  if (!gap) return
+  fx(6)
+  if (s.first) {
+    for (let n = 0; n < 2; n++) for (const i of gap.line) s.act(i, 1)
+    s.first = { ...s.first, patched: true }
+    for (const i of gap.line) bursts.push({ i, t: nowTime, tool: 1 })
+    gap = null
+    update()
+    return
+  }
+  if (s.status === 'run') run()
+  tool = 1
+  hudTool()
+  near = true
+  const [x, y] = [gap.at % 64, gap.at >> 6]
+  v.frame({ cx: x, cz: y + 2, zoom: narrow() ? 1.7 : 2.1 }, 3)
+  say('沿白点拖出一道堤，再点继续|Drag along the white dots to bank it, then Run')
+}
+function hudTool() {
+  for (let n = 0; n < 9; n++) $('tool' + n)?.classList.toggle('on', n === tool)
+}
 function update() {
   if (screen !== 'hud') return
   const future = preview?.index ? preview.frames[preview.index] : null
@@ -671,7 +846,7 @@ function update() {
   $('run').textContent = tr(
     s.status === 'run' ? '暂停|Pause' : s.status === 'plan' ? '放水|Run' : '继续|Run',
   )
-  let flood = s.w[s.town] > 0.12,
+  let flood = s.w[s.town] > (s.first ? 0.05 : 0.12),
     damaged = Math.round(((100 - s.hp) * 18) / 100)
   $('village').innerHTML =
     tr(v.visiting ? '↩ 全川 |↩ Valley ' : flood ? '水入村 |Flood ' : '⌖ 守村 |⌖ Home ') +
@@ -679,9 +854,21 @@ function update() {
     health(s.hp) +
     '</b>' +
     (damaged ? ' · ' + tr('损 |Lost ') + damaged : '')
+  if (!tier()) {
+    $('village').innerHTML = tr(flood ? '进水了|Flooding' : '村子|Village') + (damaged ? ' <b>−' + damaged + '</b>' : '')
+    $('ask').textContent = tr(
+      s.status === 'plan'
+        ? s.first.path.length ? '接着挖，挖到低处的田里|Keep going, down to the fields' : '洪水来了。拖一条渠，把水引开|A flood is coming. Drag a channel to steer it away'
+        : s.first.open || gap ? '' : '渠还没通，快挖到田里|Not through yet. Keep digging to the fields',
+    )
+    $('ask').hidden = !$('ask').textContent
+  }
   $('village').title = tr('点击近看村庄或返回全川 · V|Visit village or return · V')
   $('village').className = 'pin' + (s.w[s.town] > 0.12 ? ' hit' : '')
   $('field').textContent = objective(s)
+  if (tier() === 1)
+    $('field').innerHTML =
+      tr('南田|Field') + '<i class="fill"><u style="width:' + Math.min(100, (100 * s.gain) / s.target).toFixed(0) + '%"></u></i>' + (s.gain >= s.target ? '✓' : '')
   $('field').hidden = !!s.level
   $('extra').hidden = true
   $('verdict').hidden = !preview
@@ -743,7 +930,7 @@ function readings(s, live) {
         's</strong><br>' +
         (s.level ? detail(s, tr) : objective(s))
       : lesson(s)) +
-    (s.status === 'plan' && s.phase === s.m.waves.length - 1 && !s.deeds
+    (tier() === 9 && s.status === 'plan' && s.phase === s.m.waves.length - 1 && !s.deeds
       ? '<br><small>★ ' + tr(merit(s)[0]) + '</small>'
       : '') +
     queueText(s) +
@@ -777,6 +964,8 @@ function readings(s, live) {
 function run() {
   if (s.status === 'run') s.status = 'pause'
   else {
+    if (near) tier() < 9 ? framing(1.5) : v.reset()
+    near = false
     s.start()
     prior = []
   }
@@ -801,6 +990,7 @@ function select(i) {
     } else say('当前无可撤回工程|Nothing to undo now')
     return
   }
+  if (hiddenTool(i)) return
   if (i === 7) {
     test()
     return
@@ -866,6 +1056,28 @@ function action(id) {
   }
   if (id === 'resume') {
     resume()
+    return
+  }
+  if (id === 'skip') {
+    save.run = null
+    save.novice = false
+    check = null
+    title()
+    persist()
+    return
+  }
+  if (id === 'second') {
+    s = graduate(Sim, s.first)
+    speed = 2
+    auto = true
+    tool = 1
+    prior = []
+    gap = null
+    check = pack(s)
+    v.load(s)
+    framing(0)
+    hud()
+    persist()
     return
   }
   if (id === 'map') {
@@ -962,7 +1174,8 @@ function action(id) {
       check = pack(s)
       v.load(s)
       prior = []
-      tool = 0
+      tool = tier() === 2 ? 1 : 0
+      if (tier() === 2) framing(0)
       hud()
       persist()
     }
@@ -977,6 +1190,7 @@ function action(id) {
     return
   }
   if (id === 'speed') {
+    auto = false
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1
     $('speed').textContent = speed + '×'
     return
@@ -988,7 +1202,9 @@ function visit() {
   update()
 }
 nodes.onclick = (e) => {
-  if (screen === 'hud' && e.target.closest('#village')) visit()
+  if (screen !== 'hud') return
+  if (e.target.closest('#leak')) shut()
+  else if (e.target.closest('#village') && !s.first) visit()
 }
 ui.onclick = (e) => {
   let a = e.target.closest('button')
@@ -1008,7 +1224,7 @@ ui.oninput = (e) => {
 }
 ui.onpointerover = (e) => {
   let a = e.target.closest('[data-hint]')
-  if (!a || e.pointerType === 'touch' || (preview && a.id === 'tool7')) return
+  if (!a || tier() === 1 || e.pointerType === 'touch' || (preview && a.id === 'tool7')) return
   tip.innerText = a.dataset.hint
   tip.style.display = 'block'
   tip.style.left = clamp(e.clientX - 100, 4, innerWidth - tip.offsetWidth - 6) + 'px'
@@ -1033,6 +1249,12 @@ function place(i) {
     preview = null
     fx(tool === 8 ? 6 : tool)
     bursts.push({ i, t: nowTime, tool })
+    // The bank is closed: hand over the stone for the next row of dots.
+    if (tier() === 1 && tool === 1 && s.phase === 1 && s.status === 'plan' && !nextDots().bank && nextDots().length) {
+      tool = 3
+      hudTool()
+      drag.hit = new Set([...Array(2304).keys()])
+    }
     if (s.cut) award(0)
     if (s.cut >= 10) award(1)
     if (s.fill) award(2)
@@ -1059,7 +1281,8 @@ function place(i) {
   }
 }
 function point(x, y) {
-  let next = v.pick(x, y, tool)
+  const dots = tier() === 1 && s.phase === 1 && s.status !== 'run' ? nextDots() : mouthDot() ? Object.assign([MOUTH], { bank: true }) : []
+  let next = v.pick(x, y, tool, dots.length && tool === (dots.bank ? 1 : 3) ? dots : null)
   if (drag && !drag.pan && next >= 0) {
     if (cursor >= 0 && cursor !== next && tool !== 4) {
       let a = cursor % 64,
@@ -1075,7 +1298,16 @@ function point(x, y) {
   }
   cursor = next
 }
+// In the first flood there is no Run button: let go of the spade and it comes.
+function release() {
+  if (screen !== 'hud' || !s.first || s.status !== 'plan' || s.first.path.length < 3) return
+  s.start()
+  sound(1)
+  simAcc = 0
+  update()
+}
 world.onpointerdown = (e) => {
+  if (screen === 'hud' && s.first && track < 0) sound(1)
   if (preview?.setting && e.button === 0) {
     dispatch(v.pick(e.clientX, e.clientY, tool))
     return
@@ -1131,6 +1363,7 @@ world.onpointermove = (e) => {
 }
 world.onpointerup = world.onpointercancel = (e) => {
   if (e.type === 'pointerup' && drag?.pending && touches.size === 1) point(drag.x, drag.y)
+  release()
   drag = null
   touches.delete(e.pointerId)
   pinch = 0
@@ -1159,6 +1392,7 @@ onkeydown = (e) => {
   )
     return
   if (e.repeat) return
+  if (!tier() && e.code !== 'Escape') return
   e.preventDefault()
   let j = opt.keys.indexOf(e.code)
   if (j === 0) run()
@@ -1195,6 +1429,19 @@ function pad(dt) {
   if (screen === 'hud' && gamepad) {
     px = clamp(px + (Math.abs(x) > 0.16 ? x : 0) * dt * 560, 0, innerWidth)
     py = clamp(py + (Math.abs(y) > 0.16 ? y : 0) * dt * 560, 0, innerHeight)
+    if (!tier()) {
+      if (hit(9)) pause()
+      else {
+        if (hit(0)) drag = { hit: new Set(), pan: false }
+        if (!keys[0] && drag) {
+          drag = null
+          release()
+        }
+        point(px, py)
+      }
+      held = keys
+      return
+    }
     if (hit(4) || hit(5))
       select(
         (tool + (hit(5) ? 1 : 5)) % 6 === 4 && !s.m.skill
@@ -1244,6 +1491,7 @@ function pad(dt) {
 function max0(i) {
   return Math.max(0, i)
 }
+const old1 = (i) => v.project(i, 3.3)[1]
 function dot(i, r, color) {
   let [x, y] = v.project(i, 0.08)
   ctx.beginPath()
@@ -1253,6 +1501,81 @@ function dot(i, r, color) {
 }
 let bursts = [],
   taken = []
+// Third flood: one bank in the mouth of the cut keeps the field from drowning.
+const MOUTH = idx(24, 22)
+const mouthDot = () => tier() === 2 && s.status === 'plan' && !preview && !s.gate[MOUTH] && s.delta[MOUTH] < -1.5
+// Second flood: a bank for the homes, then stone where the hill will slip.
+const bankLine = [...Array(7).keys()].map((n) => idx(38, n + 3)).concat([...Array(11).keys()].map((n) => idx(38 + n, 10)))
+function nextDots() {
+  const bank = bankLine.filter((i) => s.delta[i] < 1)
+  if (bank.length > 1) return Object.assign(bank, { bank: true })
+  const x = s.marks[0].i % 64
+  return [-3, -2, -1, 0, 1, 2, 3].map((n) => s.marks[0].i + 64 * n).filter((i) => s.delta[i] < 0 && s.wall[i] < 4)
+}
+function guide1() {
+  // What the flood threatens, and the stroke that answers it.
+  const plan = s.status === 'plan',
+    path = s.first.path,
+    flow = (cells, color, w) => {
+      const p = cells.map((i) => v.project(i, 0.5))
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.setLineDash([w * 1.6, w * 2.4])
+      ctx.lineDashOffset = -nowTime * w * 7
+      for (const [c, k] of [['#1207048c', w + 4], [color, w]]) {
+        ctx.strokeStyle = c
+        ctx.lineWidth = k
+        ctx.beginPath()
+        p.forEach((q) => ctx.lineTo(...q))
+        ctx.stroke()
+      }
+      ctx.setLineDash([])
+      const [a, b] = [p[p.length - 1], p[p.length - 2]],
+        an = Math.atan2(a[1] - b[1], a[0] - b[0])
+      ctx.fillStyle = color
+      ctx.beginPath()
+      ctx.moveTo(a[0] + Math.cos(an) * w * 3, a[1] + Math.sin(an) * w * 3)
+      ctx.lineTo(a[0] + Math.cos(an + 2.2) * w * 2, a[1] + Math.sin(an + 2.2) * w * 2)
+      ctx.lineTo(a[0] + Math.cos(an - 2.2) * w * 2, a[1] + Math.sin(an - 2.2) * w * 2)
+      ctx.fill()
+    },
+    size = Math.max(4, Math.min(innerWidth, innerHeight) * 0.0085)
+  if (plan && !path.length && !drag) flow([idx(31, 14), idx(36, 13), idx(41, 12), idx(43, 10), idx(43, 9)], '#ff7a4d', size)
+  if (gap) flow(gap.path.length > 3 ? gap.path.slice(0, -2) : gap.path, '#ff7a4d', size)
+  if (s.first.open || (drag && path.length)) return
+  let a = [24, 17]
+  if (path.length) {
+    const near = path.reduce((m, i) => (Math.hypot((i % 64) - 24, (i >> 6) - 26) < Math.hypot((m % 64) - 24, (m >> 6) - 26) ? i : m))
+    a = [near % 64, near >> 6]
+  }
+  const end = [24, 26],
+    n = Math.max(2, Math.round(Math.hypot(end[0] - a[0], end[1] - a[1]))),
+    cells = [...Array(n + 1).keys()].map((k) => idx(Math.round(a[0] + ((end[0] - a[0]) * k) / n), Math.round(a[1] + ((end[1] - a[1]) * k) / n)))
+  flow([0, 0.35, 0.7, 1].map((u) => cells[Math.round(u * n)]), '#a8fff0', size)
+  // A hand that shows the stroke.
+  const u = Math.min(1, ((nowTime - since) % 2.3) / 1.5),
+    k = u * u * (3 - 2 * u) * n,
+    p = v.project(cells[Math.floor(k)], 0.4),
+    q = v.project(cells[Math.min(n, Math.floor(k) + 1)], 0.4),
+    x = p[0] + (q[0] - p[0]) * (k % 1),
+    y = p[1] + (q[1] - p[1]) * (k % 1),
+    z = Math.max(1.25, Math.min(innerWidth, innerHeight) / 460)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(z, z)
+  ctx.beginPath()
+  ctx.arc(0, 0, 8 + 3 * Math.sin(nowTime * 6), 0, 6.3)
+  ctx.strokeStyle = '#fff'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  ctx.fillStyle = '#fff8e6'
+  ctx.strokeStyle = '#2a1a12'
+  ctx.lineWidth = 1.8
+  ctx.fill(HAND)
+  ctx.stroke(HAND)
+  ctx.restore()
+}
+const HAND = new Path2D('M-3 2Q-3 -2 0 -2T3 2V13Q5 11 7 13Q9 11 11 13Q14 11 15 15V23Q15 31 8 32H3Q-1 32 -4 27L-10 18Q-9 14 -6 16L-3 19Z')
 function labels(survey = null) {
   ctx.clearRect(0, 0, overlay.width, overlay.height)
   for (let [name, i] of [
@@ -1278,8 +1601,23 @@ function labels(survey = null) {
       }
       x = clamp(x, 66, innerWidth - 66)
     }
+    if (name === 'village' && !tier()) y = Math.max(old1(i), 96)
     $(name).style.left = x + 'px'
     $(name).style.top = y + 'px'
+  }
+  const leaky = $('leak'),
+    here = gap && gap.level === s.level && gap.phase === s.phase && !preview && (s.w[s.town] > 0.06 || !tier())
+  leaky.hidden = !here || (tier() && s.status !== 'run')
+  if (!leaky.hidden) {
+    let [x, y] = v.project(gap.at, 0.8)
+    leaky.innerHTML = tr('水从这里漫进来|Water gets in here') + '<b>' + tr(tier() ? '停下来堵|Pause and bank it' : '点一下堵上|Tap to bank it') + '</b>'
+    leaky.style.left = clamp(x, 90, innerWidth - 90) + 'px'
+    leaky.style.top = clamp(y, 60, innerHeight - 150) + 'px'
+  }
+  if (!tier()) {
+    guide1()
+    spray()
+    return
   }
   taken = []
   if (s.level || s.phase) {
@@ -1337,15 +1675,26 @@ function labels(survey = null) {
       if (a > 0.13) dot(i, 2.45, '#9cffff')
     })
   if (s.level === 0 && s.phase === 2 && s.status === 'plan' && !preview) {
-    if (!s.gate[idx(24, 22)] && s.wall[idx(24, 22)] < 0.1) dot(idx(24, 22), 5, '#ffc478')
+    if (!s.gate[idx(24, 22)] && (tier() === 2 ? mouthDot() : s.wall[idx(24, 22)] < 0.1)) dot(idx(24, 22), 5, '#ffc478')
   }
-  if (!s.level && s.status === 'plan' && s.phase === 0 && !preview) {
+  if (tier() === 1 && s.status !== 'run' && s.phase === 1 && !preview) {
+    const pulse = 3.4 + Math.sin(nowTime * 4)
+    for (const i of nextDots()) dot(i, pulse, '#fff1b8')
+  } else if (gap && tier() && s.status !== 'run' && gap.level === s.level && gap.phase === s.phase && !preview) {
+    for (const i of gap.line) if (s.delta[i] < 1.2) dot(i, 3.4 + Math.sin(nowTime * 4), '#fff')
+  }
+  if (!s.level && !s.first && s.status === 'plan' && s.phase === 0 && !preview) {
     if (s.cut < 14) for (let j = 18; j <= 24; j++) dot(idx(24, j), 4, '#9dffff')
     else if (s.fill < 18) {
       for (let x = 38; x < 49; x++) dot(idx(x, 10), 3, '#fcdd9c')
       for (let y = 3; y < 10; y++) dot(idx(38, y), 3, '#fcdd9c')
     }
   }
+  spray()
+  signals(s, tr, pin, dot)
+  cursorInfo(s)
+}
+function spray() {
   bursts = bursts.filter((b) => nowTime >= b.t && nowTime - b.t < 0.62).slice(-8)
   if (!opt.calm) {
     for (let b of bursts) {
@@ -1360,8 +1709,6 @@ function labels(survey = null) {
     }
     ctx.globalAlpha = 1
   }
-  signals(s, tr, pin, dot)
-  cursorInfo(s)
 }
 function pin(i, text, red = false) {
   let [x, y] = v.project(i, 0.45)
@@ -1412,6 +1759,7 @@ function cursorInfo(s) {
     ctx.beginPath()
     ctx.ellipse(x, y, 12, 9, 0, 0, 6.3)
     ctx.stroke()
+    if (tier() < 9 && !preview) return
     ctx.fillStyle = '#13100cdd'
     x = clamp(x, 0, innerWidth - 171)
     ctx.fillRect(x + 14, y - 12, 157, 24)
@@ -1437,7 +1785,7 @@ function cursorInfo(s) {
 }
 function advance(dt) {
   if (screen !== 'hud' || s.status !== 'run') return
-  simAcc += dt * speed
+  simAcc += dt * pace()
   let dirty = false
   while (simAcc >= 0.125 && s.status === 'run') {
     watch.remember(s)
@@ -1501,7 +1849,25 @@ function advance(dt) {
     for (let m of s.marks)
       if ((m.at === old && m.at > 0) || m.after === old) {
         if (m.after === old) say('堤顶滑塌，快补缺口！|Crest lost. Repair the gap!')
-        if (!s.level) say('滑坡过了，查水路！|Slide passed. Check the cut!')
+        if (!s.level) {
+          const held = s.delta[m.i] < -1
+          v.slide(m.i, held)
+          say(
+            held
+              ? '山坡塌了，护坡挡住了！|The hill came down. Your stone held!'
+              : s.wall[m.i] < 4 && s.delta[m.i] > -1
+                ? '渠被埋了！选开渠，再挖一遍|The channel is buried! Pick Dig and cut it again'
+                : '滑坡过了，查水路！|Slide passed. Check the cut!',
+          )
+          if (tier() === 1) {
+            if (!held) {
+              tool = 0
+              hudTool()
+            }
+            if (!opt.calm) v.frame({ cx: 26, cz: 20.5, zoom: narrow() ? 1.5 : 1.9, pitch: 0.86, rot: -0.06 }, 2.2)
+            calmAt = s.time + (held ? 5 : 14)
+          }
+        }
         fx(4)
         bursts.push({ i: m.i, t: nowTime, tool: 2 })
       }
@@ -1512,6 +1878,13 @@ function advance(dt) {
     return
   }
   if (dirty) {
+    if (calmAt && s.time > calmAt) {
+      calmAt = 0
+      if (tier() === 1) framing(1.2)
+    }
+    findGap()
+    if (gap && s.w[s.town] < 0.045) gap = null
+    follow()
     update()
     rain(s.flow(s.time))
     if (s.tick % 80 === 0) persist()
@@ -1542,8 +1915,11 @@ function frame(now) {
 onresize = size
 onpagehide = persist
 settings()
-title()
+// Nobody has played on this browser yet: open on the river, not on a menu.
+const fresh = ![1, 2, 3].some((i) => localStorage.getItem('rw2' + i)) && mode === 0
 size()
+if ((fresh && !params.has('title')) || (save.run?.first && !Object.keys(save.stars).length)) begin1()
+else title()
 begin = performance.now()
 requestAnimationFrame(frame)
 window.game = {

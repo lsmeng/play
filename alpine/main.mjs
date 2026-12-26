@@ -10,15 +10,22 @@ import {course} from './course.mjs'
 import {effects} from './fx.mjs'
 import {ui,hud,paint} from './ui.mjs'
 import {music} from './sound.mjs'
+import {host,connect} from './platform.mjs'
+import {gesture} from './touch.mjs'
+import {kits,unlocked} from './kits.mjs'
 const query=new URLSearchParams(location.search),test=query.has('test'),mobile=matchMedia('(pointer:coarse)').matches||innerWidth<760
-const get=k=>{try{return JSON.parse(localStorage.getItem('alpine1:'+k))}catch{return null}}
-const set=(k,x)=>{try{localStorage.setItem('alpine1:'+k,JSON.stringify(x));return true}catch{return false}}
+const saved=await Promise.resolve(host.save()).catch(()=>({}))||{}
+const get=k=>{try{return JSON.parse(saved[k]??null)}catch{return null}}
+const set=(k,x)=>{saved[k]=JSON.stringify(x);return host.save(saved,k)!==false}
+// 没存过设置:浏览器语言列表里有一项中文就用中文,一项都没有才用英文
+const chinese=(navigator.languages?.length?navigator.languages:[navigator.language||'']).some(l=>/^zh/i.test(l))
 const bindings=()=>({left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',jump:'Space',flip:'KeyF'})
-let o={i:0,time:0,storm:false,en:false,mute:false,fly:false,race:true,slot:1,volume:4,quality:0,captions:0,bind:bindings(),...get('settings'),pending:''}
+let o={i:0,time:0,storm:false,en:!chinese,mute:false,fly:false,race:true,slot:1,volume:4,quality:0,captions:0,bind:bindings(),kit:0,pads:false,...get('settings'),pending:''}
 const read=(k,n=o.slot)=>get((n===1?'':n+':')+k)
 const write=(k,x)=>set((o.slot===1?'':o.slot+':')+k,x)
 let stats=read('stats')||{},task=null,daily='',prevCourse='',anchor=0,original=null
-const persist=()=>set('settings',{...o,pending:'',badges:undefined})
+const persist=()=>set('settings',{...o,pending:'',badges:undefined,ui:undefined,medal:undefined})
+if(o.kit>=unlocked(stats.flakes||0))o.kit=0
 if(query.has('mute'))o.mute=true
 const resolution=()=>o.quality===1?1:o.quality===2?.63:mobile?.84:1
 function pack(record){
@@ -55,7 +62,26 @@ bounce.position.set(3,.77,2)
 scene.add(ambient,sun,bounce)
 scene.fog=new T.FogExp2(0xc0cfe1,.00215)
 let hero,copy,level,world,record,prevKey,m,p,page='menu',input={},fx=effects(scene,mobile),clock=0,best=false,camPitch=0,camYaw=0,rear=false,hidden=false
+let whistled=false,warmup=null,ghost=null,fov=0,shake=0,warm=0,halted=false,quiet=false,warming=false,shownAt=0
+const gest=gesture(()=>page,()=>p.h>0)
+gest.state.kind=matchMedia('(pointer:coarse)').matches?'touch':'key'
+const opening=()=>o.i===0&&!o.fly&&!task
+const trail=()=>read('trail')||{crash:{},win:{},shown:{},been:{0:1}}
 const key=()=>[o.i,+o.fly,+o.race].join('-')+(o.expert?'-x':'')+(task?'@'+task.n:'')
+// 第一条道重排过,比旧道慢:新道另记纪录,旧道的纪录留着不动、照样显示
+const rkey=()=>key()+(opening()?'~2':'')
+// 每座山头两趟和第一条道一样宽容,第三趟收一半,第四趟起原来的规矩。滑雪、翼装分开数。
+// 以前在这座山滑出过纪录的不再放宽;专家、今日挑战、远征、第一条道不归这里管
+const SOFT=[2,2,1],spot=()=>o.i+'-'+(+o.fly)
+const tries=()=>{
+ let n=read('tries')?.[spot()]
+ return n??([0,1].some(r=>read(spot()+'-'+r)||read(spot()+'-'+r+'-x'))?9:0)
+}
+const eased=()=>!task&&!daily&&!o.expert&&!opening()
+function spent(){
+ if(p.counted||!eased())return
+ p.counted=true;let all=read('tries')||{};all[spot()]=Math.min(9,tries()+1);write('tries',all)
+}
 function dispose(obj){
  if(!obj)return
  scene.remove(obj)
@@ -64,19 +90,20 @@ function dispose(obj){
  geo.forEach(a=>a.dispose());mat.forEach(a=>a.dispose())
 }
 function prepare(){
- let id=o.i+':'+(task?.leg??-1)
- if(prevCourse!==id){prevCourse=id;dispose(world);m=task?.m||mountain(o.i);world=landscape(m,mobile);scene.add(world)}
- if(prevKey!==key()){
+ let id=o.i+':'+(task?.leg??-1)+(opening()?'o':'')
+ if(prevCourse!==id){prevCourse=id;dispose(world);m=task?.m||mountain(o.i,-1,o.fly);m.wing=o.fly;world=landscape(m,mobile);scene.add(world)}
+ if(!task&&m.wing!==o.fly){m=mountain(o.i,-1,o.fly);m.wing=o.fly}   // 地形一样,只是雪花的高度不同
+ if(prevKey!==key()+'/'+o.kit){
   dispose(level);dispose(hero?.root);dispose(copy?.root)
-  level=course(m,o.fly,o.race,mobile);hero=rider(o.fly);copy=null
-  scene.add(level,hero.root);prevKey=key()
+  level=course(m,o.fly,o.race,mobile);hero=rider(o.fly,false,o.kit);copy=null
+  scene.add(level,hero.root);prevKey=key()+'/'+o.kit
  }
  m.contrast=!!o.contrast;weather(o.time,o.storm);level.userData.shadow()
  sun.position.copy(U.light.value);sun.color.set(o.time===2?0xaac8ff:o.time===1?0xfff9ed:0xffdfbe)
  sun.intensity=(o.storm?.55:1)*(o.time===2?1.42:3.4)
  ambient.intensity=o.time===2?.72:1.58;bounce.intensity=o.time===2?.39:1.25
  scene.fog.color.setRGB(...U.haze.value.toArray(),T.SRGBColorSpace);scene.fog.density=o.storm?.005:.0023
- record=task?null:unpack(read(key()));o.badges=read("badges:"+key())||[false,false,false]
+ record=task?null:unpack(read(rkey()));warmup=task?null:unpack(read('soft:'+key()));ghost=task?null:record||warmup||unpack(read('last:'+key()));o.medal=read('gates:'+key())||0;o.badges=read("badges:"+key())||[false,false,false]
  restart('menu')
 }
 function show(name){
@@ -84,18 +111,25 @@ function show(name){
  if(page!=='keys')o.pending=''
  document.documentElement.style.setProperty('--captions',(1+o.captions*.25)+'em')
  document.documentElement.classList.toggle('contrast',!!o.contrast)
- o.steps=stats.steps||0
+ o.steps=stats.steps||0;shownAt=performance.now();host.start(name==='run'?'play':'stop')
+ o.ui={touch:gest.state.kind==='touch',kind:gest.state.kind,flakes:stats.flakes||0,runs:stats.runs||0,flips:stats.flip||0,ghost:!!ghost,soft:warmup&&!record?warmup:null,fresh:eased()&&tries()<SOFT.length,old:opening()&&!record?read(key()):null}
+ document.documentElement.classList.toggle('touch',o.ui.touch);document.documentElement.classList.toggle('pads',!!o.pads)
+ document.documentElement.lang=o.en?'en':'zh-CN';document.title=o.en?'Above the Snow':'雪线之上'
  if(!panel(ui,page,o,stats,read,task))paint(p,o,page,record,best)
  if(page==='pause')savePoint()
  if(page==='run'&&o.pending)o.pending=''
  if(page==='run')hud(p)
  if(page!=='run'){input={};rear=false}
- sound.volume(o.mute||page!=='run',o.mute?0:o.volume/4)
+ sound.volume(quiet||o.mute||page!=='run',quiet||o.mute?0:o.volume/4)
 }
 function restart(name='run'){
+ if(p&&p.m===m&&p.phase==='run'&&p.t>10&&['run','pause'].includes(page))spent()   // 滑到一半重来也算一趟
  fx.reset();camPitch=-Math.atan(m.s);camYaw=0;rear=false;input={};best=false
  p=start(m,o.fly,o.race);p.mission=task;p.expert=!task&&o.expert;p.daily=daily;anchor=0
- if(record&&!copy){copy=rider(o.fly,true);scene.add(copy.root)}
+ if(name==='run'&&eased()){let n=tries();p.grace=SOFT[n]||0;p.notice=n<=SOFT.length?n:-1;p.left=SOFT.length-n}else p.notice=-1
+ whistled=false
+ level.userData.reset();shake=0;warm=name==='run'?2:0;gest.release()
+ if(ghost&&!copy){copy=rider(o.fly,true);scene.add(copy.root)}
  if(copy)copy.root.visible=false
  show(name)
 }
@@ -125,35 +159,91 @@ function summit(){
  }else restart('menu')
 }
 function sim(k){
- let event=p.event
+ let event=p.event,got=p.got,wasNear=p.near,gone=p.missed.length
  step(p,k)
+ for(let i of p.taken||[])level.userData.take(i)
+ if(p.taken)p.taken=null
+ if(p.missed.length>gone)level.userData.miss(p.missed.at(-1))
+ if(p.shake>.98)shake=1
+ if(!o.mute&&!quiet){if(p.got>got)sound.pick();if(p.near>wasNear)sound.whoosh()}
  if(task&&p.phase==='run'&&p.t-anchor>=10)savePoint()
  fx.advance(p,dt)
- if(!o.mute&&(p.flash>1.219||event!==p.event))sound.event(p.event)
+ if(!whistled&&p.t>.9){whistled=true;if(m.sight?.kind==='train'&&!o.mute&&!quiet)sound.whistle()}   // 开滑就听见火车
+ if(!o.mute&&!quiet&&(p.flash>1.219||event!==p.event))sound.event(p.event)
  if(p.phase!=='run'){
   if(task&&p.phase==='win'&&!progress(p).passed)p.phase='incomplete'
   if(!task&&p.phase==='win'){
    o.badges=p.medals.map((v,i)=>v||o.badges[i])
    write('badges:'+key(),o.badges)
   }
-  if(!task&&p.phase==='win'&&improves(p,record)){
-   record={total:p.total,score:Math.floor(p.score),trace:p.trace};best=write(key(),pack(record))
+  // 放宽的那几趟另存热身最佳,不进纪录
+  let ref=p.grace?warmup:record
+  p.warmed=!p.grace&&!!warmup;p.before=ref?{total:ref.total,score:ref.score}:null
+  if(!task&&p.phase==='win'&&improves(p,ref)){
+   let now={total:p.total,score:Math.floor(p.score),trace:p.trace};best=write(p.grace?'soft:'+key():rkey(),pack(now))
+   if(p.grace)warmup=now;else record=now
+   if(!p.grace||!record)ghost=now
   }
+  if(!task)ended()
   if(p.phase==='win'){
    let newAwards=awards.filter(a=>(stats[a[2]]||0)<a[3])
-   reward(stats,p,o,best)
+   reward(stats,p,o,best&&!p.grace)
    p.trophies=newAwards.filter(a=>stats[a[2]]>=a[3]).map(a=>a[+o.en])
    if(daily){if(stats.date!==daily||stats.time>p.total){stats.date=daily;stats.time=p.total}p.dailyBest=stats.time}
    p.unsaved=!write('stats',stats)
    if(task)write('resume',null)
   }
-  show(p.phase);if(!o.mute)sound.event(p.phase)
+  show(p.phase);if(!o.mute&&!quiet)sound.event(p.phase)
  }
+}
+// 单场结束:撞停也留影子,记最远距离、旗门奖牌、雪花、该去哪座山
+function ended(){
+ let win=p.phase==='win',fkey='far:'+key()+(p.grace?'~s':''),far=read(fkey)||0
+ spent()
+ p.far=far;p.newFar=!win&&!p.before&&p.d>far+1
+ if(!win&&!record&&!warmup&&p.d>far){ghost={d:p.d,trace:p.trace};write('last:'+key(),pack(ghost))}
+ if(p.d>far)write(fkey,Math.floor(p.d))
+ if(o.race){
+  let n=m.gates.length;p.tiers=[Math.ceil(n*.35),Math.ceil(n*.65),n]
+  let tier=p.tiers.filter(t=>p.passed>=t).length
+  p.medal=tier;p.medalNew=tier>o.medal;p.medalBest=Math.max(o.medal,tier)
+  if(p.medalNew){o.medal=tier;write('gates:'+key(),tier)}
+ }
+ let had=unlocked(stats.flakes||0);stats.flakes=(stats.flakes||0)+p.got;stats.runs=(stats.runs||0)+1
+ p.kits=unlocked(stats.flakes);p.newKit=p.kits>had?p.kits-1:0
+ write('stats',stats)
+ if(daily)return
+ let t=trail(),i=o.i;t.been[i]=1
+ if(win)t.win[i]=(t.win[i]||0)+1;else t.crash[i]=(t.crash[i]||0)+1
+ if(t.win[i]||t.crash[i]>=2){
+  let n=routes.length,list=Array.from({length:n-1},(_,k)=>(i+k+1)%n),fresh=list.filter(j=>!t.been[j])
+  let j=fresh.find(j=>(t.shown[j]||0)<3)??fresh[0]??list[0]
+  t.shown[j]=(t.shown[j]||0)+1;p.offer=j
+ }
+ write('trail',t)
+}
+function visit(j){
+ let t=trail(),first=!t.been[j]
+ o.i=j;if(first){o.time=j%3;o.storm=false}
+ t.been[j]=1;write('trail',t);persist();prepare();restart()
+}
+// 停下来时换个不被树和石头挡住的角度
+function clearView(x,d,r){
+ let best=0,room=-1e9
+ for(let a of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.7]){
+  let s=Math.sin(camYaw+a),c=Math.cos(camYaw+a),free=9
+  let test=o=>{for(let t of [.35,.6,.8,1,1.2])free=Math.min(free,Math.hypot(x-s*r*t-o.x,d-c*r*t-o.d)-o.r*(o.tree?1.25:1.2))}
+  for(let o of m.obs)if(Math.abs(o.d-d)<16)test(o)
+  for(let k=-1;k<2;k++)for(let o of m.outside[Math.floor(d/20)+k]||[])test({...o,r:o.r*1.5})
+  free=Math.min(free,2)-Math.abs(a)*.6
+  if(free>room){room=free;best=camYaw+a}
+ }
+ return best
 }
 function draw(){
  let menu=p.phase==='run'&&['menu','help','trial','settings','journal','keys','journey','credits'].includes(page),f=p.fly,x=p.x,d=p.d,y=m.ground(x,d)+p.h
  if(menu)p.t=clock
- hero.pose(p,menu);level.userData.focus(d,clock);world.userData.focus(d);level.userData.travel?.(p.t,d)
+ hero.pose(p,menu);level.userData.focus(d,clock);level.userData.bend(menu?null:p);world.userData.focus(d);level.userData.travel?.(p.t,d)
  const portrait=camera.aspect<1
  foot.value.set(x,p.h,-d);turn.value=p.lean;hero.root.updateMatrixWorld();bodyShade(hero.bones,m,p.fly)
  if(menu){
@@ -165,20 +255,24 @@ function draw(){
   let r=f?4.1:4.13
   let extra=f?1.73:1.26
   let behind=rear?-1:1
-  let back=Math.cos(camYaw)*r*behind,side=Math.sin(camYaw)*r*behind
+  let over=p.phase!=='run',yaw=camYaw
+  if(over){r*=1.75;yaw=p.view??=clearView(x,d,r)}
+  let back=Math.cos(yaw)*r*behind,side=Math.sin(yaw)*r*behind
   let cy=y+extra-Math.tan(camPitch)*back+(rear?1.1:0)
   for(let i=1;i<=6;i++){
    let a=i/6
    cy=Math.max(cy,y+.69+(m.ground(x-side*a,d-back*a)+.39-y-.69)/a)
   }
-  camera.fov=(portrait?72:54)+(o.steady?5:clamp(p.v/65)*10)
-  camera.position.set(x-side,cy,back-d)
+  camera.fov=(portrait?72:54)+(o.steady?5:clamp(p.v/65)*10+fov)
+  if(over){cy=Math.max(cy+1.5,m.ground(x-side,d-back)+1.7)}
+  let jolt=o.steady?0:shake*.34
+  camera.position.set(x-side+jolt*Math.sin(clock*71),cy+jolt*Math.sin(clock*93),back-d)
   let look=rear?1.38:f?.96:1.38
-  camera.lookAt(x+.38*(camYaw-p.vx/p.v),y+look,-d)
+  camera.lookAt(x+(over?0:.38*(camYaw-p.vx/p.v)),y+look,-d)
   if(f&&!rear)camera.rotateX(-.075)
  }
  camera.updateProjectionMatrix();camera.updateMatrixWorld()
- let trace=page==='run'&&record&&!o.noGhost?shadow(record.trace,p.t):null
+ let trace=page==='run'&&ghost&&!o.noGhost?shadow(ghost.trace,p.t):null
  if(copy){
   copy.root.visible=!!trace&&Math.hypot(trace[0]-x,trace[1]-d)>1.8
   if(copy.root.visible){
@@ -187,23 +281,34 @@ function draw(){
   }
  }
  U.time.value=clock
+ level.userData.sight?.(p,camera,clock,menu,o.storm)
+ level.userData.sparkle(camera,menu?-1e4:d,clock,1/60,p)
  fx.draw(p,camera,o.storm,menu,clock,o.time===2)
- if(page==='run'){hud(p,trace);sound.run(p)}
+ if(page==='run'&&!warming){hud(p,trace);sound.run(p)}
  renderer.render(scene,camera)
- window.state={page,x,d,h:p.h,t:p.t,v:p.v,score:p.score,passed:p.passed,pen:p.pen,record:record?.total,ghost:copy?.root.visible,backend:renderer.backend.isWebGPUBackend?'gpu':'gl',scale}
+ window.state={grace:p.grace,down:p.down,kind:gest.state.kind,got:p.got,near:p.near,jumps:p.jumps,bumps:p.bumps,falls:p.falls,gate:p.gate,flips:p.flips,vx:p.vx,i:o.i,kit:o.kit,page,x,d,h:p.h,t:p.t,v:p.v,score:p.score,passed:p.passed,pen:p.pen,record:record?.total,ghost:copy?.root.visible,backend:renderer.backend.isWebGPUBackend?'gpu':'gl',scale}
 }
 function advance(sec,keys){
  sum+=sec
  while(sum>=dt-.000001){
   if(page==='run'){
-   sim(keys?keys(p):input)
-   let s=p.fly?-m.s:(m.ground(p.x+p.vx*.12,p.d+p.v*.12)-m.ground(p.x,p.d))/(p.v*.12)
+   sim(keys?keys(p):live(p))
+   if(page!=='run'){sum=0;break}
+   shake=Math.max(0,shake-dt*2.6)
+   fov=lerp(fov,(p.m.open?Math.min(p.chain,10)*.75:0)+(p.boost>0?3.4:0),dt*2.6)
+   let s=p.fly?-m.s:(m.base(p.x+p.vx*.12,p.d+p.v*.12)-m.base(p.x,p.d))/(p.v*.12)
    camPitch=lerp(camPitch,o.steady?-Math.atan(m.s):Math.atan(clamp(.65*s-.35*m.s,-.72,-.16)),dt*4)
    camYaw=lerp(camYaw,Math.atan2(p.vx,p.v)*(o.steady?.28:.72),dt*5.1)
   }
   if(page==='run'||page==='menu')clock+=dt
   sum-=dt
  }
+}
+// 键盘 + 手指 + 鼠标。用手指或鼠标时自动加速
+function live(p){
+ let k=gest.read(p,dt),out={...input,...k};if(input.jump)out.jump=true
+ if(gest.state.kind!=='key'&&!p.fly&&!out.down&&![8,12].includes(p.mission?.type)&&!(o.pads&&input.down))out.up=true
+ return out
 }
 function action(k){
  if(!o.mute&&!test)sound.unlock()
@@ -220,13 +325,16 @@ function action(k){
   prepare();return restart()
  }
  if(k==='menu')return summit()
+ if(k==='nextpeak'&&p.offer!==undefined)return visit(p.offer)
+ if(k==='wear'&&p.newKit){o.kit=p.newKit;persist();prepare();return restart()}
  if(page==='settings'||page==='keys'){
   if(k==='start')return summit()
   if(k.startsWith('slot')){o.slot=+k.slice(-1);stats=read('stats')||{};prepare();page='settings'}
   if(k==='volume'){o.volume=o.mute?1:o.volume+1;o.mute=o.volume===5;if(o.mute)o.volume=4;sound.unlock()}
   if(k==='captions'||k==='quality')o[k]=(o[k]+1)%3
   if(k==='quality'){scale=resolution();resize()}
-  if(['steady','expert','contrast'].includes(k))o[k]=!o[k]
+  if(['steady','expert','contrast','pads'].includes(k))o[k]=!o[k]
+  if(k==='language')o.en=!o.en
   if(['expert','contrast'].includes(k)){prepare();page='settings'}
   if(k.startsWith('bind'))o.pending=k.slice(4)
   if(k==='default'){o.bind=bindings();o.pending=''}
@@ -245,6 +353,7 @@ function action(k){
   if(k==='trial'){show('trial');return}
   if(k==='sound'){o.mute=!o.mute;if(!o.mute)sound.unlock()}
   if(k==='lang')o.en=!o.en
+  if(k==='kit')o.kit=(o.kit+1)%unlocked(stats.flakes||0)
   if(k==='ghost')o.noGhost=!o.noGhost
   if(k==='time')o.time=(o.time+1)%3
   if(k==='storm')o.storm=!o.storm
@@ -254,6 +363,7 @@ function action(k){
   persist();prepare()
  }
 }
+const OVER=['crash','out','slide','win','impact','fall','incomplete']
 const controls={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'}
 onkeydown=onkeyup=e=>{
  let pressed=e.type==='keydown',k=controls[e.code]||Object.keys(o.bind).find(k=>o.bind[k]===e.code)
@@ -268,9 +378,9 @@ onkeydown=onkeyup=e=>{
  }
  if(k||['Enter','Escape'].includes(e.code))e.preventDefault()
  if(e.code==='KeyC')rear=pressed
- if(k)input[k]=pressed
+ if(k){input[k]=pressed;if(pressed&&page==='run'&&gest.state.kind!=='key'){gest.state.kind='key';o.ui.kind='key';o.ui.touch=false;document.documentElement.classList.remove('touch')}}
  if(pressed&&!e.repeat){
-  if(e.code==='Enter')action('start')
+  if(e.code==='Enter'||e.code==='Space'&&OVER.includes(page)&&performance.now()-shownAt>450)action('start')
   if(e.code==='KeyR'&&['run','pause','crash','out','slide','win','impact','fall','incomplete'].includes(page))action('retry')
   if(e.code==='Escape')action(page==='run'?'pause':page==='pause'?'start':'menu')
   if(e.code==='KeyG'&&page==='run')o.noGhost=!o.noGhost
@@ -279,28 +389,40 @@ onkeydown=onkeyup=e=>{
   if(page==='menu'&&k==='right')action('next')
  }
 }
-ui.onclick=e=>{let a=e.target.closest('button');if(a&&!a.closest('.pad'))action(a.dataset.id)}
-ui.onpointerdown=e=>{let a=e.target.closest('.pad button');if(a){a.setPointerCapture(e.pointerId);input[a.dataset.id]=true}}
-ui.onpointerup=ui.onpointercancel=ui.onlostpointercapture=e=>{let a=e.target.closest('.pad button');if(a)input[a.dataset.id]=false}
+ui.onclick=e=>{let a=e.target.closest('button');if(a&&!a.closest('.pad')&&!(OVER.includes(page)&&performance.now()-shownAt<260))action(a.dataset.id)}
+oncontextmenu=e=>e.preventDefault()
+ui.onpointerdown=e=>{
+ if(e.pointerType!=='mouse')gest.state.kind='touch'
+ if(gest.press(e)){try{ui.setPointerCapture(e.pointerId)}catch{};o.ui.kind=gest.state.kind}
+ let a=e.target.closest('.pad button');if(a){a.setPointerCapture(e.pointerId);input[a.dataset.id]=true}}
+ui.onpointermove=e=>gest.move(e)
+ui.onpointerup=ui.onpointercancel=ui.onlostpointercapture=e=>{gest.release(e);let a=e.target.closest('.pad button');if(a)input[a.dataset.id]=false}
 window.addEventListener('pagehide',()=>{if(page==='run')savePoint()})
 const pad=controller(ui,action)
-onblur=()=>{if(page==='run'&&!test)show('pause')}
+connect(on=>{halted=on;sound.sleep(on);if(on&&page==='run')show('pause');if(!on)last=0},on=>{quiet=on;sound.volume(on||o.mute||page!=='run',on||o.mute?0:o.volume/4)})
+onblur=()=>{gest.release();if(page==='run'&&!test)show('pause')}
 function resize(){
  camera.aspect=innerWidth/innerHeight
  renderer.setSize(Math.round(innerWidth*scale),Math.round(innerHeight*scale),false)
 }
 let last=0,sum=0,frames=0,minT=0
 function frame(t){
+ if(halted)return requestAnimationFrame(frame)
  let elapsed=last?Math.min((t-last)*.001,.125):0
  last=t;let buttons=pad(page)
- advance(elapsed,buttons?()=>({...input,...buttons}):null);draw()
+ // 刚开滑的头两帧只画不走:着色器还在编译时,计时不能先跑
+ if(warm>0&&page==='run'){warm--;elapsed=0}
+ advance(elapsed,buttons?p=>({...live(p),...buttons}):null);draw()
  if(++frames===100){
   if(!o.quality&&minT&&t-minT>(mobile?3500:2200)&&scale>.65){scale=Math.max(.62,scale*.85);resize()}
   minT=t;frames=0
  }
  requestAnimationFrame(frame)
 }
-onresize=resize;resize();prepare();draw()
+onresize=resize;resize();prepare()
+// 先把滑行时才出现的东西(雪浪、雪花、灰旗)画一遍,免得开滑那一刻才编译,出现一秒空屏
+{let real=p;warming=true;p={...start(m,o.fly,o.race),d:30,gap:20,t:1,safe:0};page='run';draw();p=real;page='menu';warming=false;fx.reset()}
+show('menu');draw();host.start('ready')
 if(test){
- window.api={get p(){return p},act:action,draw,advance,renderer,pad,configure(opts){Object.assign(o,opts);prepare()},get page(){return page}}
+ window.api={get p(){return p},act:action,draw,advance,renderer,pad,configure(opts){Object.assign(o,opts);prepare()},gest,set p(v){p=v},get page(){return page}}
 }else requestAnimationFrame(frame)

@@ -1,4 +1,4 @@
-let ctx,master,wind,motor,noise,beat=0,phrase=0
+let grains,ctx,master,wind,motor,noise,beat=0,phrase=0
 function note(freq,len,vol,shape='sine',after=0,pitch=1){
  let a=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+after
  a.type=shape;a.frequency.setValueAtTime(freq,t);a.frequency.exponentialRampToValueAtTime(freq*pitch,t+len)
@@ -11,18 +11,31 @@ export function sound(k,silent,vol=3){
   ctx=new AudioContext();master=ctx.createGain();master.connect(ctx.destination)
   let buffer=ctx.createBuffer(1,ctx.sampleRate*6,ctx.sampleRate)
   let data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  grains=buffer
   let src=ctx.createBufferSource();noise=ctx.createBiquadFilter();wind=ctx.createGain()
   src.buffer=buffer;src.loop=true;src.connect(noise).connect(wind).connect(master);src.start()
   let a=ctx.createOscillator();motor=ctx.createGain();motor.gain.value=0;a.frequency.value=66;a.type='triangle';a.connect(motor).connect(master);a.start()
  }
  master.gain.value=silent?0:.178*vol
  if(silent)return
- if(k==='click')note(830,.08,.096,'triangle',0,.53)
+ if(k==='clack'){note(1250+Math.random()*180,.05,.12,'square',0,.4);note(210,.09,.2,'triangle',.012,.5)}
+ else if(k==='whistle'){for(let [f,d] of [[587,0],[740,.012],[880,.02]]){note(f,.34,.05,'triangle',d,1.02);note(f,.95,.062,'triangle',.44+d,.985)}hiss(.34,.05,3200);hiss(.9,.06,3000,.44)}
+ else if(k==='steam')hiss(1.1,.16,2400)
+ else if(k==='cash')[1319,1568,2093].forEach((n,i)=>note(n,.5,.085,'sine',i*.07))
+ else if(k==='click')note(830,.08,.096,'triangle',0,.53)
  else if(k==='order'){for(let i of [349,440,523])note(i,1.1,.113,'sine',.08,1.03)}
  else if(k==='build'||k==='repair'){for(let i=0;i<4;i++)note(148+i*39,.28,.22,'triangle',i*.089,.55)}
  else if(k==='break')note(97,2,.34,'sawtooth',0,.34)
  else (k==='end'||k==='town'?[440,554,659,880]:[784,988]).forEach((n,i)=>note(n,1.1,.117,'sine',i*.115))
 }
+function hiss(len,vol,freq,after=0){
+ if(!ctx)return
+ let t=ctx.currentTime+after,a=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain()
+ a.buffer=grains;a.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=.7
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+len)
+ a.connect(f).connect(g).connect(master);a.start(t,Math.random()*4);a.stop(t+len+.02)
+}
+export const chuff=v=>hiss(.17,.05+.0025*v,760+v*14)
 export function ambience(time,rain,v,scene){
  if(!ctx)return
  wind.gain.value=rain?.31:.105+.035*Math.sin(.73*time)

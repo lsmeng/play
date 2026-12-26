@@ -47,7 +47,7 @@ export async function setup(canvas,gl){
  let trim=std(0xbe602d,.52,.31)
  let surface=std(0xffffff,.2,.48,null),bats,beast,orbs,targets,plunger,burns,halo,lanes,tag=-1,hit=[],trails=[],shake=0
  let {board,paddle,palettes,crag,wheel,sheet,ocean,steel,ice,rock}=foundry(T,factory,m,std)
- let wind,animate
+ let wind,animate,view
  function shrine(p,x,y,h){
   let u=group(p,x,y,0)
   cyl(u,black,0,0,h*.5,18,h);cyl(u,gold,0,0,h,24,7)
@@ -62,6 +62,37 @@ export async function setup(canvas,gl){
   oval(u,gold,0,0,h+74,6,6,14)
  }
  const stamp=new T.Object3D()
+ // The waking of the fox: stone until three lanterns burn, then colour and foxfire.
+ const stone=std(0x4c5f61,.12,.8),ghostfire=glow(0x35e8c4),cue={wake:-1,swoop:1}
+ let petrified=false,warm=6
+ const sparks=[[fire,150],[ghostfire,90]].map(([M,n])=>{
+  let b=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),M,n)
+  b.instanceMatrix.setUsage(T.DynamicDrawUsage);b.frustumCulled=false;b.visible=false;b.renderOrder=5;scene.add(b);return b
+ })
+ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)}
+ function petrify(on){
+  if(petrified===on)return
+  petrified=on;idol.traverse(o=>{if(o.isMesh){o.userData.own||=o.material;o.material=on?stone:o.userData.own}})
+ }
+ function blaze(s,w){
+  let on=w>=0;for(let b of sparks)b.visible=on||warm>0;if(!on){warm--;return} // the first frames only compile the shaders
+  let put=(b,i,x,y,z,r,sx=1)=>{stamp.position.set(x,y,z);stamp.rotation.set(0,0,0);stamp.scale.set(r*sx,1,r);stamp.updateMatrix();b.setMatrixAt(i,stamp.matrix)}
+  let [a,b]=sparks,i=0,j=0
+  for(let t of s.targets.slice(0,3))for(let k=0;k<14;k++){ // three streams into the statue
+   let u=Math.max(0,Math.min(1,w/.42-k*.035)),e=u*u,r=w<.62?70-k*4:0
+   put(a,i++,t.x*(1-e)+Math.sin(u*6+t.x)*24*(1-u),60+190*Math.sin(u*3.14),t.y*(1-e)+17*e,r)
+  }
+  let q=Math.max(0,w-.42)
+  for(;i<150;i++){ // burst
+   let f=i*2.39996,v=(i%9)/9,g=1-Math.exp(-q*(2.2+v*2)),r=(110+330*v)*g
+   put(a,i,r*Math.cos(f+q*.8),70+150*Math.sin(g*2.4)*(1-v*.5),20+r*.62*Math.sin(f+q*.8),q>0?Math.max(0,(46-24*v)*(1-q/2.1)):0)
+  }
+  for(;j<90;j++){ // foxfire climbing off the nine tails
+   let t=j%9-4,u=(q*.75+j*.137)%1,l=smooth(q/.4)*(1-smooth((w-2.1)/.6))
+   put(b,j,t*46*(1+.35*u)+9*Math.sin(j+q*6),110+u*70,-70-120*u+Math.abs(t)*20,l*62*(1-u))
+  }
+  for(let c of sparks)c.instanceMatrix.needsUpdate=true
+ }
  function instances(material,n){
   let batch=new T.InstancedMesh(new T.SphereGeometry(1,12,8),material,n)
   batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -71,7 +102,7 @@ export async function setup(canvas,gl){
  function make(s){
   let l=s.level
   if(root){
-   scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()});scene.background.dispose();surface.map.dispose()
+   petrified=false;scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()});scene.background.dispose();surface.map.dispose()
   }
   trim.color.set(names[l][7]);tag=l;hit=[];trails=[];root=group(scene)
   scene.background=tex(forest(l));surface.map=tex(disk(l,names[l][6]))
@@ -248,6 +279,8 @@ export async function setup(canvas,gl){
      oval(h,red,0,36,39,2,7,2,.32)
     })
     hoop(rig,gold,0,0,38,24,3)
+    // A flame, shown once a newcomer's lantern is lit.
+    tube(top,ember,[[0,2,46],[5,-6,70],[-3,-18,96],[4,-30,118]],k=>17*Math.sin(Math.PI*Math.min(1,k*.8+.2))+.5,14)
     for(let d of sides)tube(rig,ivory,[[d*19,2,37],[d*23,-14,48],[d*7,-27,57]],t=>9*(1-t)+.8)
    }
    if(l===1){
@@ -348,14 +381,30 @@ export async function setup(canvas,gl){
   cam.fov=title&&!small?26:35.4
   if(title&&!small){cam.position.set(578+60*Math.sin(time*.26),1070,1250);cam.lookAt(-245,0,451)}
   else {cam.position.set(0,1560*sz,500+765*sz);cam.lookAt(0,0,small?472:465)}
+  let {wake,swoop}=view.cue,push=wake<0?0:smooth(wake/.42)*(1-smooth((wake-2.1)/.65))
+  if(!small&&swoop<1&&!title){
+   let k=smooth(swoop),a=cam.position.clone()
+   cam.position.set(578,1070,1250).lerp(a,k);cam.fov=26+9.4*k;cam.lookAt(-245*(1-k),0,451+14*k)
+  }
+  if(push){
+   let k=push,wide=Math.max(1,1.05/cam.aspect)
+   cam.position.lerp(proj.set(0,900*wide,40+560*wide),k);cam.lookAt(0,30*k,(small?472:465)*(1-k)+12*k)
+  }
   shake*=.84;if(!reduce){cam.position.x+=shake*Math.sin(t*166);cam.position.z+=shake*Math.cos(t*188)}
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
-  beast(reduce?0:time,s.stage===2)
+  const asleep=!!s.first&&!s.stage&&!title||wake>=0&&wake<.42
+  petrify(asleep);beast(asleep||reduce?0:time*(wake>=0?1.7:1),s.stage===2||wake>=0);blaze(s,wake)
   scene.environmentIntensity=s.hunt&&!s.magic?.34:.63
   bats.forEach((o,i)=>{o.rotation.y=(i%2?1:-1)*(i>1?-1:1)*s.flip[i];o.scale.x=(layouts[s.level].pivot-29-(s.short||0))/119})
   let upper=s.level===7?(1-(s.depth||0))*66:0
   if(s.level===1)current.rotation.y=-s.clock*.009
   wind(s);for(let f of animate)f(s)
+  if(asleep)idol.scale.setScalar(.84)
+  else if(wake>=0){
+   let q=wake-.42,k=smooth((wake-2.1)/.65),up=1-Math.exp(-7*q)*Math.cos(10*q)
+   idol.scale.setScalar((.84+.46*up)*(1-k)+k);idol.position.y+=70*up*(1-k)
+   idol.scale.x*=1+.16*Math.exp(-3*q)*Math.sin(14*q)
+  }
   if(s.level===7){mirror.visible=!s.hunt&&s.cycle===1;mirror.position.z=s.stage===2?92*Math.sin(t*1.7):0}
   if(s.level===8){device.visible=!s.hunt&&!s.magic;device.position.set(0,107,125+703*(s.axe||0));device.rotation.y=t*7}
   if(s.level===9)device.position.z=s.reverse?169:827
@@ -364,8 +413,8 @@ export async function setup(canvas,gl){
    let a=s.targets[i];o.visible=!!a&&a.kind!=='beast'
    if(!o.visible)return
    top.visible=['peak','flame','sun','ice','shield'].includes(a.kind)
-   let active=a.lit,M=active?lit:a.kind==='core'?ember:s.level===2?gold:s.level===8?red:s.level===9?ivory:jade
-   gem.material=M;ring.material=M;halo.visible=active;halo.material=shine
+   let active=a.lit,M=active?lit:a.kind==='core'||!s.level&&a.kind==='flame'?ember:s.level===2?gold:s.level===8?red:s.level===9?ivory:jade
+   gem.material=M;ring.material=M;const alight=!s.level&&a.kind==='flame';halo.visible=active||alight;halo.material=alight?fire:shine
    halo.scale.setScalar(.92+Math.sin(time*7)*.17)
    o.position.set(a.x,upper,a.y);o.scale.setScalar(a.r/44)
    if(a.kind==='peak')o.scale.y=.38+.42*Math.min(1,(204-s.cooldown)/70)
@@ -400,5 +449,6 @@ export async function setup(canvas,gl){
   renderer.render(scene,cam)
   return {at,hit}
  }
- return {draw,effects,renderer}
+ view={draw,effects,renderer,cue}
+ return view
 }

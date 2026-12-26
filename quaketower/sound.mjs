@@ -14,6 +14,7 @@ export function sound(id,v){
  if(id==='build'){tone(150,50,.32,.3,'triangle');tone(1930,1850,.44,.055,'sine',.035)}
  if(id==='rumble')tone(45+Math.random()*34,30,.28,v*.21,'triangle')
  if(id==='win'||id==='start')[330,495,660,990].slice(0,id==='win'?4:2).forEach((f,i)=>tone(f,f,.8,.13,'sine',.13*i))
+ if(id==='rewind')tone(90,620,.7,.1,'triangle')
  if(id==='fail')tone(210,64,.76,.2,'triangle')
  if(id==='crash')for(let i=0;i<75;i++)tone(i%3?65+Math.random()*180:1800+Math.random()*4400,24+Math.random()*40,.2+Math.random(),i%3?.085:.024,'sawtooth',Math.random()*1.6)
 }

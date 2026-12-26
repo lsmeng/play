@@ -4,7 +4,10 @@ import {pages} from './field.mjs'
 import {levels} from './sim.mjs'
 export const stock=['拆除|Clear','梁柱|Frame','斜撑|Brace','剪力墙|Wall','阻尼器|Damper','支座|Base']
 const defaults=()=>({field:{},best:{},draft:{},last:0,route:0,lastFloor:0,attempts:{},volume:70,music:true,slot:1})
-export function openSlot(n){let save=defaults();try{Object.assign(save,JSON.parse(localStorage.getItem('qt-full'+n)))}catch{}save.slot=n;return save}
+export function openSlot(n){let save=defaults();try{Object.assign(save,JSON.parse(localStorage.getItem('qt-full'+n)))}catch{}save.slot=n;save.en??=!!window.startEnglish
+ // Anyone with work on file keeps the full instrument panels.
+ save.expert??=[save.draft,save.best,save.attempts,save.field].some(o=>o&&Object.keys(o).length)
+ return save}
 export function desk(s,{btn,tr,save,draw,act,view,load,post}){
  const layer=document.createElement('div');document.body.append(layer);layer.id='curtain'
  let pane='',binding=null
@@ -33,7 +36,7 @@ export function desk(s,{btn,tr,save,draw,act,view,load,post}){
     line('配乐|Music',btn('music',on(v.music)))+line('手记字号|Captions',btn('large',v.large?'大|Large':'标准|Normal'))+
     line('色弱标记|Colour aid',btn('contrast',on(v.contrast)))+line('减少晃动|Reduce motion',btn('still',on(v.still)))+
     line('试震 / 暂停|Run / Pause',btn('bind',v.key||'Space'))+line('手柄|Gamepad','<small>'+tr('方向键选择 · A 确认 · B 返回|D-pad · A confirm · B back')+'</small>')+
-    line('语言|Language',btn('en',v.en?'中文':'EN'))+btn('credits','制作名单|Credits')+btn('slots','存档|Saves')+btn('book','签章|Journal')
+    line('专业数据|Engineering data',btn('expert',on(v.expert)))+line('语言|Language',btn('en',v.en?'中文':'EN'))+btn('credits','制作名单|Credits')+btn('slots','存档|Saves')+btn('book','签章|Journal')
   }else if(k==='slots'){
    title='切换工作档案|Profiles'
    body=[1,2,3].map(n=>{let q=openSlot(n);return line('0'+n+'　'+Object.keys(q.best).length+'/120　'+tr(levels[q.last].name),btn('slot'+n,v.slot===n?'当前|Active':'切换|Use'))}).join('')
@@ -73,7 +76,7 @@ export function desk(s,{btn,tr,save,draw,act,view,load,post}){
   if(a==='bind'){binding=true;e.target.textContent=tr('请按键|Press key');return}
   if(a==='back'||a==='home'){show('');if(a==='home')act('home');return}
   if(a.startsWith('slot')){
-   s.save=openSlot(+a.at(-1));save();prefs();show('');act('home');return
+   window.startEnglish=!!s.save.en;s.save=openSlot(+a.at(-1));save();prefs();show('');act('home');return
   }
   if(a==='low'){
    if(v.low){v.low=false;v.adaptive=true}

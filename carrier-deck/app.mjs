@@ -5,9 +5,10 @@ import {makeWorld} from './world.mjs'
 import {blank,report,names,dailyOrder,brief,keyName} from './routes.mjs'
 import {unlock,score,play} from './audio.mjs'
 import {render,actions,shortcuts} from './menu.mjs'
+import {prologue,advance,act,rate,proHud} from './first.mjs'
 const el=document.querySelector('#menu'),cv=document.querySelector('#flight'),sea=document.querySelector('#sea')
 const params=new URLSearchParams(location.search),storage='rv27.v1'
-let cfg={en:false,vol:.5,slot:0,low:Math.min(innerWidth,innerHeight)<550,keys:[...shortcuts],tutor:true,cb:false,still:false,large:false}
+let cfg={en:!!window.startEnglish,vol:.5,slot:0,low:Math.min(innerWidth,innerHeight)<550,keys:[...shortcuts],tutor:true,cb:false,still:false,large:false}
 let g={clock:0,s:start(),sel:0,level:0,pick:0,mode:0,seed:0,perk:0,menu:'title',cfg,slots:[blank(),blank(),blank()],title:names[0],cam:0,speed:1,mute:params.has('mute'),angle:0,pad:-1}
 try{let v=JSON.parse(localStorage[storage]||'null');if(v)Object.assign(g,v)}catch{}
 if(g.cfg.keys.length===16)g.cfg.keys.push(['KeyW','KeyT','KeyI',...shortcuts].find(k=>!g.cfg.keys.includes(k)))
@@ -31,8 +32,14 @@ let prev='title'
 function launch(s){
  g.s=s;g.level=s.l;g.pick=s.w;g.mode=s.m;g.seed=s.seed;g.perk=s.perk
  g.extra=ui=>duty(g,ui);g.blocked=k=>blocked(s,k);g.title=names[s.l];g.sel=s.planes[0]?.i??-1;g.cam=0;g.angle=0;g.speed=1;g.freeze=false;g.playing=true;g.notice=g.toast=null
- open('');save()
+ // A slot with no wins on the opening watch gets its panels a few at a time.
+ g.first=!s.l&&!s.w&&!s.m&&g.cfg.met&&g.cfg.tutor&&!g.cfg.paced&&!s.pro&&!Object.keys(slot().wins).length
+ g.watched=g.lift=false
+ if(s.pro)g.playing=false
+ open('');if(!s.pro)save()
 }
+function greet(){launch(prologue())}
+function handover(){g.cfg.met=true;launch(start(0,0,0,0,0))}
 function begin(){launch(start(g.level,g.pick,g.mode,g.seed,g.perk))}
 function menu(k){
  let n=parseInt(k.match(/\d+/)?.[0]||'0'),m=g.menu,cfg=g.cfg
@@ -45,10 +52,11 @@ function menu(k){
  }
  if(k==='start')return slot().run?open('replace'):!g.level&&!g.pick&&!g.mode?open('intro'):begin()
  if(k==='begin')return begin()
+ if(k==='play')return handover()
  if(k==='restart')return launch(start(g.s.l,g.s.w,g.s.m,g.s.seed,g.s.perk))
  if(k==='next'){
-  g.pick++;if(g.pick===3){g.pick=0;g.level++}
-  return open('select')
+  g.pick=(g.s.w+1)%3;g.level=g.s.l+(g.pick?0:1);g.mode=g.s.m;g.seed=0;g.perk=g.s.perk
+  return begin()
  }
  if(k==='title'){save();g.playing=false;return open('title')}
  if(['help','settings'].includes(k)){prev=m;return open(k)}
@@ -74,11 +82,17 @@ function press(k){
  if(!k)return
  if(g.menu){menu(k);return}
  let s=g.s
+ if(s.pro){
+  if(k==='skip'||k==='pause')handover()
+  else if(k==='en'){g.cfg.en=!g.cfg.en;document.documentElement.lang=g.cfg.en?'en':'zh-CN'}
+  else act(s)
+  return
+ }
  if(/^p\d/.test(k)){g.sel=+k.slice(1);return}
  if(k==='speed'){g.speed=g.speed===1?2:g.speed===2?4:1;return}
  if(k==='freeze'){g.freeze=!g.freeze;return}
  if(k==='pause'||k==='help'){prev='';open(k);return}
- if(k==='cam'){g.cam=1-g.cam;g.angle=0;return}
+ if(k==='cam'){g.lift=false;g.cam=1-g.cam;g.angle=0;return}
  if(k==='sound'){g.mute=false;g.cfg.vol=g.cfg.vol?0:.5;unlock(g);return}
  if(['ice','blaze'].includes(blocked(s,k)))k='work'+k
  let err=issue(s,g.sel,k)
@@ -105,8 +119,9 @@ function pad(n){
  }else if(n==='A'){
   unlock(g)
   if(g.menu)(a[Math.max(0,g.pad)])?.click()
-  else press(a[g.pad]?.k)
+  else press(g.s.pro?'act':a[g.pad]?.k)
  }else if(n==='B')press(g.menu?'back':'pause')
+ else if(g.s.pro)return
  else if(!g.menu){
   if(n==='Y')press('cam')
   else if(n==='X')press('go')
@@ -139,15 +154,22 @@ onkeydown=e=>{
  }
  e.preventDefault()
  let k=actions[g.cfg.keys.indexOf(e.code)]
+ if(g.s.pro)return press(e.code==='Escape'?'skip':'act')
  if(!k&&['ArrowLeft','ArrowRight'].includes(e.code)){g.angle+=e.code==='ArrowLeft'?-.48:.48;return}
  press(g.s.planes[+e.key-1]?'p'+g.s.planes[+e.key-1].i:e.code==='Escape'?'pause':k)
 }
 addEventListener('pagehide',save)
-document.addEventListener('visibilitychange',()=>{if(!g.menu&&document.hidden)open('pause')})
+document.addEventListener('visibilitychange',()=>{if(!g.menu&&!g.s.pro&&document.hidden)open('pause')})
 function update(){
  if(g.freeze||g.menu)return
  let s=g.s;tick(s)
+ if(s.pro){advance(s,dt);if(s.pro.done)handover();return}
  if(!by(s,g.sel))g.sel=s.planes[0]?.i??-1
+ if(g.first&&s.t>=75)g.cfg.paced=true
+ // The first shot fired by hand is watched from the deck, then the view goes back up.
+ const shotAway=g.first&&by(s,0)?.job?.kind==='launch'
+ if(shotAway&&!g.watched){g.watched=g.lift=true;g.sel=0;g.cam=1}
+ else if(!shotAway&&g.lift){g.lift=false;g.cam=0}
  if(s.end){
   g.playing=false;g.result=report(s,slot());play(s.end);open('end')
  }else if(s.t%5===0)save()
@@ -157,18 +179,19 @@ function draw(delta=.016,substep=0){
  g.clock+=delta*1000
  world.draw(g,delta,g.freeze||g.menu?0:substep)
  if(!g.menu){
-  let v=g.s.fx.at(-1)
+  const s0=g.s
+  let v=s0.fx.at(-1)
   if(v&&v!==fx){
    fx=v;play(v.msg)
-   if(['dry','late','perfect','reject','fire','alarm','twin','lifeline','blockedLane','waveOff','approach'].includes(v.msg))notice(v.msg)
-   if(['safe','away','caught'].includes(v.msg)){
+   if(!s0.pro&&['dry','late','perfect','reject','fire','alarm','twin','lifeline','blockedLane','waveOff','approach'].includes(v.msg))notice(v.msg)
+   if(!s0.pro&&['safe','away','caught'].includes(v.msg)){
     let extra=g.s.fx.find(e=>e.t===v.t&&e.i===v.i&&e.msg==='bonus')
     if(extra)notice(tr('接应成功|Rescued',g.cfg.en)+' +'+extra.k)
     let txt=String(101+v.i)+'   '+tr(v.msg,g.cfg.en)
     g.toast={txt,until:g.clock+1930}
    }
   }
-  hud(cv,g,world)
+  ;(s0.pro?proHud:hud)(cv,g,world)
  }
 }
 let last=performance.now(),acc=0
@@ -179,13 +202,17 @@ function frame(t){
   const s=g.s,p=s.planes[0]
   g.rush=!g.menu&&!g.freeze&&!s.plan.length&&!s.offer&&!s.relief?.length&&s.planes.length===1&&p.job&&
     (['lower','launch','land'].includes(p.job.kind)||p.due-s.t>p.job.left+12)&&!s.fire.length
-  acc+=d*(g.rush?4:g.speed)
+  // First watch only: with one plane aboard and its next move already booked, skip the wait.
+  g.brisk=g.first&&s.t<23&&s.planes.length===1&&p.job&&(p.queue||p.job.kind==='taxi'&&['C','D'].includes(p.job.to))
+  acc+=d*(s.pro?rate(s):g.rush?4:g.brisk?2.5:g.speed)
   while(acc>=dt){update();acc-=dt}
   draw(d,acc)
  }
  requestAnimationFrame(frame)
 }
-open('title');document.querySelector('#boot').remove()
+const fresh=!g.cfg.met&&g.slots.every(v=>!v.run&&!v.score&&!v.ach.length&&!Object.keys(v.wins).length)
+if(fresh&&!params.has('dev')&&!params.has('menu'))greet();else open('title')
+draw(0);document.querySelector('#boot').remove()
 if(params.has('dev'))begin()
-if(params.has('dev')||params.has('qa'))window.test={g,draw,press,open,update,world,begin,launch,save,ready:true}
+if(params.has('dev')||params.has('qa'))window.test={g,draw,press,open,update,world,begin,launch,save,greet,ready:true}
 requestAnimationFrame(frame)

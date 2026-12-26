@@ -5,8 +5,9 @@ import {floor,retrofit,dimensions,cracks} from './tower.mjs'
 import {port,cranes} from './port.mjs'
 import {levels,blank,h,rng,dt} from './sim.mjs'
 import {debris} from './wreck.mjs'
+import {landing} from './fracture.mjs'
 const turntable=new T.Group()
-let ren,scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.25,620),world=new T.Group(),sun,base,storeys=[],selected,rig=new T.Group()
+let closing=-1,close=0,lit,ren,scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.25,620),world=new T.Group(),sun,base,storeys=[],selected,rig=new T.Group()
 let az=.53,el=.22,zoom=1,H,scale,focus=0,W,n,t0=-1,popping,phone,lastId,s,resetAt,light
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 let scaleFactor=1,seconds=0,rendered=0,headroom=0,lastWall=-1
@@ -62,7 +63,12 @@ function input(select){
  c.onpointercancel=e=>ptr.delete(e.pointerId)
  c.onpointerup=e=>{
   ptr.delete(e.pointerId)
-  if(drag||s.phase!=='edit')return
+  if(drag)return
+  if(s.pro){let hit=floorAt(e);if(hit<0&&s.phase==='edit'){
+   // Fingers are wide. Take the nearest storey when a tap lands beside the building.
+   const a=view.spot(0,1),b=view.spot(n,1);if(e.clientX>a.left-40&&e.clientX<a.right+40&&e.clientY<a.y+30&&e.clientY>b.y-20)hit=clamp(Math.floor((a.y-e.clientY)/(a.y-b.y)*n),0,n-1)}
+   select(hit);return}
+  if(s.phase!=='edit')return
   const hit=floorAt(e);if(hit>=0)select(hit)
 
  }
@@ -131,8 +137,14 @@ function setup(l,p){
  for(let i=0;i<n;i++){
   let a=floor(l,i);a.matrixAutoUpdate=false;world.add(a);storeys.push(a)
   a.brace=new T.Group();a.add(a.brace);a.part=0;a.cracks=cracks(l,i);a.add(a.cracks);a.cracks.visible=false
+  if(l.topple&&i){
+   // Underside of each slab. Seen only once the block has tipped over.
+   const [w,d]=dimensions(l,i),u=new Batch();u.box(5,0x9b948b,0,.05,0,2*w+.3,.1,2*d+.3)
+   for(let j=-1;j<=1;j++){u.box(5,0x7d766e,j*w*.62,-.09,0,.42,.3,2*d);u.box(5,0x7d766e,0,-.07,j*d*.62,2*w,.26,.36)}
+   a.under=u.finish();a.under.visible=false;a.add(a.under)
+  }
  }
- ghost(l);view.mag=n<=6?5:3
+ ghost(l);view.mag=(n<=6?5:3)*(n===2&&!s.save.expert?2.4:1)
  view.reset()
  debris.clear()
 }
@@ -182,6 +194,20 @@ export const view={
   if(selected){selected.removeFromParent();dispose(selected)}
   selected=marker(s.l,i,Math.min(n-i,s.batch||1));storeys[i].add(selected)
  },
+ stand(){az=.62;el=.1},
+ near(i){closing=i},
+ glow(i,a){
+  if(!lit){lit=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({color:0xff4a26,transparent:true,depthWrite:false,toneMapped:false}));lit.renderOrder=4;lit.matrixAutoUpdate=false;lit.visible=false}
+  lit.visible=a>0;if(!(a>0))return
+  const [w,d]=dimensions(s.l,i);lit.material.opacity=a;lit.scale.set(2*w+.9,h-.1,2*d+.9);lit.position.set(0,h/2,0);lit.updateMatrix();lit.matrix.premultiply(storeys[i].matrix);lit.matrixWorldNeedsUpdate=true;if(lit.parent!==world)world.add(lit)
+ },
+ // Screen position of a storey line, with the building's left and right edges.
+ // `front` measures on the near face, where fingers and labels go.
+ spot(i,front){
+  const r=front?W*scale*.86:0,y=world.position.y+i*h*scale,p=V(Math.sin(az)*r,y,Math.cos(az)*r).project(cam),half=W*scale*(Math.abs(Math.cos(az))+.79*Math.abs(Math.sin(az)))
+  const side=V(Math.cos(az)*half,y,-Math.sin(az)*half).project(cam),x=(p.x+1)/2*innerWidth,w=Math.abs((side.x+1)/2*innerWidth-x)
+  return {x,y:(1-p.y)/2*innerHeight,left:x-w,right:x+w}
+ },
  reset(){zoom=1;az=.56;el=n>10?.14:n===2?.114:.204;focus=H*.46},
  pop(i){popping=i<0?rig:storeys[i].brace;t0=s.clock},
  orbit(a,e,z){az=a;el=e;zoom=z},
@@ -201,16 +227,27 @@ export const view={
   let aim=world.position.y+H*.5+(n<=5?1.58:0)
   if(title)aim=H*.55+2
   if(!title&&zoom>1)aim+=(world.position.y+(s.floor+.5)*h*scale-aim)*Math.min(1,(zoom-1)*1.3)
-  if(collapse>0)aim-=Math.min(H*.31,collapse*H*.145)*(n-r.failed)/n
+  if(collapse>0&&s.l.topple)aim-=H*.2*Math.min(1,collapse/2)
+  else if(collapse>0)aim-=Math.min(H*.31,collapse*H*.145)*(n-r.failed)/n
   focus+=clamp(delta*8,0,1)*(aim-focus)
   if(delta===0||title||zoom===1&&collapse<0)focus=aim
-  let a=az+(phase==='visit'&&!s.save.still?.32*Math.sin((s.clock-s.visitedAt)*.31):0)+(title?.105*Math.sin((s.clock-resetAt)*.19):0),ce=Math.cos(el)
-  cam.position.set(Math.sin(a)*ce*distance,Math.max(1.34,focus+Math.sin(el)*distance),Math.cos(a)*ce*distance)
+  close+=((closing>=0?1:0)-close)*Math.min(1,delta*(closing>=0?9:2.5));if(close<.002)close=0
+  if(closing>=0)view.last=closing
+  let eye=focus
+  if(close){distance*=1-.34*close;eye+=(world.position.y+(view.last+1)*h*scale-focus)*close*.6}
+  if(s.pro&&phase==='edit'&&cam.aspect>1)distance*=.97
+  let a=az+(s.pro&&!s.save.still?.05*Math.sin(s.clock*.3):0)+(phase==='visit'&&!s.save.still?.32*Math.sin((s.clock-s.visitedAt)*.31):0)+(title?.105*Math.sin((s.clock-resetAt)*.19):0),ce=Math.cos(el)
+  cam.position.set(Math.sin(a)*ce*distance,Math.max(1.34,eye+Math.sin(el)*distance),Math.cos(a)*ce*distance)
   for(let crane of cranes)crane.visible=crane.position.x*Math.sin(a)+crane.position.z*Math.cos(a)<19
-  cam.near=.5;cam.lookAt(0,focus,0);cam.setViewOffset(innerWidth,innerHeight,(title||phase==='visit'||phase==='field')&&!portrait?-innerWidth*.156:0,portrait?innerHeight*(title?-.08:-.014):0,innerWidth,innerHeight)
-  selected.visible=phase==='edit'&&!s.reverse||phase==='field'&&(s.inquest||(s.i===3&&s.bell!=null))
+  cam.near=.5;cam.lookAt(0,eye,0);cam.setViewOffset(innerWidth,innerHeight,(title||phase==='visit'||phase==='field')&&!portrait?-innerWidth*.156:0,portrait?innerHeight*(title?-.08:-.014):s.pro&&innerHeight<520?innerHeight*.05:0,innerWidth,innerHeight)
+  selected.visible=phase==='edit'&&!s.reverse&&!s.pro||phase==='field'&&(s.inquest||(s.i===3&&s.bell!=null))
   const shake=!s.save.still&&collapse>0?.082*Math.sin(66*t)*Math.exp(-collapse):0
   cam.position.y+=shake
+  if(s.l.topple&&collapse>landing&&!s.save.still)cam.position.y+=.55*Math.sin(41*(collapse-landing))*Math.exp(-5*(collapse-landing))
+  if((s.pro||!s.save.expert&&!s.lab&&!s.reverse)&&phase==='run'&&!s.pause&&collapse<0&&!s.save.still){
+   const push=Math.min(1,Math.abs(s.ag[Math.min(s.ag.length-1,Math.floor(t/dt))])/6)
+   cam.position.y+=.07*push*Math.sin(t*57);cam.position.x+=.06*push*Math.sin(t*43)
+  }
   world.position.y=1.14+(s.p?.iso&&!title?1.82:1.05)*scale;rig.position.y=world.position.y;let x0=(f?.base||0)*2.6;base.position.x=x0
   if(popping){let u=clamp((s.clock-t0)*4,0,1);popping.scale.y=.08+.92*u+.21*Math.sin(Math.PI*u);if(u===1)popping=null}
   for(let i=0;i<n;i++){
@@ -219,6 +256,7 @@ export const view={
    const xx=(x-(f?.base||0))*view.mag*relax+x0
    obj.matrix.set(1,(x1-x)*view.mag*relax/h,0,xx, 0,1,0,i*h, 0,0,1,0, 0,0,0,1);obj.matrixWorldNeedsUpdate=true
    obj.cracks.visible=!!r&&t>=r.first[i]*dt&&collapse<0;obj.visible=true
+   if(obj.under)obj.under.visible=collapse>0&&i===r.failed+1
   }
   moveCrew(r?t:0,s.clock,!!r,scale);debris.step(collapse,r,storeys,world,s.l,cam)
   // Directional shadow depth is independent of the camera orbit.
