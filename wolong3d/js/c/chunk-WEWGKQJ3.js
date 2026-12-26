@@ -1,1 +1,0 @@
-import{a as r}from"./chunk-7DASKPOZ.js";var a=s=>`assets/scroll/${s}.avif`;function l(s,e){let c=r("div.pic"),o=new Image;s.classList.add("has"),s.prepend(c),o.src=a(e),o.decode().then(()=>{c.style.backgroundImage=`url("${o.src}")`,c.classList.add("on")}).catch(()=>{c.remove(),s.classList.remove("has")})}export{l as a};
