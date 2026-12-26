@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"abyss","v":"8fb603f3c0","own":1})</script><script>(function(){
+})({"id":"abyss","v":"adfe5ecca6","own":1})</script><script type="importmap">{"imports":{"./playlog.js":"./playlog.js?ver=8af34516"}}</script><script>(function(){
 /* 静海:自己会重开并接回下潜 */
 var G={id:'abyss',own:true};
 /* 画面丢了自己回来(relost,1225)。显卡把画布收走时:盖一句话 → 自动重开 → 接回刚才那一关。
@@ -153,5 +153,6 @@ setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 <div id="boot"><p>正在往潜艇里灌水……<br><small>Filling the ballast tanks …</small></p><i></i></div>
 <div id="msg" hidden><p></p><button type="button"></button></div>
 <div id="turn"><svg width="64" height="96" viewBox="0 0 64 96" fill="none" stroke="#F1F4E8" stroke-width="3"><rect x="8" y="4" width="48" height="88" rx="8"/><path d="M27 83h10"/></svg><p>把手机横过来，才看得见海<br><small>Turn your phone sideways to dive</small></p></div>
+<script src="./playlog.js?ver=8af34516" data-game="静海回声|Echoes of the Still Sea" data-ver="1226版|1226"></script>
 <script>function late(a){var m=document.getElementById('msg');m.querySelector('p').textContent=a||'网断了，没载下来。 The connection dropped.';var b=m.querySelector('button');b.textContent='再试一次 Try again';b.onclick=function(){location.reload()};m.hidden=false}addEventListener('error',function(e){if(e.error&&document.getElementById('boot'))late('这里画不出这片海。换新一点的 Chrome、Edge、Firefox 或 Safari 再来。 This browser can’t open these waters. Please use a recent Chrome, Edge, Firefox or Safari.')})</script>
-<script type="module" src="jinghai-a6535a77cc.js" onerror="late()"></script></body></html>
+<script type="module" src="jinghai-7692efb566.js" onerror="late()"></script></body></html>
