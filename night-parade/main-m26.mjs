@@ -1,11 +1,12 @@
 import {print as emblem,relic} from './prints.mjs'
-import {renderer} from './art-tc26.mjs'
-import {tick,start,choose,items,arts,fusions,dt,clamp,brief,fuse,foes,odds,plan} from './core-tc26.mjs'
-import {portal} from './portal-tc26.mjs'
-import {paint} from './paint-tc26.mjs'
-import {pilot} from './pilot-tc26.mjs'
-import {nights,trophies,fieldNotes} from './book-tc26.mjs'
+import {renderer} from './art-m26.mjs'
+import {tick,start,choose,items,arts,fusions,dt,clamp,brief,fuse,foes,odds,plan} from './core-m26.mjs'
+import {portal} from './portal-m26.mjs'
+import {paint} from './paint-m26.mjs'
+import {pilot} from './pilot-m26.mjs'
+import {nights,trophies,fieldNotes} from './book-m26.mjs'
 import {audio} from './sound.mjs'
+import {quests,reckon} from './quest-m26.mjs'
 const params=new URLSearchParams(location.search),qa=params.has('qa'),mute=params.get('mute')==='1'
 const stage=document.querySelector('#stage'),ink=document.querySelector('#ink'),ui=document.querySelector('#ui');let q=ink.getContext('2d',{willReadFrequently:true}),paintFrame=-1
 let storage=true
@@ -21,7 +22,7 @@ let v,W,H,queue=[],held={},stick={},aim={},mouse=null,shown=0,over=0,gain=0,slow
 function load(){save={stars:[],a:[],run:null,best:0,oil:0,up:[0,0,0],plays:0,...read(config.slot)}}
 load()
 function store(){write(config.slot,save)}
-function snap(){if(!g.end){save.run=JSON.parse(JSON.stringify({...g,fx:[]}));store()}}
+function snap(){if(!g.end){if(screen==='game')mark();save.run=JSON.parse(JSON.stringify({...g,fx:[]}));store()}}
 function awards(){
  let a=[g.kills>=100,g.kills>=1000,g.kills>=10000,g.best>=10,g.best>=100,g.best>=1000,g.stats[1]>=100,g.stats[2]>=1000,g.stats[3]>=500,g.seals>=30,fusions.filter(([i,j])=>g.bag[i]>=2&&g.bag[j]>=2).length>=2,g.bosses===3,g.end===1&&g.mode===1,g.hp>=g.cap&&g.end===1,g.peak>=500,g.mode===2&&g.end===1,save.stars.filter(Boolean).length===12]
  a.forEach((ok,i)=>{if(ok)save.a[12+i]=1})
@@ -29,8 +30,11 @@ function awards(){
 // Three permanent upgrades, five steps each, paid with lamp oil.
 const prices=[10,30,70,120,190],perks=[['命','Life','+8','+8'],['火','Fire','+7%','+7%'],['步','Pace','+3%','+3%']]
 function settle(){
- gain=Math.round(10+g.t/10+g.kills/40+12*g.bosses+(g.found||0)+(g.end>0?30:0))
+ told(g.end>0?'win':'lose',tale(g))
+ gain=Math.round(10+g.t/10+g.kills/40+12*g.bosses+(g.found||0)+(g.end>0?g.v===4?75:30:0))
  save.oil+=gain;save.plays++
+ // What went wrong last time is shown again on the page before the next try.
+ save.last??=[];save.last[g.n]=g.v===4&&g.end<0?reckon(g,items,fusions):null
  if(g.end===1){
  save.records??=[]
  let old=save.records[g.n]||{}
@@ -38,6 +42,11 @@ function settle(){
  save.stars[g.n]=(save.stars[g.n]||0)|(1<<g.mode);save.a[g.n]=1}
  awards();save.best=Math.max(save.best,g.score);save.run=null;store()
 }
+// Play log: stays on this device, copied by hand from the pause page. The game runs the same without it.
+const told=(...a)=>{try{window.playlog?.(...a)}catch{}}
+const tale=g=>'第'+(g.n+1)+'夜·'+nights[g.n][0]+(g.mode?['','逆夜','日课'][g.mode]:'')+'|Night '+(g.n+1)+'·'+nights[g.n][1]+(g.mode?['',' (Rift)',' (Daily)'][g.mode]:'')
+const mark=()=>{const m=Math.floor(g.t/60),s=Math.floor(g.t%60);told('at',tale(g),m+'分'+s+'秒，剩'+Math.ceil(g.hp)+'血，倒王'+g.bosses+'|'+m+':'+String(s).padStart(2,'0')+', HP '+Math.ceil(g.hp)+', kings '+g.bosses)}
+const pages={title:'标题|Title',map:'选夜|Night select',intro:'进夜说明|Night briefing',draft:'选牌|Relic pick',pause:'暂停|Paused',guide:'法器谱|Relics',result:'结算|Results',settings:'调校|Settings',slots:'灯簿|Slots',journal:'妖王志|Bestiary',feats:'功簿|Feats',credits:'制作|Credits'}
 function finish(){settle();show('result')}
 function B(label,fn,c='',disabled=false){
  queue.push(fn);return '<button data-i="'+(queue.length-1)+'" class="'+c+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
@@ -50,6 +59,8 @@ const exit=()=>goto(T('返回','Back'),back)
 const titleBtn=()=>goto(T('回到标题','Title'),'title')
 const phrase=s=>'<p>'+s+'</p>'
 function begin(n=night,m=mode,k=kit){
+ if(g.f&&!g.end)told('quit')
+ else if(g.end<0&&g.n===n&&g.mode===m)told('retry',tale(g))
  night=n;mode=m;kit=k
  let day=Math.floor(Date.now()/86400000)
  g=start(n,m,m===2?day:qa?1023:Math.floor(Math.random()*4294967296),k,save.up,save.plays||0)
@@ -72,9 +83,11 @@ function epitaph(){
  if(g.reason==='curse')return [k?.boss?T('被妖王「'+king+'」的朱印烧中','Burned by the red seal of '+king):k?.type===4?T('被伞妖的朱印烧中','Burned by an Umbrella Witch\u2019s red seal'):T('被横扫的红线扫中','Cut down by a red crossing line'),T('红圈合拢前走出去，或合拢那一刻'+D,'Leave the red mark before it closes, or '+D.replace(/^Dash/,'dash')+' through it at the last moment')]
  return [{boss:T('天亮了，妖王还在','Dawn came, but a king still stands'),rift:T('被逆夜中线吞没','The rift claimed you')}[g.reason]||nights[g.n][4+L],{boss:T('走进七步内，灯才会打妖王','Stay within seven steps so the lantern targets him'),rift:T('红带亮起就离开中线','Leave the center lane when it glows')}[g.reason]||'']
 }
+// How these nights are won, in the same three lines before every try.
+const howTo=n=>{const q=quests[n];return '<div class="goal"><p class="aim"><b>'+T('赢法','Win')+'</b>'+q.win[L]+'</p><p>'+q.rule[L]+'</p><p class="fail"><b>'+T('输','Lose')+'</b>'+q.lose[L]+'</p>'+(save.last?.[n]?'<p class="last"><b>'+T('上次','Last try')+'</b>'+save.last[n].gap[L]+T('。','. ')+save.last[n].next[L]+'</p>':'')+'</div>'}
 function show(k){
  over=0
- if(k==='title')g=start()
+ if(k==='title'){if(g.f&&!g.end)told('leave');g=start()}
  ui.dataset.screen=k
  if(k==='pause')snap()
  if(k==='game'&&g.options)k='draft'
@@ -83,6 +96,7 @@ function show(k){
  else if(k!=='game'){held={};stick={};aim={}}
  if((k==='game')!==(screen==='game'))k==='game'?portal.start():portal.pause()
  shown=Date.now();mouse=null
+ if(k==='game'){told('start',tale(g),g.n+':'+g.mode+':'+g.initial);mark()}else if(pages[k])told('at',pages[k])
  screen=k;paintFrame=-1;queue=[];focus=-1;carry=0
  L=+config.en;document.documentElement.lang=L?'en':'zh-CN';document.title=T('百鬼夜行　一人对千妖','Night Parade');document.body.className=(L?'en ':'')+(config.touch?'finger ':'')+(config.large?'large':'')
  let h='',n=nights[night],names=[T('火纸','Oil'),T('雷雨','Storm'),T('钟燕','Bell')],modes=[T('夜行','Story'),T('逆夜','Rift'),T('日课','Daily')]
@@ -96,11 +110,11 @@ function show(k){
  night=Math.max(0,nights.findIndex((n,i)=>!save.stars[i]));mode=0;show('intro')},save.run?'':'main')+
  (save.plays||save.stars.length||save.run?goto(T('十二夜','Twelve nights'),'map')+menu(T('功簿','Feats'),'feats'):'')+menu(T('调校','Settings'),'settings')+'</div><div class="foot">'+menu(T('灯簿 ','Slot ')+(config.slot+1),'slots')+menu(T('制作','Credits'),'credits')+B(T('English','中文'),()=>{config.en=!config.en;write('prefs',config);show(k)})+'</div></div>'
  }else if(k==='map'){
- const actions=T(['触灯引火','护车穿门','镜中换位','截杀守城','踏冰诱敌','借影潜行','采药解毒','抢礁避潮','借力绕星','引魂入城','控温破甲','离魂取灯'],['Light beacons','Guard the cart','Swap places','Hold the gate','Crack the ice','Hide in shade','Mix antidotes','Outrun tides','Orbit stars','Lead spirits','Temper steel','Recover flame'])
+ const actions=T(['触灯引火',...[1,2,3,4].map(i=>quests[i].act[0]),'借影潜行','采药解毒','抢礁避潮','借力绕星','引魂入城','控温破甲','离魂取灯'],['Light beacons',...[1,2,3,4].map(i=>quests[i].act[1]),'Hide in shade','Mix antidotes','Outrun tides','Orbit stars','Lead spirits','Temper steel','Recover flame'])
  h=panel(T('十二夜','Twelve nights'),phrase(T('任选一夜。通关一夜开雷雨，两夜不同开钟燕。','Choose any night. Clear one night for Storm, two distinct nights for Bell.'))+list(nights.map((a,i)=>B(emblem(i)+'<b>'+a[L]+'</b><small>'+('0'+(i+1)).slice(-2)+'　'+((save.stars[i]&1?'◆':'◇')+(save.stars[i]&2?'◆':'◇')+(save.stars[i]&4?'◆':'◇'))+'</small><span>'+actions[i]+'</span>',()=>{night=i;mode=0;show('intro')})).join(''))+row(B(T('今日日课','Daily run'),()=>{mode=2;night=Math.floor(Date.now()/86400000)%12;show('intro')},'main')+titleBtn()))
  }else if(k==='intro'){
  let open=save.stars.filter(Boolean).length
- h=panel(n[L],'<div style="width:7em;margin:auto">'+emblem(night)+'</div>'+phrase(n[6+L])+'<div class="line"></div><h3>'+n[4+L]+'</h3>'+phrase(night?T('守满十五分钟，击败妖王三次。','Survive 15 minutes. Defeat the king three times.'):T('击败三位妖王，四秒后天亮。','Beat three kings. Dawn follows in 4 seconds.'))+
+ h=panel(n[L],'<div style="width:7em;margin:auto">'+emblem(night)+'</div>'+phrase(n[6+L])+'<div class="line"></div>'+(quests[night]?howTo(night):'<h3>'+n[4+L]+'</h3>'+phrase(night?T('守满十五分钟，击败妖王三次。','Survive 15 minutes. Defeat the king three times.'):T('击败三位妖王，四秒后天亮。','Beat three kings. Dawn follows in 4 seconds.')))+
  row(names.map((s,i)=>B(s+(open<i?' ◇':''),()=>{kit=i;show(k)},i===kit?'main':'',open<i)).join(''))+
  phrase([T('自动点火，穿阵铺纸，扇风传火','Auto ember, oil dash and spreading fan'),T('落雨导电，扇风推敌','Rain and chain lightning'),T('钟定群妖，穿阵飞刃','Bell stun and knife dash')][kit])+
  row(mode===2?modes[2]:[0,1].map(i=>B(modes[i],()=>{mode=i;show(k)},i===mode?'main':'')).join(''))+
@@ -113,15 +127,15 @@ function show(k){
  let c=config.touch?'touch':'skill',k=i=>config.touch?'':'<small>'+(config.keys[i]==='Space'?T('空格','Space'):config.keys[i])+'</small>'
  h+=B('<i></i><b>'+T(config.touch?'冲':'冲刺','Dash')+'</b>'+k(4),()=>held.tapDash=true,c)+B('<i></i><b>'+T(config.touch?'扇':'扇风','Fan')+'</b>'+k(5),()=>held.tapFan=true,c)
  }else if(k==='draft'){
- h=panel(T('添一味灯油','Pick one'),(g.v===3&&g.sync<3?'<p class="why">'+T('盖「合」印的和你现在的打法最配，拿了当场爆发','Fits: best with what you carry, and it goes off at once')+'</p>':'')+'<div class="talents">'+g.options.map((x,i)=>{
+ h=panel(T('添一味灯油','Pick one'),(g.v>=3&&g.sync<3?'<p class="why">'+T('盖「合」印的和你现在的打法最配，拿了当场爆发','Fits: best with what you carry, and it goes off at once')+'</p>':'')+'<div class="talents">'+g.options.map((x,i)=>{
  let id=x-1,a=items[id],f=fusions.findIndex(t=>t[0]===id||t[1]===id),pair=fusions[f],other=pair[0]===id?pair[1]:pair[0],n=g.bag[id]
  // The pair is only mentioned on the card that completes it.
  let fused=n===1&&g.bag[other]>=2
- const suits=g.v===3&&i===g.fit
+ const suits=g.v>=3&&i===g.fit
  return B((config.touch?'':'<kbd>'+(i+1)+'</kbd>')+(suits?'<b class="suits">'+T('合','Fits')+'</b>':'')+relic(id)+'<h3>'+a[L]+' <em>'+'◆'.repeat(n+1)+'</em></h3><p'+(fused?' class="fuse"':'')+'>'+(fused?pair[2+L]+T(' ',': ')+fuse[f][L]:brief[id][L])+'</p>',()=>{choose(g,i);snap();show('game')},suits?'suited':'')
  }).join('')+'</div>')
  }else if(k==='pause'){
- h=panel(nights[g.n][L]+' '+clock(g.t),phrase(storage?T('已记下此刻','Checkpoint saved'):T('存档不可用','Storage unavailable'))+row(B(T('继续','Continue'),()=>show('game'),'main')+menu(T('调校','Settings'),'settings')+menu(T('法器谱','Relics'),'guide')+B(T('重开','Retry'),()=>begin(g.n,g.mode,g.kit))+titleBtn())+phrase(T('P 或 Esc 继续。手柄：左摇杆移动，A 冲刺，X 扇风','P or Esc to resume • Gamepad: stick, A dash, X fan')))
+ h=panel(nights[g.n][L]+' '+clock(g.t),phrase(storage?T('已记下此刻','Checkpoint saved'):T('存档不可用','Storage unavailable'))+row(B(T('继续','Continue'),()=>show('game'),'main')+menu(T('调校','Settings'),'settings')+menu(T('法器谱','Relics'),'guide')+B(T('重开','Retry'),()=>begin(g.n,g.mode,g.kit))+titleBtn())+row(B(T('复制试玩记录','Copy playtest log'),()=>told('open')))+phrase(T('P 或 Esc 继续。手柄：左摇杆移动，A 冲刺，X 扇风','P or Esc to resume • Gamepad: stick, A dash, X fan')))
  }else if(k==='guide'){
  h=panel(T('法器谱','Relics'),phrase(g.art>=0?arts[g.art][L]+' · '+arts[g.art][L+2]:T('首融后，爆燃、传雷、碎玉、回响或引灯可破王甲八秒','After fusion, oil blasts, arcs, Shatter, Resonance or Wisp expose the last king for 8s'))+list(items.map((a,i)=>'<div class="entry win">'+relic(i)+a[L]+' '+g.bag[i]+'<br><small>'+a[L+2]+'</small></div>').join(''))+fusions.map(([i,j,...s])=>phrase(items[i][L]+' + '+items[j][L]+'  /  '+s[L]+'　'+s[L+2])).join('')+row(exit()))
  }else if(k==='result'){
@@ -131,8 +145,9 @@ function show(k){
  let n=save.up[i],cost=prices[n]
  return B('<b>'+p[L]+' '+(n<5?p[2+L]:'')+'</b><span>'+'◆'.repeat(n)+'◇'.repeat(5-n)+'</span><small>'+(n<5?cost+T(' 灯油',' oil'):T('已满','Max'))+'</small>',()=>{save.oil-=cost;save.up[i]++;store();show(k)},n<5&&save.oil>=cost?'can':'',n>=5||save.oil<cost)
  }).join('')+'</div></div>'
- let [who,how]=ok?[g.n===11?ending:nights[g.n+1][6+L],'']:epitaph()
- let line=clock(g.t)+'　'+g.kills+T(' 斩',' slain')+'　'+g.best+T(' 连',' chain')+'　'+T('破阵 ','Kings ')+g.bosses+'/3　'+T('灯印 ','Seals ')+g.seals+'　'+T('最高分 ','Best ')+save.best
+ let [who,how]=ok?[g.n===11?ending:nights[g.n+1][6+L],'']:epitaph(),R=!ok&&g.v===4?reckon(g,items,fusions):null
+ if(R){how=(R.why?'':who+T('。','. ')+how+'</p><p class="how">')+(R.why?R.why[L]:'')+(R.why?'</p><p class="how">':'')+'<b class="tip">'+R.next[L]+'</b>';who=R.gap[L]}
+ let line=clock(g.t)+'　'+g.kills+T(' 斩',' slain')+'　'+g.best+T(' 连',' chain')+'　'+(g.v===4?'':T('破阵 ','Kings ')+g.bosses+'/3　')+T('灯印 ','Seals ')+g.seals+'　'+T('最高分 ','Best ')+save.best
  h=panel(ok?T('破晓','Dawn'):T('灯灭','Lights out'),'<p class="who">'+who+'</p>'+(how?'<p class="how">'+how+'</p>':'')+'<p class="tally">'+line+'</p>'+shop+
  row((ok&&g.n<11?B(T('下一夜','Next night'),()=>{night=g.n+1;mode=0;show('intro')},'main'):'')+B(T('再来一局','Play again'),()=>begin(g.n,g.mode,g.kit),ok?'':'main'))+
  row((ok?B(T('收录 · 妖王志','Bestiary'),()=>{back='title';folio=g.n;show('journal')}):'')+goto(T('选夜','Chapters'),'map')+titleBtn()))

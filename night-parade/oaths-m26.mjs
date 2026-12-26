@@ -1,5 +1,5 @@
 // Seven short optional rites. Score, rewards and timing live in the save.
-import {plan} from './core-tc26.mjs'
+import {plan} from './core-m26.mjs'
 export const rites=[
  ['穿三印 · 结火网','Touch three seals to weave fire'],
  ['守青莲 · 圈中停留六秒','Guard the lotus for six seconds'],
@@ -10,13 +10,24 @@ export const rites=[
  ['留白 · 六秒不受伤','Go six seconds without damage']
 ]
 export function ritual(g,api){
- let {dt,hurt,hit,heal,fx,dist,clamp}=api
+
+ if(g.v===4)return vow(g,api)
  const T=plan(g),short=!!T.brisk,s=g.t%300,id=short?0:Math.floor(g.t/300)*3+(s>=172?2:s>=99?1:0)
  const time=short?g.t-T.events.find(e=>e.k==='rite').at:s-[32,99,172][id%3],span=short?25:38
  if(time<0||time>span||g.t>=T.end){g.rite=null;return}
+ chase(g,api,id,time,span,T.fresh&&short?T.rites:(id+g.n*3+(g.mode===1?4:0))%7)
+}
+// Nights two to five name their own rites in the running order.
+function vow(g,api){
+ const list=plan(g).events,i=list.findLastIndex(e=>e.k==='rite'&&g.t>=e.at)
+ if(i<0||g.t-list[i].at>30||g.dawn){g.rite=null;return}
+ chase(g,api,i,g.t-list[i].at,30,list[i].note)
+}
+function chase(g,api,id,time,span,kind){
+ const {dt,hurt,hit,heal,fx,dist,clamp}=api
  let a=g.rite
  if(!a||a.id!==id){
- let k=T.fresh&&short?T.rites:(id+g.n*3+(g.mode===1?4:0))%7
+ let k=kind
  g.rite=a={k,id,count:0,need:[3,6,3,1,100,1,6][k],base:g.kills,parry:g.parries||0,points:[],done:0}
  for(let j=0;j<(k===0?3:1);j++){
  let b=j*2.094+id*3.51

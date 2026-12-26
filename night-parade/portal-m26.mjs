@@ -8,7 +8,7 @@ export const portal={
  pause(){},
  // 3. mute: call with true/false when the platform's sound switch changes. The player's own volume is kept.
  mute(on){game.mute(!!on)},
- // 4. save: one string per key. load() must answer synchronously, so fetch cloud data before main-tc26.mjs starts.
+ // 4. save: one string per key. load() must answer synchronously, so fetch cloud data before main-m26.mjs starts.
  save(key,text){localStorage.setItem(key,text)},
  load(key){return localStorage.getItem(key)},
  bind(api){game=api},

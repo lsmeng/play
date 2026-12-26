@@ -1,4 +1,4 @@
-import {dist,nearLine} from './core-tc26.mjs'
+import {dist,nearLine} from './core-m26.mjs'
 export function pilot(g,j=0){
  if(g.options){
  let prefs=['01276543','43065721','65072134'][j%3]

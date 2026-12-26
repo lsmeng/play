@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"containment-deck","v":"bfabd9782d"})</script><script type="importmap">{"imports":{"./playlog.js":"./playlog.js?ver=8af34516"}}</script><script>(function(){
+})({"id":"containment-deck","v":"54464c4d61"})</script><script type="importmap">{"imports":{"./playlog.js":"./playlog.js?ver=8af34516"}}</script><script>(function(){
 /* 雾山契:浏览器还回画布时它自己能画回来;没还就重开,从刚才那一手接着打 */
 var G={id:'containment-deck',heal:true,where:function(){if($('[data-do=new]'))return null;return $('[data-do=home],[data-do=deck],[data-do=end]')?1:undefined},
 back:function(w,m){if($('[data-do=home],[data-do=deck],[data-do=end]'))return true;if($('[data-do=resume]'))return void tap('[data-do=resume]');if($('[data-do=new]'))return true}};
@@ -157,9 +157,9 @@ canvas{position:fixed;inset:0}
 #load u{display:block;width:min(46vw,360px);height:6px;background:#0008;margin-top:1.4vh}
 #load i{display:block;height:100%;width:12%;background:#d8492f;transition:width .5s}
 @media(max-aspect-ratio:1/1){#load{background-position:67% center}}
-</style>  <script src="./playlog.js?ver=8af34516" data-game="雾山契|Mist Pact" data-ver="1226b版|1226b"></script>
-  <script type="module" crossorigin src="./assets/index-f4rkIjvJ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-BDoj-2QF.css">
+</style>  <script src="./playlog.js?ver=8af34516" data-game="雾山契|Mist Pact" data-ver="1226c版|1226c"></script>
+  <script type="module" crossorigin src="./assets/index-BgZnJ8KJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CnUxOfc-.css">
 </head><body><!--share-img--><img src="../share/containment-deck-s.jpg?v=f8996561" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img--><main id="ui"></main><div id="fx"></div><div id="lead"></div><aside id="tip"></aside>
 <div id="load"><b>Mist Pact</b><p>Ten beacons have gone dark. Weaken the monsters on the road, seal them into cards, and bring back the light.</p><u><i></i></u></div>
 <script>

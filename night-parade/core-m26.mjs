@@ -1,4 +1,5 @@
-import {ritual} from './oaths-tc26.mjs'
+import {ritual} from './oaths-m26.mjs'
+import {ROUTES,road,glass,wall,thaw,bare,K as TUNE} from './quest-m26.mjs'
 export const HZ=30,dt=1/HZ,PI=Math.PI,{sin,cos,hypot,atan2,min,max,abs,floor}=Math
 export const clamp=(x,a,b)=>min(b,max(a,x)),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),point=(x,z)=>({x,z})
 export const items=[
@@ -47,17 +48,18 @@ first(0,S(33,'gold'),S(50,'odd','bomb'),S(68,'rite'),S(90,'king'),S(120,'ground'
 first(2,S(20,'rite'),S(48,'odd','gong'),S(76,'gold'),S(90,'king'),S(120,'ground',1),S(128,'odd','thief'),S(150,'odd','door'),S(172,'dark'),S(210,'king'),S(240,'ground',2),S(262,'foe',4),S(282,'drake'),S(320,'king'))]
 export const ROAD={...RIDE,fresh:true,drafts:n=>n<9?26:54,events:[S(21,'raid'),S(48,'odd','thief'),S(82,'lane'),S(124,'king'),S(165,'odd','gong'),S(195,'ground',1),S(232,'dark'),S(285,'odd','bomb'),S(330,'drake'),S(372,'gold'),
 S(410,'king'),S(450,'lane'),S(478,'odd','door'),S(536,'ground',2),S(582,'dark'),S(640,'brute'),S(690,'drake'),S(727,'gold'),S(755,'king'),S(800,'lane'),S(845,'last')]}
-export const plan=g=>g.v===3?g.n?ROAD:FIRST[g.alt||0]:g.v===2&&g.n===0?SHORT:g.n===1?RIDE:LONG
-const NEW=g=>g.v===3
+export const plan=g=>g.v===4?ROUTES[g.n]:g.v===3?g.n?ROAD:FIRST[g.alt||0]:g.v===2&&g.n===0?SHORT:g.n===1?RIDE:LONG
+const NEW=g=>g.v>=3
 // Seconds since the current ground began.
-export const local=g=>g.t-plan(g).phases[g.phase]
+export const local=g=>g.t-(g.v===4?g.since||0:plan(g).phases[g.phase])
 export function random(g){return (g.seed=(Math.imul(g.seed,1664525)+1013904223)>>>0)/4294967296}
 export function start(n=0,mode=0,seed=123,kit=0,up=[0,0,0],alt=0){
- let g={v:n<2?3:2,n,mode,seed,initial:seed,kit,t:0,f:0,x:0,z:0,hp:100,cap:100,inv:0,dash:0,fan:0,dx:1,dz:0,run:0,en:[],fx:[],traps:[],targets:[],oil:[],pick:[],bag:[1,1,1,0,0,0,0,0],kills:0,peak:0,combo:0,chain:0,best:0,score:0,lv:0,seals:0,bosses:0,serial:0,shot:0,wave:0,phase:0,m:100,goal:0,flag:0,special:0,trail:[],next:14,stats:[0,0,0,0],reason:'',end:0}
+ let g={v:n<1?3:n<5?4:2,n,mode,seed,initial:seed,kit,t:0,f:0,x:0,z:0,hp:100,cap:100,inv:0,dash:0,fan:0,dx:1,dz:0,run:0,en:[],fx:[],traps:[],targets:[],oil:[],pick:[],bag:[1,1,1,0,0,0,0,0],kills:0,peak:0,combo:0,chain:0,best:0,score:0,lv:0,seals:0,bosses:0,serial:0,shot:0,wave:0,phase:0,m:100,goal:0,flag:0,special:0,trail:[],next:14,stats:[0,0,0,0],reason:'',end:0}
  if(kit===1){g.bag[3]=g.bag[4]=1;g.bag[1]=0}
  if(kit===2){g.bag[5]=g.bag[6]=1;g.bag[2]=0}
  // Lamp-oil upgrades bought between runs: life, fire, pace.
- if(n<2){g.alt=n?0:alt%2;g.sync=0;g.last=-1;g.met={};g.beat=[0]}
+ if(n<5){g.alt=n?0:alt%2;g.sync=0;g.last=-1;g.met={};g.beat=[0]}
+ if(g.v===4){g.done=0;g.tally={hp:{}}}
  g.cap=g.hp=100+8*up[0];g.might=1+.07*up[1];g.pace=1+.03*up[2]
  return g
 }
@@ -116,7 +118,7 @@ function heal(g,h){if(g.hp<g.cap)fx(g,'heal',g,1,.8,0,0,min(h,g.cap-g.hp));g.hp=
 function hurt(g,h,why,by=null){
  if(g.inv>0||g.run>0)return
  g.from=by?{x:by.x-g.x,z:by.z-g.z}:null;g.fromT=g.t
- g.hp-=h;g.inv=1.35;g.hit=.36;g.lastHurt=g.f;fx(g,'hurt',g,2,.42,0,0,h)
+ g.hp-=h;if(g.tally){const k=by?.boss?'king':why;g.tally.hp[k]=(g.tally.hp[k]||0)+h}g.inv=1.35;g.hit=.36;g.lastHurt=g.f;fx(g,'hurt',g,2,.42,0,0,h)
  if(g.hp<=0){
  g.end=-1;g.reason=why
  // Kept for the result page: the killer, and how tight the ring was.
@@ -127,19 +129,20 @@ function hurt(g,h,why,by=null){
 const KINGS=[0,380,1600,4200],HARD={from:75,0:.0085,1:.0006}
 export function spawn(g,type,x,z,boss=0){
  if(g.lane&&!boss&&abs(z)>g.lane-.4){x=x<0?-17:17;z=clamp(z*.4,.5-g.lane,g.lane-.5)}
- let id=++g.serial,h=boss? g.v>1&&!g.n?(NEW(g)?KINGS:[0,300,620,1000])[boss]:(boss===3?1050:480)+g.t*.64 : (type===3?19:type===4?12:type===1?4:6)*(1+g.t/520)*(NEW(g)?1+max(0,g.t-HARD.from)*HARD[g.n]:1)
+ let id=++g.serial,h=boss? g.v>1&&!g.n?(NEW(g)?KINGS:[0,300,620,1000])[boss]:(boss===3?1050:480)+g.t*.64 : (type===3?19:type===4?12:type===1?4:6)*(1+g.t/520)*(NEW(g)?1+max(0,g.t-HARD.from)*(HARD[g.n]??.0006):1)
  let e={x,z,id,type,boss,hp:h,cap:h,st:0,fire:0,wet:0,oil:0,flash:0,cd:boss?2:3+random(g)*4,spd:(boss?1.22:type===1?2.24:type===3?.77:1.13)*(.82+random(g)*.4+g.t*.00032),vx:0,vz:0,a:0}
  g.en.push(e);return e
 }
 // A door breaks once. Splinters stagger whoever was sheltering behind it.
 function bash(g,e){
- e.door=0;g.bashed=(g.bashed||0)+1;fx(g,'crack',e,3,.6)
+ e.door=0;g.bashed=(g.bashed||0)+1;fx(g,'crack',e,3,.6);if(g.v===4&&g.n===3)heal(g,TUNE[3].bash)
  for(let o of g.en)if(o!==e&&!o.boss&&dist(o,e)<3){o.st=1.3;o.oil=2}
 }
 // A bloated lantern goes off: ruin for the crowd, a bad burn for anyone standing on it.
 function boom(g,e){
  e.hp=0;g.booms=(g.booms||0)+1;fx(g,'boom',e,3.7,.75)
  let n=g.kills
+ if(g.v===4&&g.n===4&&g.stage?.ice)g.stage.ice.push({x:e.x,z:e.z,kind:'hole',r:2.2,label:'',born:g.t-1})
  for(let o of g.en)if(o!==e&&o.hp>0&&dist(o,e)<3.7){if(o.odd==='bomb'){o.fuse=min(o.fuse??.18,.18);continue}if(o.door)bash(g,o);o.oil=2;ignite(g,o,42)}
  g.kills++;g.score+=5;n=g.kills-n
  if(n>=6)fx(g,'tally',e,1,1.3,0,0,n)
@@ -148,25 +151,26 @@ function boom(g,e){
 // Reactions chip the final king's shell. With an art they expose the
 // core to all damage for eight seconds, including ordinary wick shots.
 function hit(g,e,h,k='hit',reaction=false){
- if(e.hp<=0||e.guard)return
+ if(e.hp<=0||e.guard||e.bare>0)return
  if(e.odd==='bomb'){e.fuse??=1.25;e.flash=.11;return}
  if(e.door){
- if(h<24&&k!=='break'){e.flash=.07;if(g.f%12===0)fx(g,'clink',e,1,.25);return}
+ if((h<24||e.armor)&&k!=='break'){e.flash=.07;if(g.f%12===0)fx(g,'clink',e,1,.25);return}
  bash(g,e)
  }
  if(g.might>1)h*=g.might
- if(g.sync)h*=1+.11*g.sync
+ if(g.sync)h*=1+(g.v===4?TUNE[g.n].sync:.11)*g.sync
  if(e.elite===2&&e.st<=0&&!e.oil)h*=.62
  if(e.boss){
  if(e.boss===3&&reaction&&g.art>=0){
  if(!e.open)fx(g,'bell',e,3.6,.7)
  e.open=8
  }
- if(e.boss===3&&!e.open){if(!reaction){if(!plan(g).brisk)return;h*=.4}else h*=plan(g).brisk?.6:.15}
+ if(e.boss===3&&!e.open){if(!reaction){if(!plan(g).brisk&&g.v!==4)return;h*=.4}else h*=plan(g).brisk||g.v===4?.6:.15}
  // Keep rapid strikes valuable. Only the individual hit is scaled, never DPS.
  if(k!=='break')h*=min(2.1,g.power||1)*(g.n<2?(e.boss===1?.36:.235):.43)*(reaction?1.55:1)
  if(!e.rage&&e.hp-h<=e.cap*.52){e.rage=1;e.cd=.25;e.spd*=1.32;fx(g,'bell',e,4)}
  }
+ if(e.boss&&g.v===4&&g.n===4&&e.hp-h<=0){bare(g,e,fx);return}
  e.hp-=h;e.flash=.11
  if(h>.92&&(e.boss||e.id%9===0))fx(g,k,e,1,.46,0,0,Math.ceil(h))
  if(e.hp>0)return
@@ -181,7 +185,7 @@ function hit(g,e,h,k='hit',reaction=false){
  g.score+=g.combo>10?3:1
  if(e.odd)spoils(g,e)
  if(e.siege){g.m=min(100,g.m+2);g.goal++;heal(g,3)}
- if(e.boss){if(!g.n)for(let p of g.targets)p.link=false;g.bosses++;heal(g,20);fx(g,'bell',e,11,1)}
+ if(e.boss){if(!g.n)for(let p of g.targets)p.link=false;g.bosses++;heal(g,20);if(g.v===4&&g.n===3)g.m=min(100,g.m+TUNE[3].mend);fx(g,'bell',e,11,1)}
  fx(g,'death',e,e.boss?3:1,.37,0,0,e.type)
 }
 function spoils(g,e){
@@ -225,6 +229,7 @@ function fan(g,x,z){
  let d=dist(e,g)
  if(d>r||d>2.3&&(e.x-g.x)*x+(e.z-g.z)*z<d*.30)continue
  if(!e.boss){let k=e.odd==='bomb'?17:e.door||e.odd==='drake'?3:10;e.vx=x*k;e.vz=z*k}
+ if(e.boss&&g.v===4&&g.n===3){e.vx=x*13;e.vz=z*13;e.st=max(e.st,.45)}
  if(e.odd==='bomb')e.fuse=min(e.fuse??.85,.85)
  if(e.lamp)e.hp=min(e.hp,1)
  if(burn){if(b[1]>=2&&b[2]>=2)e.oil=max(e.oil,.8);ignite(g,e,6+b[2]*3)}
@@ -373,7 +378,7 @@ function crossing(g,u){
  }else {g.focus=a;g.urgent=true}
 }
 function terrain(g,u){
- if(g.n===1)return ride(g)
+ if(g.n===1)return g.v===4?road(g,api):ride(g)
  if(g.n>1)return special(g,u)
  crossing(g,u)
  if(!g.targets.length||g.change)g.targets=[{x:-7,z:0,cd:0},{x:7,z:0,cd:0},...(g.phase===1?[{x:0,z:-6,cd:0},{x:0,z:6,cd:0}]:[])]
@@ -407,12 +412,12 @@ function wave(g){
  // Whoever stands there doing nothing draws the whole street.
  if(g.still>3&&s>5)count0=20
  }
- let count=min(535-g.en.length,count0+Math.ceil((short?crowd(s):s<9?3:(g.n===0&&s<180?8:6)+s/55)*(surge?short&&s>60?2:T.surge:1)*(g.mode?1.22:1)*(g.show?1.6:1)))
+ let count=min(535-g.en.length,count0+Math.ceil((short?crowd(s):s<9?3:(g.n===0&&s<180?8:6)+s/55)*(surge?short&&s>60?2:T.surge:1)*(g.mode?1.22:1)*(g.show?1.6:1)*(g.v===4?TUNE[g.n].crowd:1)))
  for(let i=0;i<count;i++){
  let a=short?(count0&&i<20?i/20*6.28:g.side+(random(g)-.5)*(surge?1.5:.9)):b%4===0?random(g)*6.28:b%4===1?r+i*.07:b%4===2?i%2*PI+r+random(g)*.46:i/count*6.28
  let x=17*cos(a),z=10*sin(a),type=short?kind(g,s):random(g)<.26?0:(1+floor(random(g)*min(5,2+floor(s/44))))
  let e=spawn(g,type,x,z)
- if(g.n<2&&g.t>(short?125:88)&&i%(short?12:7)===0){
+ if((g.n<2||g.v===4)&&g.t>(short?125:88)&&i%(short?12:7)===0){
  e.elite=1+floor(g.t/100)%3;e.hp=e.cap=e.hp*2.5
  }
  }
@@ -590,10 +595,12 @@ function move(g,e){
  }
  }
  }
- let x=(e.siege?e.gate:g.x)-e.x,z=(e.siege?7.6:g.z)-e.z,d=hypot(x,z)||.01
+ const march=e.siege||e.boss&&g.v===4&&g.n===3&&e.gate!=null
+ if(e.swing>0)e.swing-=dt
+ let x=(march?e.gate:g.x)-e.x,z=(march?7.6:g.z)-e.z,d=hypot(x,z)||.01
  if(e.raider){
  x=g.cart.x-e.x;z=g.cart.z-e.z;d=hypot(x,z)||.01
- if(d<1.35){g.m-=1.5;e.hp=0;fx(g,'burst',e,2);return}
+ if(d<1.35){g.m-=1.5;if(g.tally)g.tally.raid=(g.tally.raid||0)+1.5;e.hp=0;fx(g,'burst',e,2);return}
  }
  if(e.boss===3)e.open=max(0,(e.open||0)-dt)
  if(e.gold){
@@ -615,13 +622,14 @@ function move(g,e){
  else if(e.gallop){k=0;e.x+=e.sign*.48;if(abs(e.x)>12){e.gallop=0;e.x=clamp(e.x,-12,12)}}
  else k*=.74
  }
+ if(march&&e.boss&&d<1.9)k=0
  e.a=e.gallop?e.sign*PI/2:atan2(x,z)
  e.x+=((x-z*j)*k/d+e.vx)*dt;e.z+=((z+x*j)*k/d+e.vz)*dt
  if(e.cd<=0){
  if(e.boss||!g.stealth&&e.type===4&&d<10&&g.traps.length<3)curse(g,e)
  e.cd=e.boss?3.6-e.boss*.5:6
  }
- if(!e.siege&&!e.gold&&e.odd!=='bomb'&&(e.raider?dist(e,g):d)<(e.boss?(g.cart?2.14:1.6):e.mini?1.5:e.type===3?.94:.72))hurt(g,e.boss?13:e.mini?11:!plan(g).brisk?7:g.still>8?10:8,'claw',e)
+ if(!e.siege&&!e.gold&&e.odd!=='bomb'&&(e.raider||march?dist(e,g):d)<(e.boss?(g.cart?2.14:1.6):e.mini?1.5:e.type===3?.94:.72))hurt(g,e.boss?13:e.mini?11:!plan(g).brisk?7:g.still>8?10:8,'claw',e)
  }
  e.vx*=.9;e.vz*=.9
  if(g.f%4===0&&g.bag[1])for(let p of g.oil)if((e.x-p.x)**2+(e.z-p.z)**2<(1+g.bag[1]*.3)**2){e.oil=3;break}
@@ -633,7 +641,7 @@ function arrive(g,k,n){
  for(let i=0;i<n;i++){
  let e
  if(k==='bomb'){e=spawn(g,0,x+i*1.4*side,clamp(z+(i%2?2.6:-2.6)*(g.lane?.4:1),-8,8));e.hp=e.cap=30;e.spd=2.05}
- if(k==='door'){let w=g.lane?1.35:1.55;e=spawn(g,3,x,clamp(z*.5+(i-(n-1)/2)*w,-8.4,8.4));e.door=1;e.hp=e.cap=16*(1+g.t/520);e.spd=1.5}
+ if(k==='door'){let w=g.lane?1.35:1.55;e=spawn(g,3,x,clamp(z*.5+(i-(n-1)/2)*w,-8.4,8.4));e.door=1;e.hp=e.cap=16*(1+g.t/520);e.spd=1.5;if(g.v===4&&g.n===3){e.siege=true;e.gate=0;e.toll=4;e.z=-8.5+i%2;e.x=(i-(n-1)/2)*2.2}}
  if(k==='thief'){e=spawn(g,1,x,z);e.hp=e.cap=40+g.t*.12}
  if(k==='gong'){e=spawn(g,4,x*.95,z+(i?3:0));e.hp=e.cap=70+g.t*.35}
  e.odd=k
@@ -641,8 +649,8 @@ function arrive(g,k,n){
 }
 // Once met, they keep turning up in ones and twos and mix with each other.
 function squads(g){
- const known=Object.keys(g.met).filter(k=>g.t-g.met[k]>14);if(!known.length||g.dawn)return
- const king=g.en.some(e=>e.boss),k=known[floor(random(g)*known.length)],n=g.en.filter(e=>e.odd===k).length
+ const known=Object.keys(g.met).filter(k=>odds[k]&&k!=='drake'&&g.t-g.met[k]>14);if(!known.length||g.dawn)return
+ const king=g.en.some(e=>e.boss),k=known[floor(random(g)*known.length)],n=g.en.filter(e=>e.odd===k&&!e.armor).length
  if(k==='bomb'&&n<4)arrive(g,k,king?1:2+(g.t>280?1:0))
  if(k==='door'&&n<5)arrive(g,k,king?2:4)
  if(k==='thief'&&!n&&!king&&g.f%720===240)arrive(g,k,1)
@@ -692,8 +700,9 @@ function programme(g){
 export function tick(g,u={}){
  if(g.end||g.options)return
  let b=g.bag;g.t=++g.f/HZ
- let T=plan(g),phase=T.phases.findLastIndex(s=>g.t>=s)
+ let T=plan(g),phase=T.phases.findLastIndex(s=>(g.v===4?g.done:g.t)>=s)
  g.change=g.phase!==phase;g.phase=phase
+ if(g.v===4&&g.change){g.since=g.t;if(phase)g.news={k:'ground',note:phase,t:g.t}}
  for(let k of ['inv','dash','fan','hit','chain','run','counter','awaken'])g[k]=max(0,(g[k]||0)-dt)
  for(let a of [g.fx,g.oil,g.traps])for(let i=a.length-1;i>=0;i--){
  let p=a[i];if((p.life-=dt)>0)continue
@@ -734,7 +743,7 @@ export function tick(g,u={}){
  terrain(g,u)
  ritual(g,{dt,hurt,hit,heal,fx,dist,clamp})
  if(g.rite?.k===3&&!g.rite.done&&g.f%210===0)trap(g,g,2.2,1.6)
- if(T.brisk&&g.bosses>=3){
+ if(T.brisk&&g.bosses>=3||g.won){
  // Sunrise: a ring of light walks out from the lantern and burns the parade away.
  g.dawn=(g.dawn||0)+dt;g.inv=9;g.traps=[];g.pick=[]
  for(let e of g.en)if(dist(e,g)<g.dawn*9)hit(g,e,1e4)
@@ -820,7 +829,7 @@ export function tick(g,u={}){
  if(g.end)g.options=null
  if(g.end)return
  // First night: dawn follows the last king. While he stands, the sun waits.
- if(T.brisk){if(g.dawn>=4){g.end=1;g.reason='dawn'}}
+ if(T.brisk||g.won){if(g.dawn>=4){g.end=1;g.reason='dawn'}}
  else if(g.t>=T.end){g.end=g.bosses>=3?1:-1;g.reason=g.end===1?'dawn':'boss'}
 }
 // One linked list per spatial cell. Separate before the next strike.
@@ -840,12 +849,14 @@ function separate(g){
  }
 }
 // Chapters share the combat rules; each controller owns its terrain state.
-const stages=[]
+const stages=[],api={get spawn(){return spawn},hit,hurt,heal,fx,reward,shatter,trap,random,mark,roll,station}
+export const legacy=stages
 function special(g,u){
- if(!g.stage||g.change){g.stage={};g.targets=[];g.trail=[];g.deadline=0}
+ if(!g.stage||g.change){if(g.v===4&&g.stage?.ice){g.floe=g.stage.ice}const {back,spot}=g.stage||{};g.stage={};if(back)g.stage.back=back;if(spot)g.stage.spot=spot;g.targets=[];g.trail=[];g.deadline=0}
  let a=g.stage
  g.power=1;g.speed=1;g.focus=null;g.urgent=false
- stages[g.n](g,a,g.phase,u)
+ if(g.v===4)[,,glass,wall,thaw][g.n](g,a,g.phase,api)
+ else stages[g.n](g,a,g.phase,u)
  if(g.deadline&&g.t>=g.deadline){
  g.deadline=0;hurt(g,12,'late')
  if(g.n===9){a.line=0;a.soul=roll(g)}

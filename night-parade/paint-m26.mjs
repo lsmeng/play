@@ -1,5 +1,6 @@
-import {PI,cos,sin,clamp,min,max,abs,items,arts,fusions,foes,odds,dist,nearLine,plan,local} from './core-tc26.mjs'
-import {rites} from './oaths-tc26.mjs'
+import {PI,cos,sin,clamp,min,max,abs,items,arts,fusions,foes,odds,dist,nearLine,plan,local} from './core-m26.mjs'
+import {rites} from './oaths-m26.mjs'
+import {quests,K as TUNE} from './quest-m26.mjs'
 const full=2*PI,pale='#fff5d7',jade='#92faee',gold='#ffca67',red='#ff5141',dark='#1e131c'
 function sprite(){
  let a=document.createElement('canvas');a.width=a.height=112;let q=a.getContext('2d'),g=q.createRadialGradient(56,56,0,56,56,56)
@@ -79,13 +80,18 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  let f=t%1;ring(p,1.45+3*(p.polarity>0?1-f:f),p.polarity>0?red:jade,2)
  }
  if(p.kind==='hole'&&g.n===4&&t-p.born<1.42){ring(p,p.r,pale,2,(t-p.born)/1.42);continue}
+ // Night three: the echo is a red pool and the true mirror a jade one, so neither reads as a pit.
+ if(p.kind==='hole'&&g.v===4&&g.n===2){ring(p,p.r,danger,4,1,settings.cb?'#7a5a0088':'#9c1626a0');ring(p,p.r*.55,danger,2);continue}
  if(p.kind==='hole'){ring(p,p.r,danger,2,1,'#130e29ad');continue}
+ if(g.v===4&&g.n===2){ring(p,2.1+.2*sin(t*4),jade,4,1,'#3fe0c03d');ring(p,2.1+2.6*(1-t%1),jade,2)}
  if(p.kind==='gap'&&g.n===1)continue
  if(p.kind==='gap'){ring(p,p.r,jade,3,1,'#64e7ce23');continue}
  light(x,y,U*1.69,.7);ring(p,.94+.1*sin(t*4),gold,2)
  if(p.link)text(tr('断索','Break'),x,y-U*.72,22*B,jade)
  if(p.label)text(p.label,x,y-U*.72,20*B,g.n===2?jade:pale)
  }
+ if(g.v===4&&g.n===1&&g.cart?.rival&&abs(g.cart.rival.x)<15){const [x,y]=P(g.cart.rival.x,2.7,g.cart.rival.z);text(tr('逆行车','Oncoming'),x,y,22*B,'#ff8d78')}
+ if(g.v===4&&g.n===4&&g.stage?.spot&&!g.won){const a=g.stage,left=a.back-g.t;if(left>0&&left<30){const [x,y]=P(a.spot.x,.2,a.spot.z);ring(a.spot,2.2,'#2f9dff',6,1,'#1c4c7a94');ring(a.spot,1.75,'#e4f6ff',5,1-left/30);ring(a.spot,1.2+1.4*(t%1),'#2f9dff',3);const low=y>345*B,rx=clamp(x,(low?96:300)*B,W-96*B),ry=clamp(y+7*B,130*B,H-150*B);text((x<rx?'‹ ':'')+tr('雪伞姬 ','Frost Veil ')+Math.ceil(left)+(x>rx?' ›':''),rx,ry,27*B,pale)}}
  if(g.ferry&&!g.ferry.done){
  const a=g.ferry,tide=a.phase===1,col=tide?jade:gold
  let [x,y]=P(a.x,2.65,a.z)
@@ -107,7 +113,7 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  for(let e of g.en){
  let [x,y]=P(e.x,e.boss?2.3:.8,e.z)
  if(e.odd==='bomb'&&e.fuse!=null){const f=1-e.fuse/1.25;ring(e,3.7,danger,2);ring(e,3.7*clamp(f,.05,1),pale,2,1,settings.cb?'#ffcf1826':'#ff402030')}
- if(e.odd==='door'&&e.door&&!g.dash&&dist(e,g)<4.5&&(g.bashed||0)<6){const [a,b]=P(e.x,2.9,e.z);text(tr('冲','Dash'),a,b,24*B,jade)}
+ if(e.odd==='door'&&e.door&&!g.dash&&dist(e,g)<4.5&&((g.bashed||0)<6||e.armor)){const [a,b]=P(e.x,2.9,e.z);text(tr('冲','Dash'),a,b,24*B,jade)}
  if(e.odd==='gong'){const [a,b]=P(e.x,2.9,e.z);if(a>0&&a<W&&b>0){fill('#1a0b10',[a-13*B,b-22*B],[a+13*B,b-22*B],[a,b]);fill(gold,[a-10*B,b-20*B],[a+10*B,b-20*B],[a,b-4*B])}}
  if(e.odd==='drake'&&e.seg!=null&&!e.guard){ring(e,1.15+.1*sin(t*9),gold,4);light(x,y,U*1.5,.8);fill(gold,[x-12*B,y-U*1.3-18*B],[x+12*B,y-U*1.3-18*B],[x,y-U*1.3])}
  if(e.odd&&e.odd!=='door'||e.guard){if(e.lamp)light(x,y,U*1.6,.9);continue}
@@ -130,6 +136,7 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  if(e.wet)line(jade,1.8,[x,y-U*.45],[x+1,y-U*.3])
  if(e.raider)text('◆',x,y-U*.72,13*B,'#ffb4ed')
  if(e.moons)for(let p of e.moons)if(!p.cd){ring(p,1.64,gold,3);let [a,b]=P(p.x,2.2,p.z);text('✦',a,b,19*B,gold)}
+ if(e.bare>0){const f=e.bare/14;ring(e,2.4,'#ff8f6a',4,f);text(tr('伞破','Open'),x,y-U*1.9,24*B,'#ffb08a')}
  if(e.siege){ring(e,1.36,gold,3);text('▼',x,y-U*1.22,24*B,gold)}
  }
  let [px,py]=P(g.x,3.48,g.z)
@@ -333,10 +340,17 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  line(gold,4*B,[margin,99*B],[margin+width*f,99*B])
  }
  if(g.awaken&&g.art>=0)text(arts[g.art][L]+' · '+arts[g.art][2+L],W/2,H*(g.news&&t-g.news.t<3.2&&P(g.x,1.6,g.z)[1]>=H*.46?.345:.23),22*B,gold)
- const goal=plan(g).brisk&&!g.news&&t>=2.5&&t<5.7?{k:'goal',note:0,t:2.5}:null
+ const Q=g.v===4?quests[g.n]:null
+ const goal=(plan(g).brisk||Q)&&!g.news&&t>=2.5&&t<(Q?6.4:5.7)?{k:'goal',note:0,t:2.5}:null
  if((goal||g.news&&t-g.news.t<3.2)&&g.over==null){
- const n=goal||g.news,age=t-n.t,o=min(1,age*5,(3.2-age)*3),king=plan(g).kings.findIndex(k=>abs(k-n.t)<1)+1
- const [a,b]={goal:[tr('打倒三位妖王','Beat three kings'),tr('撑到天亮就赢','Hold out until dawn and you win')],gold:[tr('金团子！快追','Golden runner!'),tr('十四秒内抓住它，得灯油','Catch it in 14 s for lamp oil')],
+ const n=goal||g.news,age=t-n.t,o=min(1,age*5,((goal&&Q?3.9:3.2)-age)*3),king=plan(g).kings.findIndex(k=>abs(k-n.t)<1)+1
+ const [a,b]=Q&&{goal:[Q.win[L],Q.short[L]],
+ king:[scene[2+L],[,tr('他挡着路。穿过栅口，撞他','He blocks the road. Pass a gate to ram him'),tr('灯火伤不了他，踩真镜','Fire barely marks him. Step on true mirrors'),tr('他直奔城门。扇风推回去','He walks at the gate. Fan him back'),tr('先用灯火打破她的伞','Burn through her umbrella first')][g.n]],
+ ground:[,[tr('栅口会挪了','The gates shift'),tr('快到时再看一眼缺口','Look again just before you reach one')],[tr('镜子会漂了','The mirrors drift'),tr('红影也跟着动，多了一个','The red echoes move too, and there is one more')],[tr('妖分两路','Two gates now'),tr('看金箭头往哪边去','Watch which way the gold arrows go')],[tr('整排冰要裂','Whole rows of ice crack'),tr('红带落下前走到缺口','Get to the gap before the red bands land')]][g.n],
+ bare:[tr('伞破了！','Umbrella broken!'),tr('绕着裂冰走，引她掉下去','Walk around the cracks and draw her in')],
+ shut:[tr('伞又撑开了','The umbrella is back'),tr('再打破一次，早点引她上冰','Break it again and lure her sooner')],
+ sunk:[tr('落水 ','Under the ice: ')+n.note+' / '+quests[4].need,n.note<quests[4].need?tr('她还会上来，先收拾小妖','She will be back. Clear the horde'):tr('冰合上了','The ice closes over her')],
+ won:[[,tr('到站了','The station'),tr('镜都碎了','Every mirror broken'),tr('天亮了，门还在','Dawn, and the gate stands'),tr('冰合上了','The ice closes over her')][g.n],tr('天亮了','Dawn breaks')]}[n.k]||(Q&&n.k==='ground'&&n.note>1?[[,tr('对面来车','Oncoming carts'),tr('影子跟上来了','Your echo follows'),tr('金甲成双','Brutes in pairs'),tr('对岸也会裂','The far side cracks too')][g.n],[,tr('别站在来车道上','Stay out of their lane'),tr('它走你刚走过的路','It walks where you just walked'),tr('先撞碎近门的那个','Break the one nearest the gate first'),tr('你走过的冰，镜像也裂','Ice breaks at your mirror image as well')][g.n]]:null)||{goal:[tr('打倒三位妖王','Beat three kings'),tr('撑到天亮就赢','Hold out until dawn and you win')],gold:[tr('金团子！快追','Golden runner!'),tr('十四秒内抓住它，得灯油','Catch it in 14 s for lamp oil')],
  foe:foes[n.note]&&[tr('新妖：','New: ')+foes[n.note][L],[,,,tr('慢而厚，绕着走','Slow and tough. Walk around it'),tr('脚下起红圈就走开','Leave the red seals it draws'),tr('会突然扑过来','It lunges from the side')][n.note]],
  rite:g.rite?.k===2?[tr('追三只流萤','Chase three fireflies'),tr('抓齐了，十秒疾火','Catch all three for 10 s of rapid fire')]:[tr('点亮三枚青印','Touch the three seals'),tr('连成火网，烧遍全场','Link them to burn the whole yard')],
  king:[scene[2+L],tr('妖王 '+king+' / 3','King '+king+' of 3')],
@@ -358,7 +372,16 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  let stamp=s=>('0'+Math.floor(s)).slice(-2),boss=g.en.find(e=>e.boss)
  text(stamp(g.t/60)+':'+stamp(g.t%60),W*.5,40*B,33*B,pale,'center',true)
  const nextKing=plan(g).brisk&&!boss&&plan(g).kings.find(k=>k>t)
- text(boss?scene[2+L]:nextKing?tr('妖王 '+(plan(g).kings.indexOf(nextKing)+1)+' / 3　还有 ','King '+(plan(g).kings.indexOf(nextKing)+1)+' of 3 in ')+Math.floor(Math.ceil(nextKing-t)/60)+':'+stamp(Math.ceil(nextKing-t)%60):tr('破阵 ','Kings ')+g.bosses+' / 3',W*.5,67*B,19*B,boss?gold:pale)
+ if(Q){
+ // One line says how far, in this night's own unit. The bar under it carries the kings.
+ const done=min(Q.need,g.done),left=Math.ceil(Q.need-done)
+ text([,tr('里程 ','Miles ')+Math.floor(done)+' / '+Q.need,tr('碎镜 ','Mirrors ')+done+' / '+Q.need,tr('离天亮 ','Dawn in ')+Math.floor(left/60)+':'+stamp(left%60),tr('落水 ','Falls ')+done+' / '+Q.need][g.n]+(boss?'  ·  '+scene[2+L]:''),W*.5,67*B,19*B,boss?gold:pale)
+ if(!boss){const w=min(W*.27,320*B),y=82*B,l=W*.5-w/2
+ line('#211424',11*B,[l,y],[l+w,y]);line(jade,7*B,[l,y],[l+w*done/Q.need,y])
+ for(const k of [[],[1/3,2/3,1],[1/3,2/3,1],plan(g).wall?.map(x=>x/Q.need)||[],[.2,.4,.6,.8,1]][g.n]){const x=l+w*k;fill(done/Q.need>=k-.001?gold:pale,[x-5*B,y],[x,y-7*B],[x+5*B,y],[x,y+7*B])}}
+ if(g.n===1||g.n===3){const w=min(150*B,W*.17),x=W-93*B-w,y=(compact?64:104)*B,m=max(0,g.m)/100,low=m<.35
+ line('#211424',11*B,[x,y],[x+w,y]);line(low?(sin(t*9)>0?'#ff6a4a':'#ffb0a0'):'#e0b46a',7*B,[x,y],[x+w*m,y]);text((g.n===1?tr('驿车 ','Cart '):tr('城门 ','Gate '))+Math.ceil(max(0,g.m)),x+w,y+22*B,18*B,low?'#ff9d8a':pale,'right')}
+ }else text(boss?scene[2+L]:nextKing?tr('妖王 '+(plan(g).kings.indexOf(nextKing)+1)+' / 3　还有 ','King '+(plan(g).kings.indexOf(nextKing)+1)+' of 3 in ')+Math.floor(Math.ceil(nextKing-t)/60)+':'+stamp(Math.ceil(nextKing-t)%60):tr('破阵 ','Kings ')+g.bosses+' / 3',W*.5,67*B,19*B,boss?gold:pale)
  if(boss){
  const x=W*.5,w=min(W*.31,365*B),y=83*B
  const left=x-w*.5,right=left+w*boss.hp/boss.cap
@@ -382,7 +405,7 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  q.fillStyle=wash;q.fillRect(0,108*B,188*B,height)
  let y=133*B
  if(g.art>=0){text(arts[g.art][L],margin,y,24*B,gold,'left');y+=33*B}
- if(g.sync){text(tr('合 ×','Fit ×')+g.sync+tr('　火力 +','  fire +')+g.sync*11+'%',margin,y,19*B,'#ffb46b','left');y+=29*B}
+ if(g.sync){const per=g.v===4?TUNE[g.n].sync:.11;text(tr('合 ×','Fit ×')+g.sync+(per?tr('　火力 +','  fire +')+Math.round(g.sync*per*100)+'%':''),margin,y,19*B,'#ffb46b','left');y+=29*B}
  for(let [i,n] of g.bag.entries())if(n){text(items[i][L],margin,y,20*B,pale,'left');text('◆'.repeat(n),margin+(L?76:65)*B,y,12*B,gold,'left');y+=29*B}
  for(let [i,j,cn,en] of fusions)if(g.bag[i]>=2&&g.bag[j]>=2){text(tr(cn,en),margin,y,21*B,jade,'left');y+=29*B}
  }
@@ -420,7 +443,7 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  let phase=g.phase===0?tr('甲阵 · 油或定身破甲','Armor • Oil or stun'):g.phase===1?(g.t%300<100?tr('横风 · 顺势借力','Crosswind'):tr('飞阵 · 留步避袭','Wing rush')):g.t%300<90?tr('转灯 · 引妖入线','Rotating lamps • Line up foes'):tr('剪阵 · 踏纸破线','Crossfire')
  text(phase,W-32*B,109*B,20*B,gold,'right')
  }
- if(g.n===3)hint+=tr('   城防 ','   Gate ')+Math.ceil(g.m)+'%'
+ if(g.n===3&&!Q)hint+=tr('   城防 ','   Gate ')+Math.ceil(g.m)+'%'
  if(g.n===1&&g.cart){
  let a=g.cart
  let railX=clamp(P(a.wall,0,a.gate)[0],34*B,W-34*B)
@@ -428,7 +451,8 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  text('‹   ›',railX,railY,42*B,jade)
  
  }
- if(plan(g).brisk)hint=boss||g.dawn?hint:''
+ if(Q)hint=task4()
+ else if(plan(g).brisk)hint=boss||g.dawn?hint:''
  else if(!g.n&&g.t<300){
  let a=g.t<9?0:g.t<20?1:g.t<38?2:g.t<55?3:g.t<80?4:g.t<110?5:g.t<145?6:g.t<195?7:g.t<211?8:9
  hint=[tr('移动  ·  提灯自动索敌','Move · Your lantern attacks on its own'),tr('靠近两侧红灯  ·  火路横穿渡口','Touch a red lantern to ignite a lane'),g.bag[1]?tr('穿阵留下油纸  ·  火星遇油爆燃','Dash through the crowd to spread oil'):tr('取得油纸后，穿阵才会铺油','Collect Oil to leave a trail when dashing'),tr('朝火妖扇风  ·  把火传给整群','Fan a burning spirit to spread fire'),tr('捡青色灯芯回命','Collect jade wicks to heal'),tr('雨水缓行  ·  湿妖可导雷','Rain slows • Arc jumps through wet spirits'),tr('两件相配法器各升二阶便融合','Paired relics fuse at rank two'),tr('钟声定身时，穿阵更安全','Slip through when the bell stuns'),tr('避开朱圈  ·  存一次穿阵迎王','Dodge red marks • Save a dash'),tr('逼近妖王七步内，提灯锁王','Stay within seven steps to target the king')][a]
@@ -445,23 +469,23 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  if(boss.boss===2)hint=tr('触碰标记的灯 · 断索重创妖王','Touch the marked lantern to break the tether')
  if(boss.boss===3)hint=tr('踏纸撞碎环灯 · 反噬妖王','Dash into orbiting lanterns to shatter them')
  }
- if(g.cart){
+ if(g.cart&&!Q){
  let action=boss?[null,tr('避横冲','Sidestep'),tr('穿门震晕','Gate staggers rider'),tr('走缺口躲马阵','Gap avoids herd')][boss.boss]:g.en.some(e=>e.raider)?tr('拦截粉印劫匪','Stop pink raiders'):g.phase===2?tr('当心逆行车','Avoid oncoming carts'):tr('跟车穿门','Stay close • Pass gates')
  hint=tr('驿车 ','Cart ')+Math.ceil(g.m)+' / 100    '+tr('穿门 ','Gates ')+g.goal+'    '+action
  }
- if(boss?.boss===3){
+ if(boss?.boss===3&&!Q){
  let label=boss.open?tr('破甲 ','Exposed ')+Math.ceil(boss.open)+'s':!(g.art>=0)?plan(g).brisk?tr('王甲未破 · 冲撞环灯最疼他','Armored • Dash into his orbiting lanterns'):tr('相配双二阶融合后，用爆燃或引雷破甲','Fuse a pair, then oil blast or arc'):tr('爆燃、传雷、碎玉、回响或引灯破甲','Oil, Arc, Shatter, Resonance or Wisp')
  text(label,W/2,110*B,18*B,boss.open?gold:jade)
  if(!boss.open)ring(boss,2.46,jade,3)
  }
- if(g.v===3&&!g.dawn&&g.over==null){
+ if((g.v===3||g.v===4&&(!boss||g.dark))&&!g.won&&!g.dawn&&g.over==null){
  const K=settings.keys,key=k=>k==='Space'?tr('空格','Space'):k,dash=settings.touch?tr('点「冲」','Tap Dash'):tr('按'+key(K[4]),'Press '+key(K[4])),fan=settings.touch?tr('点「扇」','Tap Fan'):tr('按'+key(K[5])+'或单击','Click or press '+key(K[5])),has=(k,r)=>g.en.some(e=>e.odd===k&&(k!=='door'||e.door)&&dist(e,g)<r)
  if(g.dark)hint=tr('灯被偷了，打不出火。追上去撞它','No lantern, no fire. Run into the thief')
  else if(has('bomb',5)&&(g.booms||0)<8)hint=fan+tr('：把胖灯笼吹进妖堆',': blow the bloat into the crowd')
  else if(has('door',6)&&(g.bashed||0)<6)hint=dash+tr('：撞碎门板',': smash the door')
  else if(has('gong',16)&&!boss)hint=tr('先打敲锣的，他一倒群妖就定住','Kill the gong fiend: the horde freezes')
  else if(g.wyrm&&!boss)hint=tr('绕到纸龙尾巴，亮着的那节能烧','Get to the tail: only the glowing joint burns')
- else if(g.lane&&g.laneOff-t>3&&!boss)hint=tr('朝桥边扇，掉下去就没了','Fan them toward the edge')+(g.cart?tr('   驿车 ','   Cart ')+Math.ceil(g.m):'')
+ else if(g.lane&&g.laneOff-t>3&&!boss)hint=tr('朝桥边扇，掉下去就没了','Fan them toward the edge')+(g.cart&&!Q?tr('   驿车 ','   Cart ')+Math.ceil(g.m):'')
  }
  // Proof that the last pick worked: ten seconds of kills next to the ten before it.
  if(g.show&&!g.awaken){const [a,b]=P(g.x,3.6,g.z);text(tr('合 ','Fits ')+items[g.show.id][L]+'  '+Math.ceil(g.show.t),a,b-(g.counter?66:34)*B,23*B,gold)}
@@ -474,6 +498,16 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  else if(!g.fans&&near>2)hint=settings.touch?tr('点「扇」把火吹过去','Tap Fan to blow fire at them'):tr('单击或按 '+key(K[5])+'：把火吹向它们','Click or press '+key(K[5])+': blow fire at them')
  else if(!g.dashes&&(g.fans||g.t>14)&&g.t>9&&near>2)hint=settings.touch?tr('点「冲」穿过去','Tap Dash to slip through'):tr('按'+key(K[4])+'或右键：冲刺穿过去','Press '+key(K[4])+' or right-click: dash through')
  else if(!g.goal&&g.t>38&&g.t<62&&!boss)hint=tr('跑去碰一盏红灯，火会横扫全场','Run into a red lantern: fire sweeps the yard')
+ }
+ // Nights two to five: what the rule asks of you right now.
+ function task4(){
+ const a=g.stage||{}
+ if(g.dawn||g.won)return ''
+ if(g.n===1)return boss?tr('穿过栅口，撞妖王','Pass a gate to ram the king'):g.near?tr('贴着车 · 快到栅口先挪到缺口','Beside the cart • Line up with the gap'):tr('离车太远，走得慢。贴上去','Too far: the cart crawls. Get beside it')
+ if(g.n===2)return a.used?tr('下一面镜子 ','Next mirror in ')+Math.ceil(a.left)+'s':(boss?tr('踩青印，重创妖王 ','Step on the jade seal to hurt him '):tr('踩青印，避红影 ','Step on the jade seal, not the red echo '))+Math.ceil(a.left||0)+'s'
+ if(g.n===3)return boss?tr('扇风把妖王推离城门','Fan the king away from the gate'):g.en.some(e=>e.armor&&e.door)?tr('冲刺撞碎金甲的门板','Dash through the gilded doors'):tr('挡在城门前','Stand in front of the gate')
+ if(!boss)return g.f<660&&!g.done?tr('走过的冰会裂，妖踩上去就沉','Ice cracks behind you and drowns what follows'):tr('雪伞姬从光圈里上来，先清小妖','She surfaces at the ring. Clear the horde first')
+ return boss.bare>0?tr('伞破了，引她踩裂冰 ','Umbrella down: lead her onto a crack ')+Math.ceil(boss.bare)+'s':tr('打破她的伞 · 裂冰也能伤伞','Break her umbrella • Cracks tear it too')
  }
  function lesson(s,caps){
  const [px,py]=P(g.x,3.48,g.z),y=py-52*B,k=30*B

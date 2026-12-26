@@ -1,6 +1,7 @@
 import {patterns} from './brocade.mjs'
 import {seals} from './marks.mjs'
-import {sin,cos,PI,clamp} from './core-tc26.mjs'
+import {troupe} from './kings-m26.mjs'
+import {sin,cos,PI,clamp} from './core-m26.mjs'
 const tau=PI*2
 let T,seed
 export function init(t){T=t}
@@ -778,6 +779,7 @@ export async function renderer(canvas,gl){
  rim.material.forceSinglePass=true;rim.renderOrder=11;rim.scale.set(1.075,1.075,1.075);rim.position.y=-.083;player.add(rim)
  let crowd=[],shades=[]
  function batch(geo,m,n){let a=new T.InstancedMesh(geo,m,n);a.frustumCulled=false;a.count=0;scene.add(a);return a}
+ const kings=troupe(T,scene,matchMedia('(pointer:coarse)').matches?1.6:1)
  for(let i=0;i<24;i++)crowd.push(batch(spirit(i%6,i>=18?4:i>=12?3:i>=6?2:0),mat,i<6?550:i<18?4:550))
  for(let k=0;k<2;k++)for(let phase=2;phase<=3;phase++)crowd.push(batch(spirit(k,2,phase),mat,3))
  // A spirit on fire swaps to an ember copy of itself: same carving, painted by its own light and dark from oxblood to flame.
@@ -971,6 +973,7 @@ export async function renderer(canvas,gl){
  lantern.position.set(g.x+.46,1.55,g.z+.42);lantern.intensity=g.dark?1:17+sin(11*t)*2+g.run*46+40*(g.dusk||0)
  glow.position.set(g.x-3,1.2,g.z-3);glow.intensity=title?26:4
  for(let a of all)a.count=0
+ kings.clear(t)
  if(!title)marks.draw(g,cb)
  const lane=!title&&g.lane||0,ground=plate.material.map
  // The bridge: planks narrow to a strip and the river shows on both sides.
@@ -989,7 +992,7 @@ export async function renderer(canvas,gl){
  light.color.set(g.n===0?[0xffdeaf,0xb4dbff,0xffac7d][g.phase]:[0xffdeaf,0xbccaff,0xffb08b][phase])
  for(let i=0;i<100;i++){
  let x=((i*3.459+t*(g.n===1?-4:.22))%38+38)%38-19,z=10.48+(i*.617%1)*5.8
- place(floats,x,-.39+.08*sin(i+t),z,.5+(i%7)*.13,t*.21+i)
+ bounds.center.set(x,0,z);bounds.radius=1.2;if(view.intersectsSphere(bounds))place(floats,x,-.39+.08*sin(i+t),z,.5+(i%7)*.13,t*.21+i)
  }
  }else light.color.set(0xffdeaf)
  if(g.n===11&&g.stage){
@@ -1020,13 +1023,13 @@ export async function renderer(canvas,gl){
  }
  }
  if(g.cart){
- let a=g.cart,t=plate.material.map;t.wrapS=T.RepeatWrapping;t.offset.x=g.t*.139
+ let a=g.cart,t=plate.material.map;t.wrapS=T.RepeatWrapping;t.offset.x=(g.road??g.t)*.139
  for(let [i,p] of bobbing.entries()){
- p[0]=((Math.floor(i/2)*4-g.t*.139*32)%36+36)%36-20
+ p[0]=((Math.floor(i/2)*4-(g.road??g.t)*.139*32)%36+36)%36-20
  place(roadside,p[0],0,lane?Math.sign(p[2])*(lane+.5):p[2],1)
  }
- place(wagon,a.x,.04,a.z,1);place(shade,a.x,.017,a.z,3.7)
- if(a.rival)place(wagon,a.rival.x,.05,a.rival.z,1,PI)
+ place(wagon,a.x,.04,a.z,1,0,0,1,color.setHex(0xffffff));place(shade,a.x,.017,a.z,3.7)
+ if(a.rival)place(wagon,a.rival.x,.05,a.rival.z,1,PI,0,1,color.setRGB(1.5,.34,.3))
  for(let i=-9;i<=9;i++)if(Math.abs(i-a.gate)>1.87&&(!lane||Math.abs(i)<=lane))place(fence,a.wall,.03,i,1)
  }
  place(shade,g.x,.017,g.z,2.32)
@@ -1034,9 +1037,10 @@ export async function renderer(canvas,gl){
  for(let e of g.en){
  if(e.odd&&(e.odd!=='door'||e.door)){
  const o=e.odd,hot=e.fuse!=null?1-e.fuse/1.25:0,beat=e.st||o==='drake'?0:sin(t*7+e.id)
- let s={bomb:1.12+hot*.5+.05*hot*sin(t*40),door:1.3,thief:1.5,gong:1.45,drake:e.seg==null?1.75:1.32}[o]
+ let s={bomb:1.12+hot*.5+.05*hot*sin(t*40),door:e.armor?1.72:1.3,thief:1.5,gong:1.45,drake:e.seg==null?1.75:1.32}[o]
  color.setHex(e.st?0x9fe9ff:0xffffff).multiplyScalar(e.flash?1.9:1.1)
  if(o==='bomb'&&hot)color.setRGB(1.3+hot,1.1+(sin(t*(18+hot*22))>0?1.1:0),.9+(sin(t*(18+hot*22))>0?.9:0))
+ if(e.armor)color.set(e.st?0x9fe9ff:0xffc23a).multiplyScalar(e.flash?2.6:1.75)
  if(o==='drake'&&e.seg!=null&&!e.guard)color.setRGB(2.5,1.7+.5*sin(t*9),.8)
  place(o==='drake'?e.seg==null?odd.head:odd.joint:odd[o],e.x,.04+Math.abs(beat)*.1+(o==='drake'?.12+.12*sin(t*4+(e.seg||0)*.8):0),e.z,s,e.a,beat*(o==='door'?.05:.12),1,color)
  if(e.lamp)place(loot,e.x+.75*sin(e.a),1.45,e.z+.75*cos(e.a),1.15)
@@ -1056,9 +1060,10 @@ export async function renderer(canvas,gl){
  const lit=e.fire&&!e.boss&&!e.raider&&!e.siege&&!e.gold&&!e.mini
  if(lit)color.setScalar(e.flash?1.7:1+.14*sin(t*21+e.id*3))
  if(e.mini&&e.fire)color.set(0xff9a4a).multiplyScalar(1.9)
- place(lit?burning[k]:crowd[e.boss>1&&g.n<2?24+k*2+e.boss-2:k+(e.boss?(g.n>5?12:6):e.elite||e.mini?18:0)],e.x,.04+Math.abs(m)*.135*s,e.z,s,e.a,m*.18,(e.boss?1:heights[k])*(1-m*.07),color)
+ if(!(e.boss&&g.n<2&&!title&&kings.king(g.n,e,e.x,.04,e.z,s,t,e.windup>0?9:3.6-e.boss*.5)))place(lit?burning[k]:crowd[e.boss>1&&g.n<2?24+k*2+e.boss-2:k+(e.boss?(g.n>5?12:6):e.elite||e.mini?18:0)],e.x,.04+Math.abs(m)*.135*s,e.z,s,e.a,m*.18,(e.boss?1:heights[k])*(1-m*.07),color)
  place(shade,e.x+.14*s,.019,e.z+.12*s,s*1.49)
  }
+ if(!title&&g.n<2)kings.fall(t,g.n)
  for(let p of g.targets)if(!p.cd&&p.kind!=='gap'&&p.kind!=='hole'){
  place(g.n===2?looking:post,p.x,0,p.z,.93);place(shade,p.x,.018,p.z,2)
  }
@@ -1071,6 +1076,6 @@ export async function renderer(canvas,gl){
  r.render(scene,camera)
  }
  function resize(w,h,k){W=w;H=h;camera.aspect=w/h;camera.updateProjectionMatrix();r.setPixelRatio(k);r.setSize(w,h,false)}
- return {draw,resize,project,get lamps(){return lamps},r}
+ return {draw,resize,project,kings,get lamps(){return lamps},r}
 }
 const absSin=a=>Math.abs(sin(a))
