@@ -1,0 +1,3 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+[data-act="keys"]{display:none!important}
+#pad button[data-act="left"],#pad button[data-act="right"]{min-width:54px;text-align:center}

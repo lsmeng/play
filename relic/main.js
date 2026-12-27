@@ -357,11 +357,12 @@ function settings(){
  dialog(L('设置|Options'),'',[
  [L('画质|Graphics')+'　'+L(['自动|Auto','节能|Low','精细|High'][db.quality]),()=>{db.quality=(db.quality+1)%3;apply();settings()}],
  [L('音量|Volume')+'　'+Math.round(db.volume*100)+'%',()=>{db.volume=(Math.round(db.volume*5)+1)%6/5;apply();settings()}],
- [L('键位|Keys')+'　'+(db.alt?'J / K / L':'A / S / D'),()=>{db.alt=!db.alt;apply();settings()}],
+ ...(crisp.touch?[]:[[L('键位|Keys')+'　'+(db.alt?'J / K / L':'A / S / D'),()=>{db.alt=!db.alt;apply();settings()}]]),
  toggle('大号字幕|Large text','large'),toggle('色弱标记|Colour assist','contrast'),toggle('减少晃动|Reduce motion','calm'),
  [L('操作图解|Controls'),guide],[L('制作名单|Credits'),credits]])
 }
-function guide(){dialog(L('操作|Controls'),'<p>'+L('转环轻点一格，拖动可反转。双指缩放。<br>方向键或十字键选零件，回车或手柄 A 操作。X 反转，B 撤回，Y 提示，Start 暂停。|Tap rings once or drag to reverse. Pinch to zoom.<br>Arrows or D-pad select. Enter or A acts, X reverses, B undoes, Y hints, Start pauses.')+'</p><p>'+(db.alt?'J / K / L':'A / S / D')+L('　上件、反拨、下件<br>引航方向键开船，滚珠方向键倾斜，底片方向键翻转、Q/R 逆/顺转<br>H 提示　Z 撤回　Esc 暂停|　Previous, reverse, next<br>Arrows steer boats, tilt marbles or flip film. Q/R rotate film CCW/CW.<br>H hint　Z undo　Esc pause')+'</p>')}
+function guide(){if(crisp.touch)return dialog(L('操作|Controls'),'<p>'+L('转环轻点一格，拖动可反转。双指缩放。<br>引航点四边的箭头开船；滚珠按住空处拖动来倾斜；底片上下左右划动来翻转。|Tap rings once or drag to reverse. Pinch to zoom.<br>Tap the edge arrows to send boats. Hold and drag to tilt marbles. Swipe to flip film.')+'</p>')
+ dialog(L('操作|Controls'),'<p>'+L('转环轻点一格，拖动可反转。双指缩放。<br>方向键或十字键选零件，回车或手柄 A 操作。X 反转，B 撤回，Y 提示，Start 暂停。|Tap rings once or drag to reverse. Pinch to zoom.<br>Arrows or D-pad select. Enter or A acts, X reverses, B undoes, Y hints, Start pauses.')+'</p><p>'+(db.alt?'J / K / L':'A / S / D')+L('　上件、反拨、下件<br>引航方向键开船，滚珠方向键倾斜，底片方向键翻转、Q/R 逆/顺转<br>H 提示　Z 撤回　Esc 暂停|　Previous, reverse, next<br>Arrows steer boats, tilt marbles or flip film. Q/R rotate film CCW/CW.<br>H hint　Z undo　Esc pause')+'</p>')}
 function pause(){
  if(cover)return settings()
  save()

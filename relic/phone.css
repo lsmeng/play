@@ -1,0 +1,9 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+#case,#lang{font-size:11.5px!important}#pause{min-width:44px}
+@media(max-height:480px) and (orientation:landscape){
+ dialog[open]:not(:has(.proof,.signed)){width:min(720px,93vw);padding:1.5em 1.9em}
+ dialog[open]:not(:has(.proof,.signed,.note)):has(>button:nth-of-type(5)){display:grid;grid-template-columns:1fr 1fr;gap:0 1.6em}
+ dialog[open]:not(:has(.proof,.signed)) h2{font-size:1.6em;margin:0 0 .3em;grid-column:1/-1}
+ dialog[open]:has(>button:nth-of-type(5))>:not(button){grid-column:1/-1}
+ dialog[open]:has(>button:nth-of-type(5))>button:last-child{margin:0}
+}

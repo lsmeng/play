@@ -1,0 +1,9 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+[data-id="controls"]{display:none!important}
+#touch .radio{font-size:0}#touch .radio:before{content:'☎';font-size:19px}
+@media(max-height:500px) and (orientation:landscape){
+ .sheet.wide{padding:.7em 1em}.sheet.wide>.call{display:none}.sheet.wide h2{margin:0 0 .3em}
+ .sheet.wide .cols p{margin:.35rem 0;line-height:1.5}.sheet.wide .cols h3{margin:.2rem 0}
+ .sheet.wide .cols [data-id="fly"]{width:100%;position:sticky;bottom:0}
+ .sheet>.line:last-child{position:sticky;bottom:-.7em;background:#0a212c;z-index:1}
+}
