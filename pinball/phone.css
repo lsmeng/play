@@ -1,0 +1,5 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+main button{min-height:36px}#touch .pause{width:46px;height:44px}
+small,.label{font-size:max(11.5px,.74em)}.grid small{font-size:11.5px}.list{font-size:12.5px}
+main .row{flex-wrap:wrap}
+@media(orientation:landscape) and (max-height:520px){section{padding:.7em 1.6em .8em}main:not(.home) h2{font-size:1.9em;margin-bottom:.1em}.grid{margin:.4em 0}.grid button{padding:.25em .05em;line-height:1.3}main:not(.home) p{margin:.4em auto .5em;line-height:1.55}}

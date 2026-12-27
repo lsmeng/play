@@ -1,0 +1,24 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+header button,nav button{min-width:40px;min-height:38px;justify-content:center;padding:.42em .7em!important}
+small,.easy small,#live small{font-size:max(11.5px,.88em)}
+.row.option button,.guide .row button{min-width:44px;min-height:38px}
+footer button{min-height:38px}
+@media(orientation:landscape) and (max-height:540px){
+.right,.left{font-size:12.5px;width:26vw;top:53%;padding:.7em .8em}
+.left .choose button{min-width:44px;min-height:36px;font-size:1.2em}
+.kit button{min-height:34px;padding:.2em .4em!important}.kit button b{font-size:1.15em}
+.easy .bidlink,.right.easy button,.datatab{min-height:34px;font-size:12px}
+}
+.bars small{font-size:11px!important}
+@media(orientation:landscape) and (max-height:540px){.left>.row:not(:first-child) button{min-height:32px;min-width:40px}}
+.bars:has(div:nth-child(14)) div:not(:nth-child(4n+1)) small{visibility:hidden} /* 高楼的楼层号原来挤成一团 */
+.sub button{min-height:34px;font-size:12px}
+footer input{height:34px;background:linear-gradient(transparent 13px,#cdd2c8 13px 21px,transparent 21px)}footer button{min-width:38px}
+@media(orientation:landscape) and (max-height:540px){
+button.datatab{position:absolute;left:auto!important;right:calc(26vw + 1.6vw)!important;top:62px!important;bottom:auto!important} /* 「收起数据」原来盖住右下的数字 */
+.damage .bars:has(div:nth-child(14)){height:40vh}.fold{min-height:30px;font-size:11.5px}.capacity{font-size:11px}}
+@media(orientation:landscape) and (max-height:540px){.mode-run .right canvas#spect,.mode-report .right canvas#spect{height:15vh}.mode-run .right hr,.mode-report .right hr{margin:.3em 0}.right .fold{min-height:26px;padding:.1em}}
+@media(orientation:landscape) and (max-height:370px){.kit button{min-height:30px;padding:.05em .4em!important;margin:.08em 0}.left .choose button{min-height:32px}.left>.row:not(:first-child) button{min-height:28px}.left{padding:.4em .8em}.kit{margin:.25em 0}}
+@media(orientation:landscape) and (max-height:370px){.left{overflow:auto;touch-action:pan-y}}
+@media(max-aspect-ratio:88/100){.links button,.right.easy button,.left .row button{min-height:36px;min-width:38px}.links{gap:.1em}}
+@media(max-aspect-ratio:88/100){.left .choose button{min-width:42px}}

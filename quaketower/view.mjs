@@ -51,7 +51,7 @@ function input(select){
   let d=dist(),[x,y]=ptr.get(e.pointerId)
   ptr.set(e.pointerId,[e.clientX,e.clientY])
   if(d){zoom=clamp(zoom*dist()/d,.76,2.7);drag=true;return}
-  if(!drag&&Math.hypot(startX-e.clientX,startY-e.clientY)>4){
+  if(!drag&&Math.hypot(startX-e.clientX,startY-e.clientY)>(crisp.touch?10:4)){
    drag=true;vertical=first>=0&&Math.abs(e.clientY-startY)>Math.abs(e.clientX-startX)
   }
   if(vertical){

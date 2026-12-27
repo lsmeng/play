@@ -4,6 +4,7 @@ import {skyHud,skies} from './sky.js'
 import {aim,names,goal,power,need,labels} from './game.js'
 let bone='#fff1cc',gold='#eec383',jade='#85ffe1',red='#ff915c'
 const brush='Brush,serif',song='"Noto Serif CJK SC",serif',sans='system-ui,sans-serif',type='"Noto Serif CJK SC","Songti SC",Georgia,serif'
+const TOUCH=matchMedia('(pointer:coarse)').matches
 export function overlay(canvas){
  let shotGuide=0
  let g=canvas.getContext('2d'),tails=[],prev=0,tag='',notice=0,points=[]
@@ -118,7 +119,7 @@ export function overlay(canvas){
      g.beginPath();g.moveTo(q,y-(lit?34:20)*U);g.quadraticCurveTo(q+30*U,y+6*U,q,y+22*U);g.quadraticCurveTo(q-30*U,y+6*U,q,y-(lit?34:20)*U)
      if(lit){g.fillStyle='#ff9b3d';g.fill()}g.lineWidth=2.5*U;g.strokeStyle=lit?'#ffe2a0':'#e4c992a0';g.stroke()
     }
-    if(s.stage||s.hunt)say(F('第 '+(s.hunt?4:s.stage+1)+' 阵 / 共 4 阵','Round '+(s.hunt?4:s.stage+1)+' of 4'),X,h*.225+66*U,28*U,gold,song,max)
+    if(s.stage||s.hunt)say(F('第 '+(s.hunt?4:s.stage+1)+' 阵 / 共 4 阵','Round '+(s.hunt?4:s.stage+1)+' of 4'),X,h*.225+66*U,TOUCH?Math.max(28*U,12*px):28*U,gold,song,max)
    }
    if(nov.hand!=='touch')say((keys[6]||'Esc')+'   '+F('菜单','Menu'),X,h*.94,Math.max(20*U,11*px),gold,sans)
    let size=Math.max(34*U*settings.size,15*px),room=w*(innerHeight<520?.4:.62)
@@ -265,7 +266,7 @@ export function overlay(canvas){
    if(Y<25*u)continue
    used.push([X,Y]);g.globalAlpha=Math.min(1,(150-s.t+t)/90)
    let label=(trick?F('定击 +','Skill +'):'+')+n
-   let size=u*(n>=500?32:23)
+   let size=u*(n>=500?32:23);if(TOUCH)size=Math.max(size,12*w/innerWidth)
    g.strokeStyle='#130e09d1';g.lineWidth=4*u;g.font=size+'px '+brush;g.textAlign='center';g.textBaseline='middle';g.strokeText(label,X,Y,175*u)
    say(label,X,Y,size,n>=500?gold:bone,brush,175*u)
   }
@@ -278,7 +279,33 @@ export function overlay(canvas){
   let timer=Math.ceil(s.clockLimit-s.clock/240)
   let stat=[s.ward?F('护珠','Ward'):'',ghost?F('影子 ','Ghost ')+ghost.score:'',s.clockLimit?timer+' s':'',s.level===6?F('火势 ','Fire ')+Math.round(s.heat||0)+'%':s.level===8?F('城防 ','Wall ')+s.integrity:''].filter(Boolean).join('   ·   ')
   
-  if(wide){
+  if(wide&&TOUCH&&innerHeight<520){ // 手机横屏:原来那一版按窗口高度缩,只剩 7–8 像素
+   const P=w/innerWidth;g.save();g.scale(P,P)
+   const W=innerWidth,H=innerHeight,m=Math.min(210,W*.25),x=m/2+18,X=W-x,T=Math.min(1.15,S)
+   say(F('卷 '+'一二三四五六七八九十'[s.level]+' / '+labels[s.mode][0],'VOL. '+(s.level+1)+' / '+labels[s.mode][1]),x,22,12,gold,song,m)
+   say(name[en],x,56,38,bone,brush,m)
+   say(name[2+en],x,88,14,jade,song,m)
+   say(String(s.score),x,130,27,bone,'Georgia,serif',m)
+   say(s.hot&&s.combo>1?F('连击 × ','CHAIN × ')+s.combo:F('得分','SCORE'),x,153,12.5,gold,sans)
+   say(F('存珠 ','Balls ')+'◆ '.repeat(s.left).trim(),x,181,14,gold,song,m)
+   if(stat)say(stat,x,206,13.5,jade,sans,m)
+   if(notice>s.t)say(msg,x,240,26,red,brush,m)
+   if(sky)say(sky,x,H-68,13,gold,brush,m)
+   say((s.hunt?4:s.stage+1)+' / 4　'+stage,X-14,22,13.5,gold,song,m-40)
+   say(goal(s,en),X,66,16*T,bone,en?song:brush,m)
+   say('◆ '.repeat(s.progress)+'◇ '.repeat(k-s.progress),X,92,15,jade,song,m)
+   say(keys[5]+'　'+power(s,en),X,126,13.5*T,bone,sans,m)
+   bar(X,142,m*.85,4,s.magic?s.magic/(s.duration||960):1-s.cooldown/(s.full||1440),s.magic?gold:jade)
+   say(ability,X,159,12.5,jade,sans,m)
+   if(s.tilt>.15||s.lock){say(F('推台太快会锁板','Too much nudging locks'),X,190,12.5,gold,sans,m);bar(X,204,m*.85,4,s.tilt/2.55,red)}
+   say(!s.balls.length?prompt:s.balls.some(b=>b.ready>=s.t)?F('金环 · 松开再击','Gold ring · release & flip'):shotGuide>s.t?F('虚线预演 · 挥板击球','Preview · flip now'):s.level===0&&s.stage===0?F('长按接球，松开再击','Hold to trap, release, flip'):s.reverse?F('上方接球','Catch at top'):s.hunt?F('定击破两印','Skill shot breaks two'):s.targets.some(a=>a.lit)?F('击打双箭标记','Aim at the chevrons'):F('留意唤灵时机','Watch spirit timing'),X,232,13*T,jade,sans,m)
+   if(!s.balls.length)bar(X,250,m*.84,5,s.charge,gold)
+   const urgent=s.hunt&&warning(s)||!s.hunt&&level===8&&s.axe>.65,bg=g.createLinearGradient(W/2-130,0,W/2+130,0)
+   for(let [f,c] of [[0,'#06151c00'],[.2,'#06151ceb'],[.8,'#06151ceb'],[1,'#06151c00']])bg.addColorStop(f,c)
+   g.fillStyle=bg;g.fillRect(W/2-130,H-29,260,25)
+   say(prompt,W/2,H-16,15*T,urgent?red:s.hunt?jade:bone,en?song:brush,190)
+   g.restore()
+  }else if(wide){
    let U=Math.min(w/1640,u),x=w/U*.132,X=w/U-x,Y=h/U-1080,max=Math.min(x*1.77,412)
    g.save();g.scale(U,U)
    say(F('卷  '+'一二三四五六七八九十'[s.level]+'    /    '+labels[s.mode][0],'VOL. '+(s.level+1)+'   /   '+labels[s.mode][1]),x,121,22,gold,song,max)

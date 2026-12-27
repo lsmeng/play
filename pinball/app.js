@@ -102,7 +102,7 @@ function resume(){
 }
 function help(f){
  init()
- show('help',head(F('操盘','Controls'))+text(F('决战等红环唤灵破防，定击破两印。两次推进间前四次普通碰撞计分，150 秒内每省整秒奖千分。','Counter at red. Skill hits break two seals. First four rebounds per goal score. Save full seconds under 150s for 1,000 each.'))+text(F('按住蓄力，松开发球。长按接球，松开再击。双箭标出目标。开球五秒内掉珠免扣。','Hold and release to launch. Cradle, release and strike. Aim at the arrows. 5s launch save.'))+text(F('长按接稳出现金环，松开再击，出手后 1.5 秒内撞靶奖 3000 分，悬赏奖 12000。','Trap until the gold ring. Release, flip and hit a target in 1.5s for 3,000 or 12,000 in Bounty.'))+(touchMode?text(keylabels().join(' · ')):text(keylabels().map((a,i)=>a+' '+code(opt.keys[i])).join(' · '))+text(F('鼠标左右键挡板，中键唤灵。推台太快会锁板。','Mouse L/R flip, middle spirit. Excess nudging locks flippers.'))+text(F('手柄 LB/RB 挡板 · A 发球 · X 唤灵 · LT/RT 推台 · Start 暂停','Pad LB/RB flip · A launch · X spirit · LT/RT nudge · Start pause')))+back(f),true)
+ show('help',head(F('操盘','Controls'))+text(F('决战等红环唤灵破防，定击破两印。两次推进间前四次普通碰撞计分，150 秒内每省整秒奖千分。','Counter at red. Skill hits break two seals. First four rebounds per goal score. Save full seconds under 150s for 1,000 each.'))+text(F('按住蓄力，松开发球。长按接球，松开再击。双箭标出目标。开球五秒内掉珠免扣。','Hold and release to launch. Cradle, release and strike. Aim at the arrows. 5s launch save.'))+text(F('长按接稳出现金环，松开再击，出手后 1.5 秒内撞靶奖 3000 分，悬赏奖 12000。','Trap until the gold ring. Release, flip and hit a target in 1.5s for 3,000 or 12,000 in Bounty.'))+(touchMode?text(F('点左半边、右半边屏幕（或左板、右板）打球，两边可以一起按。推台太快会锁板。','Tap the left or right half (or the flipper buttons). Both at once works. Too much nudging locks flippers.')):text(keylabels().map((a,i)=>a+' '+code(opt.keys[i])).join(' · '))+text(F('鼠标左右键挡板，中键唤灵。推台太快会锁板。','Mouse L/R flip, middle spirit. Excess nudging locks flippers.'))+text(F('手柄 LB/RB 挡板 · A 发球 · X 唤灵 · LT/RT 推台 · Start 暂停','Pad LB/RB flip · A launch · X spirit · LT/RT nudge · Start pause')))+back(f),true)
 }
 function play(){
  init();lead=0;screen='play';menu.className='';menu.innerHTML='';clear();last=performance.now();acc=0;touchUI();remember()
@@ -161,8 +161,8 @@ function settings(from=parent){
  let on=[F('关','Off'),F('开','On')]
  c+=row(toggle(F('画质','Quality'),'quality',[.65,1,1.3],[F('轻','Low'),F('高','High'),F('精','Ultra')])+toggle(F('音量','Audio'),'vol',[0,20,40,60,80,100],[0,20,40,60,80,100])+toggle(F('字号','Text'),'size',[1,1.25],['100%','125%']))
  c+=row(toggle(F('色弱标记','Contrast'),'color',[false,true],on)+toggle(F('减少晃动','Reduce shake'),'reduce',[false,true],on)+toggle('文/A','en',[0,1],['中文','English']))
- c+='<hr>'+label(F('点选后按新键','Choose then press a key'))+row(keylabels().map((a,i)=>B(a+'　<b>'+code(opt.keys[i])+'</b>',()=>{waiting=i;menu.querySelector('[data-n="'+(6+i)+'"]').textContent='…'})).join(''))
- c+=row(B(F('重置键位','Reset keys'),()=>{opt.keys=[...defaults];save();settings()})+main(F('完成','Done'),parent==='pause'?pausePanel:home))
+ if(!touchMode)c+='<hr>'+label(F('点选后按新键','Choose then press a key'))+row(keylabels().map((a,i)=>B(a+'　<b>'+code(opt.keys[i])+'</b>',()=>{waiting=i;menu.querySelector('[data-n="'+(6+i)+'"]').textContent='…'})).join(''))
+ c+=row((touchMode?'':B(F('重置键位','Reset keys'),()=>{opt.keys=[...defaults];save();settings()}))+main(F('完成','Done'),parent==='pause'?pausePanel:home))
  show('settings',c)
 }
 function slots(){

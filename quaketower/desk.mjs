@@ -35,7 +35,7 @@ export function desk(s,{btn,tr,save,draw,act,view,load,post}){
    body=line('画质|Quality',btn('low',v.low?'节能|Low':v.adaptive?'自动|Auto':'精细|High'))+line('总音量|Volume',btn('down','−')+'<b>'+v.volume+'%</b>'+btn('up','+'))+
     line('配乐|Music',btn('music',on(v.music)))+line('手记字号|Captions',btn('large',v.large?'大|Large':'标准|Normal'))+
     line('色弱标记|Colour aid',btn('contrast',on(v.contrast)))+line('减少晃动|Reduce motion',btn('still',on(v.still)))+
-    line('试震 / 暂停|Run / Pause',btn('bind',v.key||'Space'))+line('手柄|Gamepad','<small>'+tr('方向键选择 · A 确认 · B 返回|D-pad · A confirm · B back')+'</small>')+
+    (crisp.touch?'':line('试震 / 暂停|Run / Pause',btn('bind',v.key||'Space'))+line('手柄|Gamepad','<small>'+tr('方向键选择 · A 确认 · B 返回|D-pad · A confirm · B back')+'</small>'))+
     line('专业数据|Engineering data',btn('expert',on(v.expert)))+line('语言|Language',btn('en',v.en?'中文':'EN'))+btn('credits','制作名单|Credits')+btn('slots','存档|Saves')+btn('book','签章|Journal')
   }else if(k==='slots'){
    title='切换工作档案|Profiles'

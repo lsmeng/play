@@ -325,8 +325,8 @@ function draw(){
  else if(p==='help')ui.innerHTML='<section class="list guide"><div class="row"><h2>'+tr('振动台手册|Shake table')+'</h2>'+btn('close','✕')+'</div>'+[
   '点楼层，再选构件。数字为造价（万），替换退差价，单层再点拆除，多选保留同件，显示整段净费用。|Pick a floor and a part. Tap again on one floor to remove it. Groups keep matching parts and show net cost. Changes refund the original part.',
   '在楼身上下划选多层，点一种构件整段装配。叠图把两座楼停在原楼层间角峰值时刻，数字是各自截至失效或记录结束的峰值。|Swipe vertically across floors, then choose a part. Overlay freezes both at stock peak drift. Values are maxima until failure or record end.',
-  '拖动旋转，滚轮或双指缩放。方向键换层，1–5 安装。|Drag to orbit. Scroll or pinch to zoom. Arrows select floors, 1–5 install.',
-  (s.save.key||'Space')+' 试震或暂停。拖时间轴检查失效瞬间。|'+(s.save.key||'Space')+' starts or pauses the test. Scrub through the failure.',
+  crisp.touch?'单指拖动旋转，双指缩放。直接点楼层就能选。|Drag to orbit, pinch to zoom. Tap a floor to select it.':'拖动旋转，滚轮或双指缩放。方向键换层，1–5 安装。|Drag to orbit. Scroll or pinch to zoom. Arrows select floors, 1–5 install.',
+  crisp.touch?'试震时拖下方时间轴，检查失效瞬间。|Drag the time bar during a test to find the failure.':(s.save.key||'Space')+' 试震或暂停。拖时间轴检查失效瞬间。|'+(s.save.key||'Space')+' starts or pauses the test. Scrub through the failure.',
   '反应谱表示不同周期振子的晃动强度。PSA 为伪加速度，阻尼比 5%。黄线标楼的基本周期，靠近谱峰时留意共振。|PSA shows oscillator response at 5% damping. The yellow T₁ marker shows building period. Near a peak, watch for resonance.',
   '层间角约等于相邻两层的水平错动量除以层高。增刚可缩短周期，阻尼耗能，支座可延长周期但占用隔震缝。|Drift is the relative floor offset divided by storey height. Stiffening shortens the period, damping dissipates energy and bearings need clearance.',
   '白点标出全波主峰和分离的显著次峰。多波的百分数是本案最紧指标与上限之比，向上取整，倒塌后停止计算。|Dots mark the main and a separated secondary peak of the complete motion. Percentages show the governing demand / limit rounded up, stopping at collapse.',

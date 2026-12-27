@@ -11,7 +11,7 @@ import {effects} from './fx-m26.mjs'
 import {ui,hud,paint} from './ui-m26.mjs'
 import {music} from './sound-m26.mjs'
 import {host,connect} from './platform.mjs'
-import {gesture} from './touch.mjs'
+import {gesture} from './touchp5e36.mjs'
 import {kits,unlocked} from './kits.mjs'
 import {turnOf,turnSetup,turnStep} from './turns-m26.mjs'
 import {compare,edge,PARTS} from './splits-m26.mjs'
@@ -29,7 +29,7 @@ let stats=read('stats')||{},task=null,daily='',prevCourse='',anchor=0,original=n
 const persist=()=>set('settings',{...o,pending:'',badges:undefined,ui:undefined,medal:undefined})
 if(o.kit>=unlocked(stats.flakes||0))o.kit=0
 if(query.has('mute'))o.mute=true
-const resolution=()=>o.quality===1?1:o.quality===2?.63:mobile?.84:1
+const resolution=()=>mobile?(o.quality===1?2:o.quality===2?.84:1.6):o.quality===1?1:o.quality===2?.63:1
 function pack(record){
  let trace=''
  for(let i=0;i<record.trace.length;i+=2){
@@ -54,7 +54,7 @@ function unpack(record){
  }
  return {...record,trace:rows}
 }
-let sound=music(),renderer=new T.WebGPURenderer({forceWebGL:query.get('gl')==='1',antialias:!mobile})
+let sound=music(),renderer=new T.WebGPURenderer({forceWebGL:query.get('gl')==='1',antialias:true})
 await Promise.all([renderer.init(),load(),document.fonts.load('50px Slant'),document.fonts.load('50px LG')])
 document.body.append(renderer.domElement)
 let scene=new T.Scene(),camera=new T.PerspectiveCamera(60,innerWidth/innerHeight,.115,22000),scale=resolution()
@@ -432,7 +432,7 @@ function resize(){
  renderer.setSize(Math.round(innerWidth*k),Math.round(innerHeight*k),false)
 }
 crisp.on(resize)
-let last=0,sum=0,frames=0,minT=0
+let last=0,sum=0,frames=0,minT=0,roomy=0,tried=0,hold=0,before=null
 function frame(t){
  if(halted)return requestAnimationFrame(frame)
  let elapsed=last?Math.min((t-last)*.001,.125):0
@@ -441,7 +441,12 @@ function frame(t){
  if(warm>0&&page==='run'){warm--;elapsed=0}
  advance(elapsed,buttons?p=>({...live(p),...buttons}):null);draw()
  if(++frames===100){
-  if(mobile&&!o.quality&&minT&&t-minT>(mobile?3500:2200)&&scale>.65){scale=Math.max(.62,scale*.85);resize()}
+  if(mobile&&!o.quality&&minT&&page==='run'){let ms=(t-minT)/100,b=before;before=null;hold--
+   window.__ms=ms
+   if(b&&ms>b.ms*.93){scale=b.s;hold=14;resize()}   // 降了也没变快,说明不是画面太大,退回去
+   else if(ms>24&&scale>.65&&hold<0){before={ms,s:scale};scale=Math.max(.62,scale*(ms>32?.72:.85));roomy=0;tried++;resize()}
+   else if(ms<18.5&&scale<1.6&&++roomy>(tried>2?12:3)){scale=Math.min(1.6,scale/.85);roomy=0;resize()}
+  }
   minT=t;frames=0
  }
  requestAnimationFrame(frame)

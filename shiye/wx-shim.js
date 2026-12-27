@@ -59,7 +59,7 @@ const api={createCanvas,createImage(){const i=new Image(),d=Object.getOwnPropert
 const wx=new Proxy(api,{get(t,k){if(k in t)return t[k];return undefined}})
 // —— 跑包 ——
 const text={},mods={},G={},fonts={}
-async function fetchText(p){return text[p]??=await fetch(url(p)).then(r=>{if(!r.ok)throw Error('没有 '+p);return r.text()})}
+async function fetchText(p){return text[p]??=await fetch(url(p)).then(r=>{if(!r.ok)throw Error('没有 '+p);return r.text()}).then(t=>matchMedia('(pointer:coarse)').matches?t.replace('清掉微信里的小游戏数据','清掉这个网站的数据'):t)}
 function makeRequire(){return p=>{p=p.replace(/^\.?\//,'');if(!/\.js$/.test(p))p+='.js';if(mods[p])return mods[p].exports;if(!text[p])throw Error('require 找不到 '+p);return exec(p)}}
 function exec(p){const m=mods[p]={exports:{}};new Function(...BAN,'wx','GameGlobal','module','exports','require','"use strict";'+text[p]+'\n//# sourceURL='+p).call(undefined,...BAN.map(()=>undefined),wx,G,m,m.exports,makeRequire());return m.exports}
 async function runFile(p){await fetchText(p);return exec(p)}

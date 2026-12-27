@@ -286,3 +286,12 @@ html:not(.pads) .bottom{bottom:5%}
  .panel.end .wear{margin-top:.35em;padding-block:.2em}
  .panel.end .stars{margin-top:.35em}.panel.end .data{margin:.35em 0 0}.panel.end .back{margin-top:.1em}
 }
+/* 手机:菜单小字按钮的可点范围加大(原来只有 22 像素高、箭头 15 像素宽) */
+@media(pointer:coarse) and (min-aspect-ratio:1/1){
+.tools{gap:0}.tools button{padding:.9em .8em;margin:-.7em 0}
+.arrow{padding:.1em .42em .2em;margin:-.2em 0}.arrow:last-child{margin-right:-.42em}
+.pair{gap:.1em}.pair button{padding:.62em .9em;margin:-.3em 0}.line .pair{margin-right:-.6em}
+.pause{padding:.75em 1.05em;margin:-.75em -.8em 0 0}
+.back{padding:.7em .8em;margin:.4em 0 0 -.4em}
+.book .actions{position:sticky;bottom:0;margin:.3em 0 0 -.55em;background:#0d2136f2;z-index:2}.book .actions button{padding:.6em .8em}
+}

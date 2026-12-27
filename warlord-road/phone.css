@@ -6,3 +6,6 @@
 .fight .tools button{position:relative;min-height:26px}.fight .tools button::after{content:"";position:absolute;inset:-6px -4px -5px} /* 打的时候别压敌将名字 */
 .hand .card .art small,.hand .card .art em,.hand .card u,.trait{font-size:11px!important;line-height:1.15}
 .hand .card .nums{font-size:12px!important}
+
+/* 英文牌面字长,缩一号,放不下就换行 */
+.hand .card:lang(en) .nums,.card:lang(en) .nums{font-size:9.5px!important;white-space:normal;line-height:1.08;text-align:center;letter-spacing:0}
