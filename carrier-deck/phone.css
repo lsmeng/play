@@ -1,0 +1,5 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+/* 按钮加高;「返回」这一行贴在面板底下,不用往下滑 */
+.deck nav button,.deck .row button,.deck>button,.deck button{min-height:40px;min-width:52px}
+.deck{overflow-y:auto;overscroll-behavior:contain}
+.deck>button:last-child,.deck>nav:last-child{position:sticky;bottom:0;background:#0b171b}

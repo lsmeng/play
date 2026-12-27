@@ -12,6 +12,9 @@ const ui=document.querySelector('main'),touch=matchMedia('(pointer:coarse)').mat
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('dune.'+k))||f}catch{return f}}
 const write=(k,v)=>{try{localStorage.setItem('dune.'+k,JSON.stringify(v))}catch{storage=false}}
 let subtitle=null,storage=true,opt=read('opt',{en:+!!window.startEnglish,vol:6,quality:touch?0:2,still:0,blind:0,font:1,layout:0}),g=start(),mode='',slot=-1,book={},dest='title',page=0,selection=0,buttons=[],fxTime=0,msg='',help=false,clock=0,auto=-1,keys={},stick=[0,0],gamepad=[0,0,0,0],pointer={},padOld=[],repeat=0,freeze=false,lead=false,seek=-1,grab=null,rung=-1,hand=null,leadAt=0
+// 手机上没有 Q、E、方向键:把提示里的键名换成屏幕上的按钮
+const say=t=>!touch?t:String(t).replace(/用 Q 换/g,'用灯色键换').replace(/按 Q ?/g,'点灯色键').replace(/按 F ?/g,'点「拓下」').replace(/按 E ?/g,'点下方按钮').replace(/\bQ (?=[\u4e00-\u9fff])/g,'灯色键').replace(/([，。 　]|^)E (?=[\u4e00-\u9fff])/g,'$1点下方按钮').replace(/入弧 E/g,'入弧就点按钮').replace(/方向键移动/g,'点旁边的格子移动').replace(/移动键/g,'左边圆盘')
+ .replace(/[Pp]ress (Q|E|F)\b/g,(m,k)=>(m[0]==='P'?'Tap ':'tap ')+{Q:'the lamp button',E:'the button below',F:'Trace'}[k]).replace(/\bQ\b/g,'Lamp button').replace(/\bE(?= [a-z]|[ .,]|$)/g,'Button').replace(/Arrows move\./g,'Tap a tile to move.').replace(/with F\b/g,'with Trace')
 const L=t=>String(t).split('|')[opt.en]??String(t).split('|')[0],N=i=>L(names[i]),ch=i=>opt.en?'Cave '+(i+1):'第'+numerals[i]+'窟',pop=(t,d=2)=>{msg=t;fxTime=d},count=n=>n.toString(2).split('1').length-1
 function resize(){size([.59,.79,1][opt.quality]);document.documentElement.style.setProperty('--fs','clamp('+[13,15,17][opt.font]+'px,'+[2.1,2.55,3.1][opt.font]+'vh,34px)')}
 onresize=resize;resize();crisp.on(resize)
@@ -97,7 +100,7 @@ function show(m,sel=0){
  if(m==='first'){
  ui.innerHTML='<div class=top><button data-act="skip">'+L('跳过|Skip')+'</button><button data-act="pause">Ⅱ</button></div><svg class=hand viewBox="0 0 40 48"><path d="M14 45 C8 38 3 31 2 27 C2 23 6 23 8 26 L12 31 V7 C12 2 18 2 18 7 V21 C18 17 24 17 24 21 V23 C24 19 30 20 30 24 V26 C30 22 36 23 36 27 V34 C36 40 33 42 32 45 Z"/></svg><div class=cue><span>'+L('拖动灯，让影子落进花心|Drag the lamp. Drop the shadow into the flower.')+'</span></div><h1>'+L('沙海藏经|The Hidden Archive')+'</h1>'
  hand=ui.querySelector('.hand');if(g.first.t>=0)ui.classList.add('done');return}
- let html='',l=g.level,b=(label,fn,off=false)=>'<button data-i="'+(buttons.push(fn)-1)+'" '+(off?'disabled':'')+'>'+L(label)+'</button>',h=t=>'<h2>'+L(t)+'</h2>',p=t=>'<p>'+L(t)+'</p>',small=t=>'<small>'+L(t)+'</small>',ret=()=>b('返回|Back',back),menu=t=>()=>{dest=m;show(t)}
+ let html='',l=g.level,b=(label,fn,off=false)=>'<button data-i="'+(buttons.push(fn)-1)+'" '+(off?'disabled':'')+'>'+L(label)+'</button>',h=t=>'<h2>'+L(t)+'</h2>',p=t=>'<p>'+say(L(t))+'</p>',small=t=>'<small>'+say(L(t))+'</small>',ret=()=>b('返回|Back',back),menu=t=>()=>{dest=m;show(t)}
  if(m==='title'){
  html='<h1>'+L('沙海藏经<span class="mark">鸣沙</span>|The Hidden<br>Archive')+'</h1>'+b('提灯入窟|Enter',menu('slots'))+b('设置|Options',menu('settings'))+b('制作记|Credits',menu('credits'))+b('English|中文',()=>{opt.en=1-opt.en;write('opt',opt);show(m)})
  }
@@ -180,9 +183,9 @@ function show(m,sel=0){
  html=h('设置|Options')
  let k=0
  for(let [key,label,choices] of [
- ['quality','画质|Resolution',['省电|Low','均衡|Mid','原生|Native']],['vol','音量|Volume',Array.from({length:11},(_,i)=>i*10+'%')],['layout','键位|Keys',['WASD','IJKL']],['font','字幕字号|Captions',['小|Small','中|Medium','大|Large']],['blind','色弱标记|Color aid',['关|Off','开|On']],['still','减少晃动|Steady view',['关|Off','开|On']],['en','语言|Language',['中文','English']]]){
+ ['quality','画质|Resolution',['省电|Low','均衡|Mid','原生|Native']],['vol','音量|Volume',Array.from({length:11},(_,i)=>i*10+'%')],...(touch?[]:[['layout','键位|Keys',['WASD','IJKL']]]),['font','字幕字号|Captions',['小|Small','中|Medium','大|Large']],['blind','色弱标记|Color aid',['关|Off','开|On']],['still','减少晃动|Steady view',['关|Off','开|On']],['en','语言|Language',['中文','English']]]){
  let i=k++;html+=b(L(label)+'　　 '+L(choices[opt[key]]),()=>{opt[key]=(opt[key]+1)%choices.length;write('opt',opt);resize();sound(opt.vol/10);show(m,i)})}
- html+=small('拖动或方向键环视，画内用方向键选格。E 确认，Q 换色，R 重来，Esc 退出画面或打开选单。|Drag or use arrows to look. Arrows select in murals. E accept, Q filter, R reset, Esc leave mural or pause.')+ret()}
+ html+=(touch?small('拖动环视，左边圆盘走路。画里点格子走，点「重来」从头，点「退出」离开。|Drag to look, left pad to walk. In murals tap tiles, Reset to restart, Leave to exit.'):small('拖动或方向键环视，画内用方向键选格。E 确认，Q 换色，R 重来，Esc 退出画面或打开选单。|Drag or use arrows to look. Arrows select in murals. E accept, Q filter, R reset, Esc leave mural or pause.'))+ret()}
  if(m==='read'){
  html='<div class=page><div class=ribbon>'+ch(l)+'　'+L('取证 |Evidence ')+count(g.done)+' / 6'+'</div>'+h(N(l))+p(tale[l][page])
  if(g.novice&&g.done===63)html='<div class="page six"><div class=ribbon>'+L('六面墙，讲的是同一夜|Six walls, one night')+'</div>'+h(N(l))+tale[l].map(v=>p(v)).join('')+p('从下一窟起，墙上的旧画可以带走。Q 换灯照向画心，旧画一亮就按 F 拓下，收进画册。|From the next cave you can keep what the walls hide. Light the centre of a mural, change colour with Q, and press F when an older painting shows. It goes in your journal.')
@@ -319,7 +322,7 @@ function hud(force=false){
  ret+='<aside>'+L(subtitle.body)+'</aside>'
  if(!g.trial)status=''
  }
- let html='<div class=hud><b>'+title+'</b><br><small>'+(s?'':ch(l)+'　')+(g.novice?'<i class=lamps>'+'●'.repeat(count(g.done))+'○'.repeat(6-count(g.done))+'</i>　':count(g.done)+'/6　')+(g.kind==='sprint'?Math.floor(g.t)+' s':'')+'</small></div><div class=top>'+ (g.night&&g.night.mode<4?'':but('q','<span style="color:'+colors[c]+'">'+symbols[c]+' '+(opt.blind?c+1:'')+'</span> '+color+(touch?'':' Q')))+but('pause','Ⅱ')+'</div>'+ret+(tip?'<div class=tip>'+(touch?L(tip).replace(/按 Q ?/g,'点灯色键').replace(/按 E ?/g,'点下方按钮').replace(/Press Q/g,'Tap the lamp button').replace(/[Pp]ress E/g,'tap the button below'):L(tip))+'</div>':'')+(status?'<div class=pop><span>'+status+'</span></div>':'')+'<footer>'+(line?'<span>'+line+'</span> ':'')+add+'</footer>'
+ let html='<div class=hud><b>'+title+'</b><br><small>'+(s?'':ch(l)+'　')+(g.novice?'<i class=lamps>'+'●'.repeat(count(g.done))+'○'.repeat(6-count(g.done))+'</i>　':count(g.done)+'/6　')+(g.kind==='sprint'?Math.floor(g.t)+' s':'')+'</small></div><div class=top>'+ (g.night&&g.night.mode<4?'':but('q','<span style="color:'+colors[c]+'">'+symbols[c]+' '+(opt.blind?c+1:'')+'</span> '+color+(touch?'':' Q')))+but('pause','Ⅱ')+'</div>'+ret+(tip?'<div class=tip>'+say(L(tip))+'</div>':'')+(status?'<div class=pop><span>'+say(status)+'</span></div>':'')+'<footer>'+(line?'<span>'+say(line)+'</span> ':'')+add+'</footer>'
  if(force||ui._prev!==html){ui.innerHTML=html;ui._prev=html}
 }
 function input(a){

@@ -104,7 +104,7 @@ function hit(e){
 }
 let down,dragX=0
 cv.onpointerdown=e=>{unlock(g);g.pad=-1;down=hit(e);dragX=innerWidth<innerHeight?e.clientY:e.clientX;if(/^p\d/.test(down))press(down)}
-cv.onpointerup=e=>{let k=hit(e);if(k===down||/^p\d/.test(down))press(k);down=null}
+cv.onpointerup=e=>{let k=hit(e);if(k===down||/^p\d/.test(down))press(k);down=null;if(e.pointerType==='touch')g.over=null}
 cv.onpointermove=e=>{
  let x=innerWidth<innerHeight?e.clientY:e.clientX
  if(!down&&g.cam&&e.buttons===1){g.angle+=(x-dragX)*.008;dragX=x}

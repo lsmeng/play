@@ -1,0 +1,4 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+input[type=range]{height:30px}
+#nextStop,#limit,#follow{min-height:34px;min-width:52px}
+#speed{min-width:36px}

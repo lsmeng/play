@@ -1,0 +1,6 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+.top button{min-width:42px;min-height:38px}
+footer button{min-height:40px}
+.hud small,.hud .lamps{font-size:12px!important}
+.top button,footer button{text-align:center;justify-content:center;padding-inline:9px}
+@media(orientation:portrait){footer button{padding-inline:4px}}

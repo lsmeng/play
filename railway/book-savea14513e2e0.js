@@ -68,7 +68,7 @@ export function pages(mode,pick,hard,slot,L,btn,en){
    [L('大号字幕','Large captions'),setup.large?yes:no],
    [L('色弱辅助','Color assist'),setup.safe?yes:no],
    [L('减少晃动','Reduce motion'),setup.calm?yes:no]
-  ].map(([label,v],i)=>btn('set'+i,label+'<em>'+v+'　↻</em>')).join('')+'</div><p>'+L('手柄方向键选项，A 确认，B 返回，Start 暂停，肩键切视角。','D-pad selects, A confirms, B returns, Start pauses, shoulder buttons change views.')+'</p><div class="pair">'+back+btn('credits',L('制作名单','Credits'))+'</div>'
+  ].map(([label,v],i)=>i===2&&matchMedia('(pointer:coarse)').matches?'':btn('set'+i,label+'<em>'+v+'　↻</em>')).join('')+'</div><p>'+(matchMedia('(pointer:coarse)').matches?'':L('手柄方向键选项，A 确认，B 返回，Start 暂停，肩键切视角。','D-pad selects, A confirms, B returns, Start pauses, shoulder buttons change views.'))+'</p><div class="pair">'+back+btn('credits',L('制作名单','Credits'))+'</div>'
  }else if(mode==='credits'){
   html='<h2>'+L('制作名单','Credits')+'</h2><p>'+L('创意与监制　项目委托人<br>设计、程序、美术、作曲　Codex<br>独立评审　Opus','Direction　Project creator<br>Game, code, art & music　Codex<br>Independent review　Opus')+'</p><p>Three.js　Three.js Authors<br>Ma Shan Zheng　Ma Shan Zheng Project Authors</p>'+back
  }

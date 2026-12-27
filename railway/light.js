@@ -20,8 +20,10 @@ export function fitShadow(s,pts,pad=6){const d=U.sun.value;bR.set(0,1,0).cross(d
  mm.set(1/w,0,0,.5,0,-1/h,0,.5,0,0,-1/R,0,0,0,0,1);s.m.value.multiplyMatrices(mm,c.matrixWorldInverse);s.bias.value=.28/R;s.texel=[tx,ty]}
 const ign=Fn(([p])=>fract(fract(dot(p,vec2(.06711056,.00583715))).mul(52.9829189)));
 export const dither=()=>ign(screenCoordinate.xy);
+// 安卓 Chrome 上 three 不用硬件比较,深度图带 level(0) 会编译失败,整片画面坏掉;那里不带 level
+const droid=/Android/.test(navigator.userAgent),cmp=n=>droid?n:n.level(0)
 export function shadowOf(s,p,taps=4,rad=1.6){const c=s.m.mul(vec4(p,1)).xyz;const z=c.z.sub(s.bias);const px=vec2(rad/s.w,rad/s.h);const inside=step(0,c.x).mul(step(c.x,1)).mul(step(0,c.y)).mul(step(c.y,1)).mul(step(c.z,1));
- let r; if(taps<=1)r=texture(s.rt.depthTexture,c.xy).level(0).compare(z);else{const a=dither().mul(6.2832).toVar(),cs=vec2(cos(a),sin(a)).toVar();r=float(0);for(let i=0;i<taps;i++){const t=i*2.39996,k=Math.sqrt((i+.5)/taps),ox=Math.cos(t)*k,oy=Math.sin(t)*k;r=r.add(texture(s.rt.depthTexture,c.xy.add(vec2(cs.x.mul(ox).sub(cs.y.mul(oy)),cs.x.mul(oy).add(cs.y.mul(ox))).mul(px))).level(0).compare(z))}r=r.div(taps)}
+ let r; if(taps<=1)r=cmp(texture(s.rt.depthTexture,c.xy)).compare(z);else{const a=dither().mul(6.2832).toVar(),cs=vec2(cos(a),sin(a)).toVar();r=float(0);for(let i=0;i<taps;i++){const t=i*2.39996,k=Math.sqrt((i+.5)/taps),ox=Math.cos(t)*k,oy=Math.sin(t)*k;r=r.add(cmp(texture(s.rt.depthTexture,c.xy.add(vec2(cs.x.mul(ox).sub(cs.y.mul(oy)),cs.x.mul(oy).add(cs.y.mul(ox))).mul(px)))).compare(z))}r=r.div(taps)}
  return mix(1,r,inside)}
 export let paint
 function skyColor(dir){

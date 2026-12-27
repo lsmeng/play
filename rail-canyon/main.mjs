@@ -7,6 +7,7 @@ import {directional,kit,place,adjust,hint,parsePlan} from './controls.mjs'
 import {cities,words,tutorial} from './words.mjs'
 import {music,sound,start} from './music.mjs'
 import {lacks,waiting,openSpots,looseParts,todo,bones,arm,nearest,reachOf,putBack,seat,pull,shot,sketch,inSpot,spotOf} from './first.mjs'
+const TOUCH=matchMedia('(pointer:coarse)').matches // 手机:不写键盘手柄
 const ui=document.querySelector('#ui'),view=await atelier(),cv=view.lens.renderer.domElement
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('hour'+k))||d}catch{return d}}
 const put=(k,v)=>{try{localStorage.setItem('hour'+k,JSON.stringify(v))}catch{}}
@@ -72,12 +73,12 @@ function settings(){
  let list=[
  ['q',tx('画质','Quality'),tx(['轻量','标准','精细'],['Lite','Normal','Fine'])],
  ['vol',tx('音量','Volume'),['0','1','2','3','4','5','6','7','8']],
- ['key',tx('键位','Keys'),['← → / Space / R','A D / F / T']],
+ ...(TOUCH?[]:[['key',tx('键位','Keys'),['← → / Space / R','A D / F / T']]]),
  ['big',tx('字幕字号','Type size'),['100%','120%']],
  ['contrast',tx('色弱辅助','High contrast'),['○','◉']],
  ['calm',tx('减少晃动','Steady view'),['○','◉']],
  ['en','语言 / Language',['中文','English']]]
- return wrap(tx('工坊设置','Settings'),list.map(([k,s,vs])=>'<div class="setting">'+s+btn('cfg:'+k,vs[cfg[k]])+'</div>').join('')+'<p>'+tx('手柄方向键选项，A 确定，B 返回，Y 放珠，X 选座，肩键调角。','D-pad selects, A confirms, B backs out, Y runs, X cycles docks, shoulders turn.')+'</p>'+back())
+ return wrap(tx('工坊设置','Settings'),list.map(([k,s,vs])=>'<div class="setting">'+s+btn('cfg:'+k,vs[cfg[k]])+'</div>').join('')+(TOUCH?'':'<p>'+tx('手柄方向键选项，A 确定，B 返回，Y 放珠，X 选座，肩键调角。','D-pad selects, A confirms, B backs out, Y runs, X cycles docks, shoulders turn.')+'</p>')+back())
 }
 function library(){
  return wrap(tx('十二座城','Twelve towns'),row(ranks().map((s,i)=>btn('book:'+i,s,book===i?'sel':'')).join('')+btn('daily',tx('今日一曲','Daily')))+
@@ -95,9 +96,9 @@ function panel(){
  case 'story':return '<div class="prologue"><section class="panel"><h2>'+title(which())+'</h2><p>'+cities[which()][2+cfg.en]+'</p>'+main('back',tx('打开表盖','Open the case'))+'</section></div>'
  case 'ending':return wrap(tx('终曲','Coda'),'<p>'+tx('最后一响穿过了十二座城。倒转的时钟走完祖父缺席的那一分钟，指针向前挪了一格。工坊的钥匙，现在归你了。','The last chime crosses twelve towns. The clock plays back the minute Grandfather missed, then ticks forward. The keys are yours.')+'</p>'+main('levels',tx('另选一曲','Choose another score')))
  case 'menu':
- if(l.arcade||l.concert)return wrap(tx('暂停','Paused'),row(main('back',tx('继续','Resume'))+btn('restart',tx('重开','Restart'))+btn(l.arcade?'races':'concerts',tx('选台','Choose'))+btn('options',tx('设置','Settings'))+btn('home',tx('标题','Title')))+'<p>'+(l.arcade?tx('45 秒内收齐星星再敲钟，方向键或拖动倾斜。','Tilt with arrows or drag. Collect all stars then ring in 45 s.'):tx('每座发射前，指针入黄区时点击或按空格。','Tap or press Space in yellow before each launch.'))+'</p>')
+ if(l.arcade||l.concert)return wrap(tx('暂停','Paused'),row(main('back',tx('继续','Resume'))+btn('restart',tx('重开','Restart'))+btn(l.arcade?'races':'concerts',tx('选台','Choose'))+btn('options',tx('设置','Settings'))+btn('home',tx('标题','Title')))+'<p>'+(l.arcade?tx(TOUCH?'45 秒内收齐星星再敲钟，拖动倾斜。':'45 秒内收齐星星再敲钟，方向键或拖动倾斜。',(TOUCH?'Drag to tilt.':'Tilt with arrows or drag.')+' Collect all stars then ring in 45 s.'):tx('每座发射前，指针入黄区时'+(TOUCH?'点一下':'点击或按空格')+'。',''+(TOUCH?'Tap in':'Tap or press Space in')+' yellow before each launch.'))+'</p>')
  if(l.first)return wrap(tx('暂停','Paused'),row(main('back',tx('继续','Resume'))+btn('restart',tx('重来','Start over'))+btn('levels',tx('选关','Scores'))+btn('options',tx('设置','Settings'))+btn('home',tx('标题','Title')))+'<p>'+tx('把缺的补上,机关自己会跑到钟响。断在哪儿,就从哪儿接着来。','Fill the gaps and the machine runs itself to the bell. If a link breaks, you pick up from there.')+'</p>')
- return wrap(tx('暂停','Paused'),row(main('back',tx('继续','Resume'))+btn('reset',tx('返回编辑','Edit'))+btn('restart',tx('重置沙盘','Restore'))+btn('levels',tx('选关','Scores'))+btn('options',tx('设置','Settings'))+btn('home',tx('标题','Title')))+'<p>'+tx('数字座按顺序接珠，铜钟收尾。拖动空白处瞄准，点发条改力度，滚轮微调。放珠后按住踏板，临时反转供能状态（供电关）。图纸、试线会失去精工。','Visit numbered docks in order, then the bell. Drag to aim, tap spring for power, scroll to trim. Use the pedal on powered boards. Plan or Trace costs the Master grade.')+'</p>')
+ return wrap(tx('暂停','Paused'),row(main('back',tx('继续','Resume'))+btn('reset',tx('返回编辑','Edit'))+btn('restart',tx('重置沙盘','Restore'))+btn('levels',tx('选关','Scores'))+btn('options',tx('设置','Settings'))+btn('home',tx('标题','Title')))+'<p>'+tx('数字座按顺序接珠，铜钟收尾。拖动空白处瞄准，点发条改力度'+(TOUCH?'':'，滚轮微调')+'。放珠后按住踏板，临时反转供能状态（供电关）。图纸、试线会失去精工。','Visit numbered docks in order, then the bell. Drag to aim, tap spring for power'+(TOUCH?'':', scroll to trim')+'. Use the pedal on powered boards. Plan or Trace costs the Master grade.')+'</p>')
  case 'box':return wrap(tx('零件匣','Parts box'),row(kit.filter(k=>l.free||!['star','pit','dock'].includes(k)).map(k=>btn('add:'+k,name(k),'',rule(k))).join('')+back())+'<p>'+tx('选取后点台面，拖动移位。选中用 ± 旋转。','Pick and place on the board. Drag to move. Rotate with ±.')+'</p>')
  }
  return ''
@@ -135,10 +136,10 @@ function show(){
  ui.innerHTML='<div class="cover"><div class="intro"><h1>'+tx('百刻工坊','The Hourwright')+'</h1>'+btn('play',data.last?tx('继续修造','Continue'):tx('开始修造','Start'))+btn('levels',tx('十二座城','Twelve towns'))+btn('concerts',tx('巡城合奏','Live recital'))+btn('races',tx('倾台追星','Star slalom'))+btn('free',tx('自由搭建','Workshop'))+btn('slots',tx('手记 ','Save ')+(cfg.slot+1)+'　 ♫ '+count(data.wins))+btn('awards',tx('珐琅章','Badges')+'　'+count(data.medals)+'/32')+btn('options',tx('工坊设置','Settings'))+btn('about',tx('制作名单','Credits'))+'</div></div>';return
  }
  if(l.first)return firstShow()
- let reset=btn('reset',tx('重调','Edit')+(cfg.key?' T':' R')),pause=btn('menu','Ⅱ')
+ let reset=btn('reset',tx('重调','Edit')+(TOUCH?'':cfg.key?' T':' R')),pause=btn('menu','Ⅱ')
  if(l.concert||l.stage&&mode==='run'){
  let again=l.stage?reset:btn('concert:'+which(),tx('重奏','Restart')),home=btn('home',tx('标题','Title'))
- if(mode==='run')ui.innerHTML='<div class="top">'+head+'<div class="strip">'+again+btn('cam',tx('镜头','View'))+home+pause+'</div></div><div class="note" id="meter"></div><button data-a="strike" class="rhythm"><span id="beatname"></span><i><b id="needle"></b></i>'+tx('黄区按空格 · 空击卡 0.55 秒','Space on gold · miss jams 0.55s')+'</button>'
+ if(mode==='run')ui.innerHTML='<div class="top">'+head+'<div class="strip">'+again+btn('cam',tx('镜头','View'))+home+pause+'</div></div><div class="note" id="meter"></div><button data-a="strike" class="rhythm"><span id="beatname"></span><i><b id="needle"></b></i>'+tx((TOUCH?'黄区时点 · ':'黄区按空格 · ')+'空击卡 0.55 秒',(TOUCH?'Tap on gold':'Space on gold')+' · miss jams 0.55s')+'</button>'
  if(mode==='end')ui.innerHTML='<section class="panel end"><h2>'+(b.status==='win'?tx('合奏礼成','Bravissimo'):tx('错拍','Off beat'))+'</h2><p>♫ '+score.count+' / '+score.n+'　'+tx('空击 ','Missed ')+score.errors+'</p>'+row(again+home+main('concert:'+((which()+1)%12),tx('下一台','Next')))+'</section>'
  return
  }
@@ -153,7 +154,7 @@ function show(){
  let ruleText=l.free?tx('点零件匣，搭一条通往钟的路','Open Parts and build a path to the bell'):!l.book&&l.n<3?tutorial[l.n][cfg.en]:rule(need)
  if(!l.free&&!l.book&&l.n===1&&!lesson())ruleText=tx('点 1、2 号座分别瞄准，先撞首牌','Aim docks 1 and 2. Hit tile one.')
  if(need==='wheel'&&l.sockets)ruleText=tx('水轮放在蓝座，发条通电提闸','Fit mill on blue pad and power dock')
- if(l.stage)ruleText=tx('黄区按空格 · ','Strike on gold · ')+ruleText
+ if(l.stage)ruleText=tx((TOUCH?'黄区时点 · ':'黄区按空格 · ')+'','Strike on gold · ')+ruleText
  if(l.jig)ruleText=tx('固定发条 · ','Locked · ')+ruleText
  let info=lesson()&&tool==='line'?tx('点 ⊕ 装骨牌','Tap ⊕ to fit tiles'):tool?name(tool)+'　'+tx('点台面放置','Tap to place'):ruleText
  let clue=hint(l,leg)
@@ -177,7 +178,7 @@ function show(){
  if(mode==='end'){
  let win=b.status==='win'
  if(lap&&lap.u<1){
- ui.innerHTML='<div class="top">'+head+'<div class="strip">'+reset+btn('cam',tx('镜头','View'))+main('next',tx('下一曲','Next'))+'</div></div><div id="lap" class="note"></div><button class="lap" data-a="clutch">'+tx('金环按空格 · 空击卡 0.55 秒','Space on gold · miss jams 0.55s')+'<i><b id="needle"></b></i></button>'
+ ui.innerHTML='<div class="top">'+head+'<div class="strip">'+reset+btn('cam',tx('镜头','View'))+main('next',tx('下一曲','Next'))+'</div></div><div id="lap" class="note"></div><button class="lap" data-a="clutch">'+tx((TOUCH?'金环亮时点 · ':'金环按空格 · ')+'空击卡 0.55 秒',(TOUCH?'Tap on gold':'Space on gold')+' · miss jams 0.55s')+'<i><b id="needle"></b></i></button>'
  return
  }
  ui.innerHTML='<section class="end panel"><h2>'+(win?(l.n%6===5&&!l.free?title(ch)+tx(' · 完',' · Fine'):tx('钟声响起','In tune')):tx('再试一拍','Try again'))+'</h2><p>'+(win?'':diagnose(b)+'<br>')+b.t.toFixed(2)+' s　★ '+b.stars+'　'+tx('碰撞 ','Hits ')+b.hits+'</p>'+(win&&!l.free?'<p><em>'+('◆'.repeat(grade)+'◇'.repeat(3-grade))+'</em>　'+(grade===3?tx('精工','Master'):tx('收星，不用图纸或试线，件数不超图纸','Star, no Plan or Trace, at or under par'))+'</p>':'')+(earned?'<p>◆ '+earned+'</p>':'')+row(reset+btn('again',tx('重放','Rerun'))+(win&&!l.free&&l.n%6===5?btn('concert:'+which(),tx('演奏','Recital')):'')+(win&&!l.free?main('next',tx('下一曲','Next')):''))+'</section>'

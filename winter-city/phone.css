@@ -1,0 +1,7 @@
+.pin{min-height:36px}.arrow{min-width:44px;min-height:40px}
+/* 现场任务顶上的求援条原来 10 像素 */
+.relief,.relief small{font-size:12px}.minor{min-height:38px}.actions button{min-height:40px}
+/* 「护送几队」原来压在余煤数上 */
+@media(max-aspect-ratio:1/1){.crossings{top:112px;right:2.5%;max-width:none;font-size:12px;padding:.28em .6em}.pin small{font-size:12px}}
+@media(min-aspect-ratio:1/1) and (max-height:520px){.crossings{bottom:calc(3.9em + 44px);font-size:12px}}
+.relief button,.minor{font-size:12px}

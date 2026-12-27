@@ -18,6 +18,7 @@ const A=window.A=await stage()
 const scenery=field(A)
 let slot=0
 try{slot=Number(localStorage.getItem('pass-slot'))||0}catch{}
+const TOUCH=matchMedia('(pointer:coarse)').matches
 function read(i){try{return JSON.parse(localStorage.getItem('pass-v'+(i+1))||'{}')||{}}catch{return {}}}
 let freshEnglish=!!window.startEnglish
 function profile(i){let p={wins:{},pure:{},en:freshEnglish,env:0,mat:0,r:0,limit:false,best:{},mine:[],volume:3,music:2,quality:0,font:0,keys:0,...read(i)}
@@ -294,7 +295,7 @@ function bar(){
 function inspectUI(){
  let i=A.inspect,style=L(['珠旒高冠，白面细目','青巾赤面，美髯垂胸','豹眼虬髯，双焰冲冠','银盔朱缨，素面剑眉','象牙金盔，赭面短髭','紫盔霜髯，老将当先'][i]||'铜盔束发，轻装先行',
  ['Ivory face and beaded crown','Green silk and flowing beard','Fierce eyes and coiled beard','Silver helm and red plume','Ivory horns and amber lacquer','Violet crest and silver beard'][i]||'Bronze helm and light armour')
- return '<header>'+btn('back',L('收起','Return'),'','back')+'</header>'+top()+'<section class="folio specimen"><small>'+L('赏 玩','Collection')+'　'+pad(i+1)+' / 10</small><h2>'+name(i)+'</h2>'+line+'<p>'+style+'</p><p>'+L('拖动转看 · 滚轮缩放','Drag to turn · Scroll to zoom')+'</p><div class="row">'+btn('prevFig','','','back',L('上一枚','Previous'))+btn('mat',materials()[A.theme],'','mat')+btn('nextFig','','','go',L('下一枚','Next'))+'</div></section>'
+ return '<header>'+btn('back',L('收起','Return'),'','back')+'</header>'+top()+'<section class="folio specimen"><small>'+L('赏 玩','Collection')+'　'+pad(i+1)+' / 10</small><h2>'+name(i)+'</h2>'+line+'<p>'+style+'</p><p>'+(TOUCH?L('手指拖动转看','Drag to turn'):L('拖动转看 · 滚轮缩放','Drag to turn · Scroll to zoom'))+'</p><div class="row">'+btn('prevFig','','','back',L('上一枚','Previous'))+btn('mat',materials()[A.theme],'','mat')+btn('nextFig','','','go',L('下一枚','Next'))+'</div></section>'
 }
 function editorUI(){
  return bar()+'<section class="folio edit"><h2>'+L('布阵','Arrange')+'</h2><p>'+L('点盘上棋子取下，选下方棋子后点左上格放置。','Tap a tile to lift it. Choose a piece, then tap its top left cell.')+'</p><div class="picks">'+names.map((n,i)=>btn('pick:'+i,name(i),chosen===i?'on':edit[i]>=0?'placed':'')).join('')+'</div><div class="row">'+btn('empty',L('清空','Clear'))+btn('mine',L('自制谱','Saved'))+btn('test',L('验阵开局','Test & play'),'red')+'</div></section>'
@@ -384,7 +385,7 @@ function gameUI(){
   let help=txt(game.l.rule)
   if(ch()===9&&game.s.debt<0&&game.story>=48&&!game.l.grace)help=L('恩已还。让关羽站上玉印，曹操走向军旗。','Debt repaid. Lead Guan to jade and Cao to the flag.')
   if(game.story===14&&game.s.t===2)help=L('贯穿！点同列最近者，一箭射中整列。也可换位。','Piercing shot! Shoot the nearest to hit the whole file, or move.')
-  const controls=game.s.p==null?L('方向键选格　回车确认','Arrows select · Enter confirms'):ch()===2?L('左右换位　回车放箭','Left / right to move · Enter to shoot'):game.legal.includes(game.s.p)?L('方向键走位　回车等候','Arrows to move · Enter to wait'):L('方向键走位　Tab 预览　回车确认','Arrows move · Tab previews · Enter confirms')
+  const controls=TOUCH?L('点亮着的格子走，按住先看落点','Tap a lit square · hold to preview'):game.s.p==null?L('方向键选格　回车确认','Arrows select · Enter confirms'):ch()===2?L('左右换位　回车放箭','Left / right to move · Enter to shoot'):game.legal.includes(game.s.p)?L('方向键走位　回车等候','Arrows to move · Enter to wait'):L('方向键走位　Tab 预览　回车确认','Arrows move · Tab previews · Enter confirms')
   if(game.s.air===1&&game.s.rescue.length)help=L('最后一口气！这步必须停在金环上。','Last breath! Land on a ring now.')
   if(game.s.air&&!game.s.rescue.length)help=game.story===51?L('人已救齐。水流仍会反向，点船等潮，停到旗上。','All aboard. Currents still flip. Tap to wait. Reach the flag.'):L('人已救齐。沿水流漂到红旗。','All aboard. Ride the current to the flag.')
   if(game.s.favour===0&&game.s.debt<0)help=L('情分已尽，绿将不能再受阻。红到旗，绿归玉。','No favours left. Green must move. Red to flag, green to jade.')
@@ -405,7 +406,7 @@ function gameUI(){
  }
  if(blocked)status=warning
  let actions=replay?btn('pause',paused?L('继续','Play'):L('暂停','Pause'))+btn('speed',replay.fast?'2×':'1×')+btn('back',replay.before?L('原局','Exit'):L('退出回放','End replay')):btn('undo',L('悔棋','Undo'),!count?'dim':'','undo',L('撤回一步 · Z','Undo · Z'))+btn('again',L('重来','Reset'),'','again',L('还原棋局 · R','Restart · R'))+btn(showHint?'follow':'hint',showHint?L('走此步','Move'):L('提示','Hint'),'','hint',L('最优下一步 · H','Optimal move · H'))+ (coached()?'':showHint?btn('demo',L('推演','Solve'),'','go',L('演示最短走法，保留原局','Preview the shortest path')):btn('view',L('端详','Inspect'),'','view',L('长按棋子转看','Hold a piece to inspect')))
- return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section>'+(coached()?'':'<div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect'))+'</div>')
+ return bar()+'<section class="folio play"><div class="head"><small>'+tag+'</small><h2>'+title+'</h2>'+fireLine()+'</div>'+line+'<div class="counts"><span>'+L('步数','Moves')+' <b>'+pad(count,Math.max(2,String(count).length))+'</b></span><span>'+L('最短','Best')+' <b>'+n+'</b></span>'+(limit?'<span class="deadline">'+L('限步 ','Limit ')+'<b>'+(game.budget??n)+'</b></span>':'')+'</div>'+objectives()+'<p class="status'+(blocked?' warning':'')+'">'+status+'</p>'+ribbon()+'<div class="commands">'+actions+'</div></section>'+(coached()?'':'<div class="bottom">'+btn('resetcam',game.points&&[1,3,6].includes(ch())?L('选兵看落点  ·  箭头是走法  ·  虚线是最终停位','Select a guard  ·  Arrow to move  ·  Dashed circle to stop'):(TOUCH?L('拖动棋子  ·  点棋再点空格也行  ·  长按端详','Drag, or tap a piece then a gap  ·  Hold to inspect'):L('拖动棋子  ·  Tab 选棋  ·  方向键走棋  ·  长按端详','Drag  ·  Tab to select  ·  Arrows to slide  ·  Hold to inspect')))+'</div>')
 }
 function choices(a,arr,on){return '<div class="opts">'+arr.map((s,i)=>btn(a+':'+i,s,i===on?'on':'')).join('')+'</div>'}
 function diagram(p){
@@ -438,7 +439,7 @@ function settings(){
  r+=opt(L('画质','Quality'),'quality',[L('自动','Auto'),L('节能','Low'),L('精细','High')],prefs.quality)
  for(let [name,k] of [[L('音量','Volume'),'volume'],[L('音乐','Music'),'music']])r+=opt(name,k,['0','25','50','75','100'],prefs[k])
  r+=opt(L('字幕字号','Subtitles'),'font',['A','A+','A++'],prefs.font)
- r+=opt(L('键位','Controls'),'keys',[L('方向键','Arrows'),'W A S D'],prefs.keys)
+ if(!TOUCH)r+=opt(L('键位','Controls'),'keys',[L('方向键','Arrows'),'W A S D'],prefs.keys)
  r+='<div class="row">'+btn('contrast',(prefs.contrast?'◆ ':'◇ ')+L('色弱辅助','Contrast'))+btn('calm',(prefs.calm?'◆ ':'◇ ')+L('减少晃动','Less motion'))+'</div>'
  r+=opt(L('案头','Setting'),'env',places(),A.env)+opt(L('棋身材质','Tile material'),'mat',materials(),A.theme)
  return r
@@ -459,7 +460,7 @@ function epilogue(){
 }
 
 const tactics=()=>game.l?.breath?L('每划或等一拍耗一口气。只看漂移后的落点，最后一口气落环仍可救人。红框会沉没。','Each stroke or wait spends one breath. Only your final landing counts. A last-breath rescue works. Red borders mean drowning.'):game.l?.grace?L('关羽遇墙或石停步才扣情分。预览中红虚线代表他会停步，红框代表此步会败。','Spend favour only if green meets a wall or rock. A red dashed circle previews a blocked reply. Red corners mean defeat.'):game.s?.sunk!=null?L('裂石有金色裂纹。离开后变成黑坑，再不能落脚。先想好从哪一侧跳救。','Gold cracks mark fragile stones. Leaving one makes a permanent hole. Plan the takeoff side of each jump.'):game.s?.tracks!=null?L('金色裂纹变红后，再停就会落水。可以滑过。先反推最后一袋粮从哪里滑来。','Gold cracks turn red after a stop. Stop there again and you fall through. Sliding over is safe.'):game.story===56?L('两人轮流，先把一人停在粮袋旁，另一人便有了刹车的地方。','Park one beside a sack so the other can brake there.'):game.story===54?L('留意脚下。红将走开时，绿将会走进那个格子。','Watch the tile under red. Green takes that square as red leaves.'):game.story===52?L('敌进倒数归零时追兵前进。每波第一箭默认单射。换位才能蓄力。','Riders advance at zero. Move to load a piercing shot. Each wave starts unloaded.'):game.s?.turn!=null?L('被救走的小兵不再挡路。救完最后一人，再让两位领队轮流走。','A rescued man clears his tile. After the last rescue, take turns walking.'):game.s?.fire!=null?L('亮圈是当前位置。只能走到相邻灯。按住预览变换。','Move the halo to a neighbour. Hold to see the lights that flip.'):[
- L('长拖或按住 Shift 再按方向键可优先走远格。','Long drag or hold Shift and use an arrow for the far move.'),
+ (TOUCH?L('拖得长一点，可优先走远格。','A longer drag takes the far move.'):L('长拖或按住 Shift 再按方向键可优先走远格。','Long drag or hold Shift and use an arrow for the far move.')),
  L('只有最终停稳的格子算救人。悬停或按住查看漂移落点，岸边可以挡住水流。','Only your final stop counts. Hover or hold to see where you drift. Rocks and banks stop the current.'),
  L('敌进倒数每步减一，归零时所有追兵前进。移弩也要一步。','Every action costs a beat, even moving the bow. All riders advance at zero.'),
  L('先算最后一步从哪边跳到旗上，再决定从哪头救起。','Plan the last leap onto the flag first.'),
@@ -487,8 +488,8 @@ function panel(){
   let c=chapters[mapIndex],won=prefs.wins[mapIndex+50]
   content='<small>'+txt(c.title)+'</small><h2>'+(won?txt(c.relic):'◇')+'</h2><p>'+txt(won?c.ending:c.opening)+'</p><div class="row">'+btn('bank',L('返回','Return'))+btn('chapterGo',L('重访','Visit'),'red')+'</div>'
  }
- else if(overlay==='help'&&game.points&&A.mode==='play')content='<h2>'+txt(orders[ch()])+'</h2>'+line+'<p>'+orders[ch()][en?3:2]+'</p><p>'+L('让棋子落在标记所在的格子上。金环归甲乙丙丁，玉印归关羽左端。开锁与曹操占住底部中央须同时满足。可长拖或 Shift 加方向键走远格。','Land guards on gold rings and the left end of Guan on jade. Meet all objectives with Cao at bottom centre. Use a long drag or Shift + arrow to go far.')+'</p>'+btn('back',L('明白','Ready'),'red')
- else if(overlay==='help'&&game.l&&A.mode==='play')content='<h2>'+txt(chapters[ch()].title)+'</h2>'+line+'<p>'+txt(game.l.rule)+'</p><p>'+tactics()+'</p><p>'+L('方向键走位，回车等候或放箭。榫木与原地灯阵用方向键选格，回车确认。Tab 逐格预览。','Arrows move. Enter waits or fires. On fixed switches use arrows then Enter. Tab previews targets.')+'</p>'+btn('back',L('继续','Resume'),'red')
+ else if(overlay==='help'&&game.points&&A.mode==='play')content='<h2>'+txt(orders[ch()])+'</h2>'+line+'<p>'+orders[ch()][en?3:2]+'</p><p>'+L('让棋子落在标记所在的格子上。金环归甲乙丙丁，玉印归关羽左端。开锁与曹操占住底部中央须同时满足。'+(TOUCH?'长拖可走远格。':'可长拖或 Shift 加方向键走远格。')+'','Land guards on gold rings and the left end of Guan on jade. Meet all objectives with Cao at bottom centre. '+(TOUCH?'Use a long drag to go far.':'Use a long drag or Shift + arrow to go far.')+'')+'</p>'+btn('back',L('明白','Ready'),'red')
+ else if(overlay==='help'&&game.l&&A.mode==='play')content='<h2>'+txt(chapters[ch()].title)+'</h2>'+line+'<p>'+txt(game.l.rule)+'</p><p>'+tactics()+'</p><p>'+(TOUCH?L('点亮着的格子走，点自己原地等候。按住可先看落点。','Tap a lit square to move, tap yourself to wait. Hold to preview.'):L('方向键走位，回车等候或放箭。榫木与原地灯阵用方向键选格，回车确认。Tab 逐格预览。','Arrows move. Enter waits or fires. On fixed switches use arrows then Enter. Tab previews targets.'))+'</p>'+btn('back',L('继续','Resume'),'red')
  else if(overlay==='route')content=route()
  else if(overlay==='rest')content='<h2>'+L('歇兵','Rest')+'</h2>'+line+'<div class="commands">'+btn('back',L('继续','Resume'),'red')+btn('again',L('重来','Retry'))+btn('route',L('十夜','Story'))+btn('book',L('棋谱','Levels'))+btn('setup',L('设置','Settings'))+btn('home',L('归匣','Home'))+'</div>'
  else if(overlay==='intro'){
@@ -504,7 +505,7 @@ function panel(){
   let cleared=book.filter((_,id)=>prefs.best[id+'-'+prefs.r]).length
   content='<div class="bookhead"><h2>'+L('棋谱','Levels')+'</h2><span>'+L('已破 ','Solved ')+cleared+' / 144</span></div><div class="formula">'+choices('rule',rules(),prefs.r)+'<p>'+terms()[prefs.r]+'</p></div>'+choices('page',[...vol(),L('自制','Saved')],page)+'<div class="levels">'+(page===6?custom||btn('edit',L('去布阵','Create')):nums)+'</div><div class="row">'+btn('limit',(prefs.limit?'◆ ':'◇ ')+L('限步挑战','Exact limit'))+btn('old',L('横刀立马','Classic'))+btn('daily',L('每日一题','Daily'))+'</div>'
  }else{
-  content='<h2>'+L('过关之法','How to play')+'</h2>'+line+'<p>'+L('让曹操占住底部中央四格，铜锁便会退开。拖动棋子，或先选棋子再点空格。方向键移动，Z 悔棋，H 提示。','Move Cao Cao into the bottom four central squares. Drag or tap a piece and an empty cell. Use arrow keys to slide, Z to undo, H for hints.')+'</p><p>'+L('长按端详。拖桌面转镜，双击桌面归位。在棋谱选规则和限步挑战，限步用尽仍未过关即败。','Hold to inspect. Drag the table to turn. Double tap to recenter. Select rules in Levels. In limit mode, solve in the minimum moves or lose.')+'</p>'+rules().map((r,i)=>'<p><b>'+r+'</b>　'+terms()[i]+'</p>').join('')
+  content='<h2>'+L('过关之法','How to play')+'</h2>'+line+'<p>'+L('让曹操占住底部中央四格，铜锁便会退开。拖动棋子，'+(TOUCH?'或先选棋子再点空格。走错了点悔棋，想不出点提示。':'或先选棋子再点空格。方向键移动，Z 悔棋，H 提示。')+'','Move Cao Cao into the bottom four central squares. Drag or tap a piece and an empty cell.'+(TOUCH?' Undo and Hint are on the panel.':' Use arrow keys to slide, Z to undo, H for hints.')+'')+'</p><p>'+L('长按端详。拖桌面转镜，双击桌面归位。在棋谱选规则和限步挑战，限步用尽仍未过关即败。','Hold to inspect. Drag the table to turn. Double tap to recenter. Select rules in Levels. In limit mode, solve in the minimum moves or lose.')+'</p>'+rules().map((r,i)=>'<p><b>'+r+'</b>　'+terms()[i]+'</p>').join('')
  }
  return '<article class="'+overlay+'">'+close+content+'</article>'
 }
@@ -805,7 +806,7 @@ function boardKey(k,long=false){
    cycleTarget(targeting?(long?-1:1):0);targeting=true;return
   }
   if(k==='Enter'||k===' '){
-   if(showHint!=null)return say(L('请点走此步，或用方向键另走','Tap Move or use arrows to choose another move'))
+   if(showHint!=null)return say(L('请点走此步，或'+(TOUCH?'拖棋子':'用方向键')+'另走','Tap Move or '+(TOUCH?'drag':'use arrows')+' to choose another move'))
    if(targeting||origin==null)return move(cells[focusCell])
    if(cells.includes(origin))return move(origin)
    if(ch()===2)return move(cells.find(x=>x<16))

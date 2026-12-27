@@ -1,0 +1,7 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+@media(orientation:landscape) and (max-height:520px){
+.home .title{top:52px;zoom:.86} /* 标题字原来压住右上角「存档」 */
+#news{top:52px!important;bottom:auto!important}} /* 提示原来压住运单 */
+.panel .close{min-width:42px;min-height:40px}header button{min-width:36px;min-height:38px}
+@media(orientation:landscape) and (max-height:520px){.bill{bottom:8px!important;width:min(195px,calc(50vw - 178px))!important}.bill em{font-size:11px}} /* 运单原来盖住目的地那座岛 */
+@media(orientation:portrait){#news{top:124px!important;bottom:auto!important}}

@@ -11,6 +11,7 @@ import { opening, graduate } from './opening.js'
 import { leak } from './leak.js'
 const touches = new Map()
 let pinch = 0
+let mid = null
 const $ = (id) => document.getElementById(id),
   ui = $('ui'),
   nodes = $('nodes'),
@@ -54,13 +55,14 @@ const names = [
   '试水|Test',
   '调队|Send',
 ]
+const PHONE = matchMedia('(pointer:coarse)').matches // phone_1227:手机上说手指,不说键盘
 const hints = [
   '每格 1 工，降 1.15，得一土。可叠挖三次|1 labor. Cut 1.15, recover one soil. Up to three cuts.',
   '每格 1 工一土，升 1.28。漫顶会冲毁|1 labor and soil. Raise 1.28. Overtopping erodes.',
   '4 工竖闸，挡高 4。再点免费开关|4 labor for a closed gate, height 4. Tap to toggle free.',
   '3 工石护，减缓冲刷，不增高|3 labor. Resists erosion without adding height.',
   '',
-  '拖动平移，滚轮缩放，按住 Shift 拖动旋转。双击此键复位|Drag to pan, wheel to zoom, Shift drag to orbit. Double tap to reset.',
+  PHONE ? '一指拖动平移，两指缩放。双击此键复位|One finger pans, two fingers zoom. Double tap to reset.' : '拖动平移，滚轮缩放，按住 Shift 拖动旋转。双击此键复位|Drag to pan, wheel to zoom, Shift drag to orbit. Double tap to reset.',
   '退回同一时刻的上一笔工程|Undo the last stroke at this instant.',
   '青点是积水超过 0.13 的区域。拖动查看未来，实走会推进水钟|Blue marks exceed 0.13 depth. Scrub to preview. Run to commits time.',
   '调队免费，行军时仍可在原地施工。首笔自带驻地|Free dispatch. Work at origin until arrival. First action sets camp.',
@@ -379,7 +381,7 @@ function menu(id) {
               '</div>',
           )
           .join('') +
-        '<p>' +
+        (PHONE ? '' : '<p>' +
         tr('点键位后按新键|Select a binding, then press a key') +
         '</p><div class="list">' +
         ['停走|Run', ...names.slice(0, 4), names[7], names[6], '重试|Retry']
@@ -387,7 +389,7 @@ function menu(id) {
             btn('bind' + i, tr(a) + '　' + opt.keys[i].replace('Digit', '').replace('Key', '')),
           )
           .join('') +
-        '</div>' +
+        '</div>') +
         btn('lang', 'English|中文') +
         btn('reload', '重载|Reload'),
     )
@@ -453,7 +455,7 @@ function pause() {
       tr(s.m.intro) +
       '</p><p>' +
       tr(
-        'N 预览下一变，回车实走。桃溪第二汛起可在试水中选工具，拖至汛中，点预约后点地图。点 × 撤令。鱼嘴渡、白卤荡各多一令。拖画施工，右拖移镜，Shift 拖转，滚轮缩放。手柄左杆移动，A 施工，肩键换工具，Y 试水，X 停走，开始键菜单。试水中方向键左右拖动、上跳事件、下到汛末，A 预约，X 实走，Y 返回。|N previews events, Enter commits. From wave two choose a tool, scrub, Time, then tap the map. × cancels. Extra seals at Fishmouth and Salt Marsh. Drag to build. Right drag to pan, Shift drag to orbit, wheel zoom. Pad: stick, A build, shoulders tools, Y test, X run, Start menu. Preview: D-pad left/right scrubs, up seeks, down ends, A schedules, X commits, Y returns.',
+        PHONE ? '一指拖动施工，两指挪动和缩放地图。桃溪第二汛起可在试水中选工具，拖至汛中，点预约后点地图。点 × 撤令。鱼嘴渡、白卤荡各多一令。|Drag with one finger to build. Two fingers move and zoom the map. From wave two choose a tool in the preview, scrub, Time, then tap the map. × cancels. Extra seals at Fishmouth and Salt Marsh.' : 'N 预览下一变，回车实走。桃溪第二汛起可在试水中选工具，拖至汛中，点预约后点地图。点 × 撤令。鱼嘴渡、白卤荡各多一令。拖画施工，右拖移镜，Shift 拖转，滚轮缩放。手柄左杆移动，A 施工，肩键换工具，Y 试水，X 停走，开始键菜单。试水中方向键左右拖动、上跳事件、下到汛末，A 预约，X 实走，Y 返回。|N previews events, Enter commits. From wave two choose a tool, scrub, Time, then tap the map. × cancels. Extra seals at Fishmouth and Salt Marsh. Drag to build. Right drag to pan, Shift drag to orbit, wheel zoom. Pad: stick, A build, shoulders tools, Y test, X run, Start menu. Preview: D-pad left/right scrubs, up seeks, down ends, A schedules, X commits, Y returns.',
       ) +
       '</p>' +
       btn('back', '回到河岸|Resume', 'hot') +
@@ -1343,7 +1345,9 @@ world.onpointermove = (e) => {
     if (touches.size >= 2) {
       let [a, b] = touches.values(),
         d = Math.hypot(a[0] - b[0], a[1] - b[1])
-      if (pinch > 0) v.move(0, 0, d / pinch)
+      let m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+      if (pinch > 0) v.move(mid ? ((mid[0] - m[0]) * 70) / innerWidth : 0, mid ? ((mid[1] - m[1]) * 83) / innerWidth : 0, d / pinch)
+      mid = m
       pinch = d
       return
     }
@@ -1367,6 +1371,7 @@ world.onpointerup = world.onpointercancel = (e) => {
   drag = null
   touches.delete(e.pointerId)
   pinch = 0
+  mid = null
 }
 world.oncontextmenu = (e) => e.preventDefault()
 world.onwheel = (e) => {

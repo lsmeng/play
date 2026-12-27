@@ -6,6 +6,7 @@ import {gist,play as demo} from './demo-tc26.mjs'
 import {pick} from './guide-tc26.mjs'
 const $=x=>document.querySelector(x),ui=$('#ui'),fx=$('#fx'),tip=$('#tip'),qs=new URLSearchParams(location.search)
 import {get,put,read,saved,slotKey,collect,presets,profile,opts,daily,badges} from './profile-tc26.mjs'
+const TOUCH=matchMedia('(pointer:coarse)').matches
 let book=0,shelf=0,en=+(get('en')??!!window.startEnglish)||0,mute=qs.has('mute')||get('mute')==='1',hero=0,hard=0,s=null,popup='',action=null,world,clock=0,acc=0,manual=qs.has('frame'),focus=-1,fast=+(get('speed')||0)
 const tr=(a,b)=>en?b:a,t=a=>a[en],heroName=i=>t(R.heroes[i]),place=()=>R.terrain(s),volume=()=>R.books[s?.book||0]
 const btn=(a,l,cl='',tip='')=>`<button class="${cl}" data-act="${a}" ${tip?'data-tip="'+tip+'"':''}>${l}</button>`
@@ -83,13 +84,13 @@ function options(close){
  return panel(s?tr('暂停行军','Paused'):tr('行军设置','Options'),
  '<div class="options">'+row('tier',tr('画质','Quality'),tr(['自动','省电','精细'][opts.tier],['Auto','Low','High'][opts.tier]))+
  row('volume',tr('音量','Volume'),opts.volume*25+'%')+
- row('key',tr('键位','Bindings'),hintKey(2)+'–'+hintKey(8)+' / '+hintKey(1)+' / '+hintKey(0))+
+ (TOUCH?'':row('key',tr('键位','Bindings'),hintKey(2)+'–'+hintKey(8)+' / '+hintKey(1)+' / '+hintKey(0)))+
  row('font',tr('字幕字号','Captions'),tr(['标准','大','特大'][opts.font],['Normal','Large','XL'][opts.font]))+
  row('color',tr('色弱标记','Suit marks'),on(opts.color))+
  row('shake',tr('减少晃动','Reduce shake'),on(opts.shake))+
  row('guide',tr('随行指引','Field tips'),on(opts.guide))+
  btn('sound',mute?tr('开启声音','Unmute'):tr('静音','Mute'))+btn('lang',en?'中文':'EN')+btn('credits',tr('制作名单','Credits'))+'</div>'+
- '<p class="caption">'+tr('按键依次为出牌、绝技、收招。画质在合卷后重载生效。','Keys for hand, art and end turn. Quality reloads on close.')+'</p>',
+ '<p class="caption">'+(TOUCH?tr('画质在合卷后重载生效。','Quality reloads on close.'):tr('按键依次为出牌、绝技、收招。画质在合卷后重载生效。','Keys for hand, art and end turn. Quality reloads on close.'))+'</p>',
  (s?btn('home',['win','lose'].includes(s.page)?tr('归卷','Title'):tr('存档归卷','Save & quit')):'')+close)
 }
 function menu(close){
@@ -145,9 +146,9 @@ function menu(close){
  [tr('裂锋','Cleave'),'中 → 下','Mid → Low',tr('首招任选','Start anywhere')],
  [tr('折柳','Parry'),'下 → 上','Low → High',tr('接刀 +2 伤','Link +2 hit')],
  [tr('引潮','Ebb'),'上 → 中','High → Mid',tr('换色 +1 势','Switch +1 tide')]
- ].map(([name,a,b,note],i)=>'<div><strong>'+name+'</strong><b>'+tr(a,b)+'</b>'+note+'</div>').join('')+'</div><p>'+tr('「破」直接破势。「引破」打出后，手里有下一刀能破。通可接任意路。','Break now, or Set up a break on your next form. Any links from all heights.')+'</p><p>'+tr('每合首张零步免费。六势出绝技。收招时先结算痕，再用甲挡伤。','First zero is free each turn. At six tide use your art. Scars strike before guard absorbs the blow.')+'</p>',btn('rules',tr('详解与按键','Rules & keys'))+close)
+ ].map(([name,a,b,note],i)=>'<div><strong>'+name+'</strong><b>'+tr(a,b)+'</b>'+note+'</div>').join('')+'</div><p>'+tr('「破」直接破势。「引破」打出后，手里有下一刀能破。通可接任意路。','Break now, or Set up a break on your next form. Any links from all heights.')+'</p><p>'+tr('每合首张零步免费。六势出绝技。收招时先结算痕，再用甲挡伤。','First zero is free each turn. At six tide use your art. Scars strike before guard absorbs the blow.')+'</p>',btn('rules',(TOUCH?tr('详解','Full rules'):tr('详解与按键','Rules & keys')))+close)
  if(!popup)return ''
- return panel(popup==='deck'?tr('随身兵书','My deck'):tr('行军要诀','Field guide'),(popup==='deck'?'':'<p>'+help()+'</p>')+(popup==='deck'?(s.seal!=null?'<p>◆ '+t(R.seals[s.seal])+'</p>':'')+deck(s.deck):'<p>'+tr('胜回 4 血，过章回 20。强敌必出淬炼牌。战后择招再回 4 血，保留该招则下战首合多它一张。','Heal 4 after victory, 20 between chapters. Elites drop tempered forms. Learn a reward for 4 more HP. Keep it for a sixth opening card in the next fight.')+'</p><p>'+tr('手柄十字键移动，A 确认，B 返回，X 绝技，Y 收招，T 撤刀，菜单暂停。','D-pad move · A confirm · B back · X art · Y end · T reset · Menu pause')+'<br>'+hintKey(2)+'–'+hintKey(8)+tr(' 出牌　',' hand　')+hintKey(1)+tr(' 绝技　',' art　')+hintKey(0)+tr(' 收招　',' end　')+'Esc '+tr('暂停','pause')+'</p>'),close)
+ return panel(popup==='deck'?tr('随身兵书','My deck'):tr('行军要诀','Field guide'),(popup==='deck'?'':'<p>'+help()+'</p>')+(popup==='deck'?(s.seal!=null?'<p>◆ '+t(R.seals[s.seal])+'</p>':'')+deck(s.deck):'<p>'+tr('胜回 4 血，过章回 20。强敌必出淬炼牌。战后择招再回 4 血，保留该招则下战首合多它一张。','Heal 4 after victory, 20 between chapters. Elites drop tempered forms. Learn a reward for 4 more HP. Keep it for a sixth opening card in the next fight.')+'</p>'+(TOUCH?'':'<p>'+tr('手柄十字键移动，A 确认，B 返回，X 绝技，Y 收招，T 撤刀，菜单暂停。','D-pad move · A confirm · B back · X art · Y end · T reset · Menu pause')+'<br>'+hintKey(2)+'–'+hintKey(8)+tr(' 出牌　',' hand　')+hintKey(1)+tr(' 绝技　',' art　')+hintKey(0)+tr(' 收招　',' end　')+'Esc '+tr('暂停','pause')+'</p>')),close)
 }
 function hint(){
  if(!s||popup)return ''

@@ -3,6 +3,7 @@ import {warning,forecast,eta} from './corridor.mjs'
 import {keyName} from './routes.mjs'
 import {extraWords} from './duty.mjs'
 import {duration,by,crossing,at,contention,need,name,check,target,good,stations} from './sim.mjs'
+const TOUCH=matchMedia('(pointer:coarse)').matches // 手机:字不小于 11 像素,提示不写键盘
 export const words={approach:'救援机临近，清空斜跑道|Clear angled strip for rescue',waveOff:'复飞，延后 20 秒|Wave off, delayed 20s',lifelineBusy:'救援通道|Reserved',passSoon:'等救援机过|Wait for rescue',blockedLane:'跑道受阻，救援失败 +1 失联|Runway blocked. One loss',lifeline:'救援成功 +400　支援 +1|Rescue +400   Assist +1',fold:"折翼|Folding",...extraWords,
  E:'升降机|Lift',A:'挂弹|Arms',F:'加油|Fuel',H:'待机坪|Apron',R:'回收区|Trap',C:'弹射一|Cat I',D:'弹射二|Cat II',M:'检修|Repair',go:'放飞|Fire',aid:'支援|Assist',air:'盘旋|Orbit',bay:'机库|Hangar',home:'入库|Stow',
  raise:'升起|Rising',lower:'入库|Stowing',taxi:'拖行|Towing',land:'进场|Final',fuel:'加油|Fueling',arm:'挂弹|Arming',fix:'修复|Repair',launch:'弹射|Launch',perfect:'精准放飞 +90|Perfect +90',ready:'就绪|Ready',radio:'请求着舰|Inbound',away:'离舰|Airborne',safe:'已入库|Secured',caught:'拦阻成功|Trapped',queued:'已预约|Queued',cancel:'撤令|Cancel',reject:'预约取消|Order void',dry:'燃油耗尽|Fuel out',late:'超时撤离|Missed slot',accept:'接应|Accept',refuse:'转场|Divert',
@@ -17,7 +18,7 @@ export function hud(cv,g,world){
  function box(x,y,w,h,f){c.fillStyle=f;c.fillRect(x,y,w,h)}
  function line(a,b,col,w=2){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
  function label(str,x,y,size=18,col=fg,b=700,align='left',max=1000){
-  c.font=b+' '+size*fs+'px Arial,"Noto Sans CJK SC",sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(str,x,y,max)
+  c.font=b+' '+Math.max(size*fs,TOUCH?11*W/cv.clientWidth:0)+'px Arial,"Noto Sans CJK SC",sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(str,x,y,max)
  }
  function hit(k,x,y,w,h,tip){ui.push({k,x,y,w,h,tip})}
  function key(k,str,x,y,w,col=ink,text=fg,tip='',ht=47){
@@ -50,9 +51,9 @@ export function hud(cv,g,world){
  label(T('归队|Clear')+'  '+s.done+'/'+s.total,415,42,20)
  if(stage||s.miss)label(T('失联|Lost')+'  '+s.miss+'/'+(s.m===2?1:3),565,42,20,s.miss?amber:fg)
  if(stage>1||s.score)label('×'+s.chain+'   '+s.score,713,42,22,hi)
- if(stage>2)key('cam',T(close?'俯视|Top':'甲板|Deck'),913,18,94,ink,fg,keyName(g.cfg,11))
- if(stage>2)key('speed',g.rush?'» 4×':g.speed+'×',1012,18,72,ink,fg,keyName(g.cfg,12))
- if(stage>2)key('freeze',T(g.freeze?'继续|Run':'计划|Plan'),1089,18,103,g.freeze?amber:ink,g.freeze?bg:fg,keyName(g.cfg,10)+T(' 暂停下令| to plan'))
+ if(stage>2)key('cam',T(close?'俯视|Top':'甲板|Deck'),913,18,94,ink,fg,TOUCH?'':keyName(g.cfg,11))
+ if(stage>2)key('speed',g.rush?'» 4×':g.speed+'×',1012,18,72,ink,fg,TOUCH?'':keyName(g.cfg,12))
+ if(stage>2)key('freeze',T(g.freeze?'继续|Run':'计划|Plan'),1089,18,103,g.freeze?amber:ink,g.freeze?bg:fg,TOUCH?T('暂停下令|Pause to plan'):keyName(g.cfg,10)+T(' 暂停下令| to plan'))
  if(stage>2)key('help','?',1197,18,53)
  key('pause',T('暂停|Pause'),1255,18,100,ink,fg,'Esc')
  key('sound',g.cfg.vol?'♪':'∅',1360,18,54)

@@ -1,0 +1,10 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+/* 棋子名牌:原来只有 7 像素 */
+.cell .tag,.en .cell .tag{font-size:11px!important;letter-spacing:0!important;white-space:nowrap;padding:1px 4px 2px}
+.gearname{font-size:11px!important}
+.slip small{font-size:11.5px!important}
+.dialog button{min-height:38px}
+button.frame{min-width:44px;min-height:36px}
+.dialog small,.dialog small+b,.dialog b{font-size:11.5px}
+header small{font-size:11.5px!important}
+.mainbtn{min-height:44px}.more{min-height:32px}.dialog input[type=range]{height:30px}footer small{font-size:11.5px!important}

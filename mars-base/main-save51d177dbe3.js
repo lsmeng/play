@@ -10,9 +10,10 @@ const read=(k,d)=>JSON.parse(window.__saveStore.getItem('rp-'+k)||'null')??d,wri
 let opt=read('opt',{quality:small()?0:1,en:+!!window.startEnglish,volume:46,still:0,access:0,size:0,keys:['w','s','a','d','r',' ','q','e']}),meta=read('meta',{wins:{},badges:[],slot:1}),muted=param.has('mute')
 const main=$('main'),hud=$('#hud'),layer=$('#layer'),pen=layer.getContext('2d'),tip=$('aside'),view=await makeView($('#world'),opt),cam=view.cam
 let s=start(),page='home',mode='title',tool=0,focus=null,first=-1,rate=1,slot=meta.slot,level=0,diff=0,keys={},pointer={},buttons=[],busy=false,acc=0,then=0,now=0,guide=true,caption=0,listen=-1,vis=true,drag=null,selected=0,over=null,logs=null
+const TOUCH=matchMedia('(pointer:coarse)').matches
 let t=(a,b)=>opt.en?b:a,tr=x=>x?.split('|')[+opt.en]||'',num=n=>Math.round(n),pad=i=>String(i).padStart(2,'0'),timer=v=>pad(Math.floor(Math.ceil(Math.max(0,v))/60))+':'+pad(Math.ceil(Math.max(0,v))%60)
 let namesK=['着陆舱|Pod','冰井|Well','电解器|O₂ plant','光伏翼|Solar','电池|Cell','掩体|Shield','热机|RTG','救生舱|Refuge','旁路|Pipe','车|Rover','抢装|Rush','应急|Reserve','调度|Supply','视角|View']
-let explain=['点设备看压力，点接头查温度、隔离和抢修。|Select units for pressure and joints for heat, isolation and repair.','点冰脉菱标抽水。耗电 4 kW|Tap ice to pump water. Uses 4 kW','用水造氧，压力沿管传递。耗电 5 kW|Converts water to oxygen. Draws 5 kW','随光照发电，峰值 22 kW|Up to 22 kW in daylight','多存 730 单位电量，撑过沙墙|Store 730 more charge for storms','粒子事件中保护队员。耗电 3 kW|Protects crew from radiation. Draws 3 kW','同位素热源，供电 7 kW，给管束伴热|Isotope heat, 7 kW and warmer pipes','','先后点两座未直连的设备，花3件|Pick two separate units to link. Costs 3','点地驾驶或用方向键，靠站充电|Click to drive or use arrows. Recharge at pod','消耗14压、145电和16水，装载+27。冷却56秒|Trade 14 pressure, 145 charge and 16 water for 27 load. Cooldown 56s','释放备用氧与电力|Release reserve oxygen and charge','为下一次补给选择载荷|Choose the next payload','切换近景与俯视流量图|Toggle close-up and overhead flow map']
+let explain=['点设备看压力，点接头查温度、隔离和抢修。|Select units for pressure and joints for heat, isolation and repair.','点冰脉菱标抽水。耗电 4 kW|Tap ice to pump water. Uses 4 kW','用水造氧，压力沿管传递。耗电 5 kW|Converts water to oxygen. Draws 5 kW','随光照发电，峰值 22 kW|Up to 22 kW in daylight','多存 730 单位电量，撑过沙墙|Store 730 more charge for storms','粒子事件中保护队员。耗电 3 kW|Protects crew from radiation. Draws 3 kW','同位素热源，供电 7 kW，给管束伴热|Isotope heat, 7 kW and warmer pipes','','先后点两座未直连的设备，花3件|Pick two separate units to link. Costs 3','点地驾驶'+(TOUCH?'':'或用方向键')+'，靠站充电|'+(TOUCH?'Tap ground to drive':'Click to drive or use arrows')+'. Recharge at pod','消耗14压、145电和16水，装载+27。冷却56秒|Trade 14 pressure, 145 charge and 16 water for 27 load. Cooldown 56s','释放备用氧与电力|Release reserve oxygen and charge','为下一次补给选择载荷|Choose the next payload','切换近景与俯视流量图|Toggle close-up and overhead flow map']
 const paths=['','M5 29L20 3 35 29ZM8 24H32M20 3V29M15 12H25M14 17H26M12 22H28','M5 9Q12 1 19 9V28H5ZM22 9Q29 1 36 9V28H22ZM5 14H19M23 14H36M12 6V2H29V6','M7 5H39L33 21H1ZM20 21V28M11 28H29M4 13H36M17 5L11 21M28 5L22 21','M4 7H36V29H4ZM11 7V3H16V7M24 7V3H29V7M9 17H17M13 13V21M24 17H31','M2 28V20A18 17 0 0 1 38 20V28ZM2 20H38M16 28V21H24V28M20 3V16','M9 27V9H31V27ZM6 14H34M6 19H34M6 24H34M15 8V2M24 8V2','','M4 8H27V24H36M4 15H20V31H36M10 5V18M17 21H30','M3 22V11H28L37 20V23H34M9 10V6H24V10M11 24a4 4 0 1 1-8 0 4 4 0 1 1 8 0M33 24a4 4 0 1 1-8 0 4 4 0 1 1 8 0M11 24H25','M4 19V28H36V19M20 22V2M10 12L20 2 30 12','M15 3H25V11H34V21H25V29H15V21H6V11H15Z','M3 14A17 12 0 0 1 37 14ZM3 14L16 24M37 14L24 24M13 23H27V30H13ZM13 14L20 23 27 14','M3 16Q20 -6 37 16Q20 38 3 16ZM26 16a6 6 0 1 1-12 0 6 6 0 1 1 12 0']
 const perk=['扩容电池 +460|Battery +460','高效电解 +48%|Oxygen +48%','绝热管套 +15°C|Thermal liner +15°C','耗氧降低 22%|Use 22% less oxygen','越野传动 +38%|Rover speed +38%','装载速度 +20%|Loading speed +20%','远程抢修半价|Half-price remote repairs','井泵 1.45 水/秒|Pump 1.45 water/s','应急瓶 +2|Reserve +2']
 const modes=['值守|Watch','严酷|Harsh','限材|Lean','无尽|Endless']
@@ -75,13 +76,13 @@ function menu(k){
  }else if(k=='options'){
  title=t('设置','Settings')
  let o=(id,a,b,value)=>field(t(a,b),btn(id,value+'　↻'))
- out=o('en','语言','Language',t('简体中文','English'))+o('quality','画质','Graphics',opt.quality?t('高','High'):t('节能','Low'))+o('size','字幕字号','Text',opt.size?'114%':'100%')+o('access','色弱辅助','Colour assist',opt.access?'ON':'OFF')+o('still','减少晃动','Reduce motion',opt.still?'ON':'OFF')+field(t('音量','Volume'),'<input type=range aria-label="Volume" value="'+opt.volume+'">')+wrap(B('keys','键位','Keys')+back())
+ out=o('en','语言','Language',t('简体中文','English'))+o('quality','画质','Graphics',opt.quality?t('高','High'):t('节能','Low'))+o('size','字幕字号','Text',opt.size?'114%':'100%')+o('access','色弱辅助','Colour assist',opt.access?'ON':'OFF')+o('still','减少晃动','Reduce motion',opt.still?'ON':'OFF')+field(t('音量','Volume'),'<input type=range aria-label="Volume" value="'+opt.volume+'">')+wrap((TOUCH?'':B('keys','键位','Keys'))+back())
  }else if(k=='keys'){
  title=t('点选后按键','Choose and press a key')
  out=opt.keys.map((x,i)=>field(t(['前进','倒车','左转','右转','驾驶','暂停','左旋','右旋'][i],['Forward','Reverse','Left','Right','Rover','Pause','Orbit L','Orbit R'][i]),btn('key'+i,x==' '?'SPACE':x.toUpperCase()))).join('')+wrap(B('options','返回','Back'))
  }else if(k=='help'){
  title=t('随舱手册','Field manual')
- out=t('点工具再点地面，自动接最近节点，半径61米内施工。受力管先搭旁路，临近冲击再关，久关会失温。负温先加固再通气，加固本身挡不住寒潮和地震冲击。点击管束看流量和温度，故障时派车到8米内免费修。舱压低于48会伤人。电量见底停机，不能伴热会冻裂。接热机御寒、建电池扛风暴、建掩体挡辐射。任务完成后用旁路直连冰井与电解器，可用直送取代增压，每秒多装6（改装前），消耗28 kW、1.8水/秒及全网0.54压/秒。','Build within 61 m. Units connect to the nearest port. Bypass, then shut just before impact. Shut pipes cool. Wrap subzero ones to reopen. Wrapping alone cannot stop frost or quake impacts. Tap joints for flow and heat. Repair within 8 m of rover for free. Below 48 kPa the crew suffers. No power freezes pipes. Direct well–O₂ pipe unlocks express after task. Replaces boost. Base +6/s costs 28 kW, 1.8 water/s and 0.54 air/s. RTG heats, cells store electricity, shields stop radiation.')+'<p>'+t('点顶部倍速循环切换1、2、6、半速，新警报取消加速。拖动环视，滚轮缩放，右拖平移。'+keyLabel(4)+' 驾车，点地或 '+driveKeys()+'。点补给标自动前往。1–6 施工，'+keyLabel(5)+' 暂停。手柄左摇杆移动，右摇杆转向，A 确认，B 取消，肩键选施工工具，Y 驾车，开始暂停。','Speed cycles 1, 2, 6 and half. Alerts end fast forward. Drag to orbit, scroll to zoom, right drag to pan. '+keyLabel(4)+' drives, click ground or '+driveKeys()+'. Tap cargo marker for autopilot. 1–6 build. '+keyLabel(5)+' pauses. Pad sticks move and orbit, A confirms, B cancels, bumpers select build tools, Y drives, Start pauses.')+'</p>'+wrap(back())
+ out=t('点工具再点地面，自动接最近节点，半径61米内施工。受力管先搭旁路，临近冲击再关，久关会失温。负温先加固再通气，加固本身挡不住寒潮和地震冲击。点击管束看流量和温度，故障时派车到8米内免费修。舱压低于48会伤人。电量见底停机，不能伴热会冻裂。接热机御寒、建电池扛风暴、建掩体挡辐射。任务完成后用旁路直连冰井与电解器，可用直送取代增压，每秒多装6（改装前），消耗28 kW、1.8水/秒及全网0.54压/秒。','Build within 61 m. Units connect to the nearest port. Bypass, then shut just before impact. Shut pipes cool. Wrap subzero ones to reopen. Wrapping alone cannot stop frost or quake impacts. Tap joints for flow and heat. Repair within 8 m of rover for free. Below 48 kPa the crew suffers. No power freezes pipes. Direct well–O₂ pipe unlocks express after task. Replaces boost. Base +6/s costs 28 kW, 1.8 water/s and 0.54 air/s. RTG heats, cells store electricity, shields stop radiation.')+'<p>'+(TOUCH?t('点顶部倍速循环切换1、2、6、半速，新警报取消加速。单指拖动环视，双指缩放和平移。点「车」驾车，再点地面开过去。点补给标自动前往。','Speed cycles 1, 2, 6 and half. Alerts end fast forward. Drag to orbit, two fingers to zoom and pan. Tap Rover, then tap the ground to drive. Tap cargo marker for autopilot.'):t('点顶部倍速循环切换1、2、6、半速，新警报取消加速。拖动环视，滚轮缩放，右拖平移。'+keyLabel(4)+' 驾车，点地或 '+driveKeys()+'。点补给标自动前往。1–6 施工，'+keyLabel(5)+' 暂停。手柄左摇杆移动，右摇杆转向，A 确认，B 取消，肩键选施工工具，Y 驾车，开始暂停。','Speed cycles 1, 2, 6 and half. Alerts end fast forward. Drag to orbit, scroll to zoom, right drag to pan. '+keyLabel(4)+' drives, click ground or '+driveKeys()+'. Tap cargo marker for autopilot. 1–6 build. '+keyLabel(5)+' pauses. Pad sticks move and orbit, A confirms, B cancels, bumpers select build tools, Y drives, Start pauses.'))+'</p>'+wrap(back())
  }else if(k=='badges'){
  wide=true;title=t('勋章','Badges')+'　'+meta.badges.length+'/30'
  out='<div class=grid>'+badges.map((x,i)=>'<div class=mini>'+(meta.badges.includes(i)?'<b>◆　'+tr(x)+'</b>':'◇　'+tr(x))+'</div>').join('')+'</div>'+wrap(back())
@@ -357,7 +358,7 @@ function paint(){
  put('#select',box)
  let log=s.log[0]
  if(log&&logs!=log){cue(log[3]);logs=log}
- put('#notice',log&&s.tick-log[2]<15?log[opt.en]:caption>now?'◆ '+tr(badges[selected]):tool==8&&first>=0?t('选另一座设备','Pick another unit'):tool?tr(explain[tool]):mode=='car'?t('点地驾驶　'+driveKeys()+'　再点车返回','Click to drive　'+driveKeys()+'　Rover to exit'):'')
+ put('#notice',log&&s.tick-log[2]<15?log[opt.en]:caption>now?'◆ '+tr(badges[selected]):tool==8&&first>=0?t('选另一座设备','Pick another unit'):tool?tr(explain[tool]):mode=='car'?TOUCH?t('点地驾驶　再点车返回','Tap ground to drive　Rover to exit'):t('点地驾驶　'+driveKeys()+'　再点车返回','Click to drive　'+driveKeys()+'　Rover to exit'):'')
  let highlight=suggest()
  put('footer',[1,2,3,4,5,6,8,9,10,11,12,13].map(i=>btn('tool'+i,(i<7?'<i>'+i+'</i>':'')+'<small>'+(cost[i]||({8:3,11:s.spare,10:s.cool>0?Math.ceil(s.cool):''})[i]||'')+'</small><svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="'+paths[i]+'"/></svg>'+(i==9&&mode=='car'?t('基地','Base'):tr(namesK[i])),tool==i||mode=='car'&&i==9?'active':i==highlight?'suggest':'',tr(explain[i]))).join(''))
 }
@@ -390,6 +391,7 @@ function overlay(){
  const r=document.getElementById(id).getBoundingClientRect()
  if(r.width&&r.height)boxes.push([r.left,r.top,r.right,r.bottom])
  }
+ const dom=boxes.slice()
  function tag(x,y,txt,color=aqua){
  let r=c.measureText(txt).width/2+7
  if(x<0||x>w||y<0||y>h)return
@@ -447,6 +449,8 @@ function overlay(){
  for(let p of [s.car,s.car.to,...(s.car.path||[])]){let [x,y,d]=view.project(p,.26);if(d)c.lineTo(x,y)}c.stroke();c.setLineDash([]);diamond(s.car.to,.6,'')}
  if(!s.lite&&(mode=='car'||s.drop||s.target||s.call)){
  let r=Math.min(w*.093,h*.124,114),x=r+20,y=h-r-(small()?112:136)-(s.call?54:0)
+ if(TOUCH){const hit=(X,Y)=>dom.some(([x1,y1,x2,y2])=>x1<X+r&&x2>X-r&&y1<Y+r&&y2>Y-r),q=dom[0]
+  for(const [X,Y] of [[x,y],[w-r-12,h-r-62],[(q?q[2]:0)+r+8,h-r-100]])if(!hit(X,Y)){x=X;y=Y;break}} // 手机上小地图原来压在任务框底下
  c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,7);c.fillStyle='#241916cd';c.fill();c.strokeStyle='#fbe1cc77';c.stroke();c.rotate(mode=='car'?s.car.yaw+Math.PI+cam.orbit:cam.yaw)
  let point=(o,color,b=4)=>{c.fillStyle=color;c.fillRect(o.x*r/138-b,o.z*r/138-b,b*2,b*2)}
  s.nodes.forEach(o=>point(o,'#ffedd6',2));if(s.drop)point(s.drop,aqua);if(s.call&&!s.call.back)point(s.call,red,5);if(s.target)point(s.target,s.fork?aqua:'#ffe371',5);if(s.fork)point(s.fork,'#ffb941',5)
@@ -489,7 +493,7 @@ document.addEventListener('pointermove',e=>{
  }
  if(!drag)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(!drag.moved&&Math.hypot(dx,dy)<5)return
+ if(!drag.moved&&Math.hypot(dx,dy)<(e.pointerType=='touch'?12:5))return
  Object.assign(drag,{x:e.clientX,y:e.clientY,moved:true});if(liteCam)liteCam.free=true
  if(mode=='car')cam.orbit-=dx*.008
  else if(drag.b==2)shift(dx,dy)

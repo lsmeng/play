@@ -1,0 +1,5 @@
+/* 按钮原来 25–28 高,手指点不准 */
+.strip button,.tools button,.run,.panel button,select{min-height:40px;min-width:38px}
+.cities button,.scrub button{min-height:36px}
+@media(orientation:landscape){.cities{grid-template-columns:repeat(3,1fr)}} /* 选关三列,「返回」不用往下滑 */
+.intro>button{min-height:34px;font-size:15px}

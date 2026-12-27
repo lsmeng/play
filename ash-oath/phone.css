@@ -1,0 +1,8 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+.bind{display:none} /* 「结束回合键」手机上没用 */
+nav button{padding:11px 6px;min-width:44px}
+.card strong{top:29%;font-size:10.5px;line-height:1;padding:2px 3px}
+.stash button{position:relative;padding-inline:8px}.stash button::after{content:"";position:absolute;inset:-8px -3px}
+.go{min-height:34px}
+.edict,.intent{min-height:34px}
+@media(max-height:560px) and (min-aspect-ratio:94/100){.reward .row .card{--cw:12.6vw}.reward .card small{font-size:11px}}

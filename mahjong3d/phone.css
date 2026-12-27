@@ -1,0 +1,50 @@
+/* 只在手机、平板上生效(index.html 里用 media="(pointer:coarse)" 引入) */
+/* 舞台按 1280×720 画,手机上缩到一半左右:字放大到能看清,按钮加高 */
+body.landscape{--type-floor:20px}
+body.landscape #screen-table .btns .btn{min-height:76px;padding-block:0}
+body.landscape #screen-table .btns .btn-sm{font-size:25px;min-width:118px}
+body.landscape #screen-table #btn-play{font-size:34px}
+body.landscape #screen-table .btn-n{font-size:20px;line-height:24px;min-width:22px}
+body.landscape #screen-table .counts{font-size:22px;width:270px}
+body.landscape #screen-table .btns:not(.btns-sub) .btn-sm{font-size:28px;min-width:118px}
+body.landscape #screen-table .btns .btn .btn-n{font-size:21px}
+body.landscape #screen-settle>.panel{zoom:1.28}
+body.landscape #screen-settle #btn-to-shop{min-height:58px}
+body.landscape #river button{zoom:1.3}
+body.landscape #screen-table .btns-sub .btn-sm{font-size:23px;min-width:96px;padding-inline:6px}
+body.landscape #screen-table :is(#round-sub,.nm span,#score-pct,#boss-name,#boss-rule,#slots-cap,.slot-empty,.cc-head,.charm-empty,#river small,#preview-hint,.wall-num,.mastery-badge,.wall-strip){font-size:20px;line-height:1.15;letter-spacing:0}
+body.landscape #screen-table .retinue :is(span,b,small){font-size:20px;letter-spacing:0}
+body.landscape #screen-table #tech{font-size:21px;min-height:48px;min-width:74px;padding:4px 8px}
+body.landscape #screen-table .rule-txt{max-width:200px}
+body.landscape #screen-table #score-pct{display:none}
+body.landscape #screen-table .counts *{font-size:max(1em,18px)}
+body.landscape #screen-title .btn{font-size:24px;min-height:58px;padding:4px 14px}
+body.landscape #screen-title :is(.diff-label,.diff-desc,.seed-box-lb,label,span,#showcase){font-size:21px}
+body.landscape #screen-title input{font-size:21px;min-height:50px}
+body.landscape #screen-title :is(#prev-general,#next-general,.seed-help){min-width:54px;min-height:54px;font-size:26px}
+body.landscape #screen-menu>.panel{zoom:1.62;max-height:425px;overflow-y:auto}
+body.landscape :is(#screen-over,#screen-help,#screen-boss,#screen-paywall)>.panel{zoom:1.4;max-height:500px;overflow-y:auto}
+/* 画面与音量:手机上没有键盘手柄,去掉那两项,其余放大 */
+#controls label:has(#pref-keys),#controls .scroll>p{display:none!important}
+#controls .scroll{zoom:1.5;padding:10px 20px!important}
+#controls input[type=checkbox]{width:20px;height:20px}
+#controls #prefDone{min-height:34px;min-width:90px}
+#screen-menu .switch input[type=checkbox]{width:19px!important;height:19px!important}
+#screen-menu .switch i{font-size:14px;opacity:.95}
+body.landscape #screen-title .title-btns .btn,body.landscape #screen-title #gestures button,body.landscape #screen-title #roster :is(button,strong){font-size:23px!important;min-height:58px!important;padding:2px 15px!important}
+body.landscape #screen-title #showcase{min-width:76px}
+body.landscape #screen-title .diff-desc{white-space:nowrap;letter-spacing:0!important}
+/* 招贤馆 */
+body.landscape #screen-shop :is(small,.slot-empty,.charm-empty,#shop-cap,.charms-tag,.face-fac,.tag,.shop-note){font-size:20px!important;letter-spacing:0!important}
+body.landscape #screen-shop #sell-hint{font-size:0!important}
+body.landscape #screen-shop .shop-desc{font-size:23px!important;line-height:1.25}
+body.landscape #screen-shop .shop-story{font-size:20px!important;line-height:1.25}
+body.landscape #screen-shop .shop-name{font-size:26px!important}
+body.landscape #screen-shop .shop-price{font-size:26px!important;min-width:104px;min-height:66px}
+body.landscape #screen-shop .shelf-tabs button{min-height:60px;font-size:28px}
+body.landscape #screen-shop .btns .btn{min-height:62px;font-size:26px!important;padding:2px 8px}
+body.landscape #screen-shop #btn-reroll :is(span,b){font-size:22px!important;letter-spacing:0}
+body.landscape #toast{font-size:22px!important;line-height:1.3;max-width:760px}
+/* 败走页:插图收起,让出「输在哪」那句话 */
+body.landscape #screen-over .over-art{display:none}
+body.landscape #screen-over #over-lines{flex-shrink:0!important;max-height:none!important;overflow:visible!important}
