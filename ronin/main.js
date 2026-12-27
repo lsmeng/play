@@ -17,8 +17,8 @@ const low = () => opt.has('lite') || store.quality === 2 || (!store.quality && a
 let lite = low()
 const gl = opt.has('gl') || !navigator.gpu
 const r = gl
-    ? new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
-    : new T.WebGPURenderer({ antialias: !lite }),
+    ? new T.WebGLRenderer({ antialias: /*ps+*/!!self.__ps || /*ps-*/false, powerPreference: 'high-performance' })
+    : new T.WebGPURenderer({ antialias: /*ps+*/!!self.__ps || /*ps-*/!lite }),
   s = new T.Scene(),
   c = new T.PerspectiveCamera(42, 1, 0.1, 220)
 await Promise.all([
@@ -35,17 +35,17 @@ r.toneMappingExposure = 1.08
 function resize() {
   c.aspect = innerWidth / innerHeight
   c.updateProjectionMatrix()
-  r.setPixelRatio(
+  r.setPixelRatio(/*ps+*/(self.__ps?v=>__ps.ratio(v):Number)(/*ps-*/
     Math.min(
       lite ? 1 : 1.25,
       devicePixelRatio,
       Math.sqrt((lite ? 510000 : 2280000) / (innerWidth * innerHeight)),
-    ),
+    )/*ps+*/)/*ps-*/,
   )
   r.setSize(innerWidth, innerHeight)
 }
 resize()
-addEventListener('resize', resize)
+/*ps+*/self.__ps&&__ps.on(resize);/*ps-*/addEventListener('resize', resize)
 quality(lite)
 let world = buildWorld(s, 0, lite),
   land = 'title',

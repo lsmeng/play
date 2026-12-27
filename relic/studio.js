@@ -116,7 +116,7 @@ export function setScene(scene,r,low){
  key.shadow.autoUpdate=false;key.shadow.needsUpdate=true;return a
 }
 export function lens(r,low){
- let out=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low?0:4})
+ let out=new T.RenderTarget(4,4,{type:T.HalfFloatType,samples:low/*ps+*/&&!self.__ps/*ps-*/?0:4})
  out.depthTexture=new T.DepthTexture(4,4,T.UnsignedIntType)
  let px=uniform(new T.Vector2()),aspect=uniform(1)
  let u=uv(),rgb=a=>texture(out.texture,a).rgb,depth=a=>float(16).div(float(80).sub(texture(out.depthTexture,a).r.mul(79.8)))

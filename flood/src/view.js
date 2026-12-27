@@ -554,7 +554,7 @@ function clear(g) {
   g.clear()
 }
 export async function create(canvas, forceWebGL, low, adaptive = false) {
-  let renderer = new T.WebGPURenderer({ canvas, forceWebGL, antialias: !low && !(adaptive && crisp.touch), alpha: false })
+  let renderer = new T.WebGPURenderer({ canvas, forceWebGL, antialias: /*ps+*/!!self.__ps || /*ps-*/!low && !(adaptive && crisp.touch), alpha: false })
   await renderer.init()
   renderer.shadowMap.enabled = !low
   renderer.shadowMap.type = adaptive && crisp.touch ? T.BasicShadowMap : T.PCFShadowMap
@@ -1053,7 +1053,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
     scale = 1
   // The HUD and picking remain at full display resolution. Scale only the 3D framebuffer.
   function tune(dt) {
-    if (!crisp.touch || !adaptive || low || !dt || document.hidden) return
+    if (!crisp.touch /*ps+*/||self.__ps /*ps-*/|| !adaptive || low || !dt || document.hidden) return
     elapsed += dt
     count++
     if (elapsed < 1.6) return
@@ -1069,7 +1069,7 @@ export async function create(canvas, forceWebGL, low, adaptive = false) {
   }
   function size() {
     renderer.setSize(innerWidth, innerHeight, false)
-    renderer.setPixelRatio(low ? Math.min(1, 1100 / innerWidth) : crisp.touch ? scale : adaptive ? crisp.ratio(1) : min(devicePixelRatio, 2))
+    renderer.setPixelRatio(low/*ps+*/ && !self.__ps/*ps-*/ ? Math.min(1, 1100 / innerWidth) : crisp.touch ? /*ps+*/(self.__ps?v=>__ps.ratio(v,0,0,0.64):Number)(/*ps-*/scale/*ps+*/)/*ps-*/ : adaptive ? crisp.ratio(1) : min(devicePixelRatio, 2))
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }

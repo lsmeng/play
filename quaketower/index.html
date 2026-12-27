@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"quaketower","v":"a135e03339"})</script><script type="importmap">{"imports":{"./briefs.mjs":"./briefs.mjs?ver=3d090d5a","./cities.mjs":"./cities.mjs?ver=99ac1dc1","./commissions.mjs":"./commissions.mjs?ver=bba3bf42","./crew.mjs":"./crew.mjs?ver=f1686180","./desk.mjs":"./desk.mjs?ver=27b4b8a6","./district.mjs":"./district.mjs?ver=d049d7a4","./field.mjs":"./field.mjs?ver=f8f1318d","./fracture.mjs":"./fracture.mjs?ver=feda2758","./geom.mjs":"./geom.mjs?ver=062d9587","./inquest.mjs":"./inquest.mjs?ver=9c06c441","./intro.mjs":"./intro.mjs?ver=bd1dc1c9","./main.mjs":"./main.mjs?ver=14431cc2","./mentor.mjs":"./mentor.mjs?ver=7b5fc903","./phone.js":"./phone.js?ver=b1b915ef","./plain.mjs":"./plain.mjs?ver=5de36428","./port.mjs":"./port.mjs?ver=c1c2848e","./range.mjs":"./range.mjs?ver=efcd1295","./readings.mjs":"./readings.mjs?ver=ab61b1e5","./reverse.mjs":"./reverse.mjs?ver=760d6812","./routes.mjs":"./routes.mjs?ver=f9f78559","./sim.mjs":"./sim.mjs?ver=9290ff78","./sound.mjs":"./sound.mjs?ver=702b51b3","./tower.mjs":"./tower.mjs?ver=8f78dc10","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.module.js":"./vendor/three.module.js?ver=39285d39","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./view.mjs":"./view.mjs?ver=89474c1c","./wreck.mjs":"./wreck.mjs?ver=acc6aa2d"}}</script><script>(function(){
+})({"id":"quaketower","v":"a135e03339p7dc9a0"})</script><script type="importmap">{"imports":{"./briefs.mjs":"./briefs.mjs?ver=3d090d5a","./cities.mjs":"./cities.mjs?ver=99ac1dc1","./commissions.mjs":"./commissions.mjs?ver=bba3bf42","./crew.mjs":"./crew.mjs?ver=f1686180","./desk.mjs":"./desk.mjs?ver=27b4b8a6","./district.mjs":"./district.mjs?ver=d049d7a4","./field.mjs":"./field.mjs?ver=f8f1318d","./fracture.mjs":"./fracture.mjs?ver=feda2758","./geom.mjs":"./geom.mjs?ver=062d9587","./inquest.mjs":"./inquest.mjs?ver=9c06c441","./intro.mjs":"./intro.mjs?ver=bd1dc1c9","./main.mjs":"./main.mjs?ver=14431cc2","./mentor.mjs":"./mentor.mjs?ver=7b5fc903","./phone.js":"./phone.js?ver=b1b915ef","./plain.mjs":"./plain.mjs?ver=5de36428","./port.mjs":"./port.mjs?ver=c1c2848e","./range.mjs":"./range.mjs?ver=efcd1295","./readings.mjs":"./readings.mjs?ver=ab61b1e5","./reverse.mjs":"./reverse.mjs?ver=760d6812","./routes.mjs":"./routes.mjs?ver=f9f78559","./sim.mjs":"./sim.mjs?ver=9290ff78","./sound.mjs":"./sound.mjs?ver=702b51b3","./tower.mjs":"./tower.mjs?ver=8f78dc10","./vendor/three.core.js":"./vendor/three.core.js?ver=d1b39908","./vendor/three.module.js":"./vendor/three.module.js?ver=39285d39","./vendor/three.nodes.js":"./vendor/three.nodes.js?ver=b263a84f","./vendor/three.tsl.js":"./vendor/three.tsl.js?ver=7239bf3e","./vendor/three.webgpu.js":"./vendor/three.webgpu.js?ver=cf1021e0","./view.mjs":"./view.mjs?ver=9f7f3dba","./wreck.mjs":"./wreck.mjs?ver=acc6aa2d"}}</script><script>(function(){
 /* 满格就断:方案每动一下都存。片头里断了就从片头重来 */
 var G={id:'quaketower',where:function(){var s=window.game.s;return s.pro?{p:1}:s.phase==='title'?null:/^(edit|run|report|field)$/.test(s.phase)?1:undefined},
 back:function(w){var g=window.game;if(!g||!window.ready)return false;if(w.p||g.s.phase!=='title')return true;g.act('start')}};
@@ -170,7 +170,50 @@ W.crisp={touch:touch,on:function(f){fns.push(f)},ratio:function(o,px,top){var d=
  get res(){return res||1},get gpu(){return name()},get m1(){return m1()},
  get strong(){return !touch&&!(navigator.deviceMemory<=4)&&!m1()&&/apple m\d|nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d|\barc\b/i.test(name())},
  pin:function(v){hold=v?1e9:0;cap=1;from=null;v&&set(v)},get lo(){return lo(0)},get avg(){return avg}};
-requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script>
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script><!--ps--><script>(function(){/* 手机清晰度(1227)。只在触屏设备上起作用,电脑上第一句就退出。
+   起步画 1.7 倍屏幕点数(屏幕自己不到就用满),真带不动才降;降了没变快就退回,过很久才再试(省电模式锁 30 帧就是这样);顺了自己升回去。
+   最低不低于游戏原来给手机的倍数 o。游戏自己的降档看 __ps.room:清晰度还有得降、或降了也没用时,先别动别的画质。 */
+var W=window;if(!matchMedia('(pointer:coarse)').matches)return;
+var TOP=1.7,C=W.crisp,F=[],o=1,low=0,full=1,used=0,res=1,mute=0,
+ L=[],acc=0,last=0,t0=0,cool=5,hold=0,wait=8,slow=0,calm=0,steps=[],deep=0,good=1,up=0,cap=1,capT=0,rest=120,changed=0,locked=0,fails=0,age=0;
+/* 画面丢过一次,自救脚本会把 devicePixelRatio 按 0.7 一档档报小:这里跟着少画 */
+function lost(){var d=W.devicePixelRatio||1,n=0;for(var i=1;i<4;i++)if(matchMedia('(min-resolution:'+(d/Math.pow(.7,i)-.02)+'dppx)').matches)n=i;return Math.pow(.7,n)}
+function lo(){return Math.min(1,(low||o)/full)}
+/* v 游戏原来要画的倍数;max 这块画布的「满倍数」(不是按屏幕点数算的才给);min 游戏原来自己最低会降到多少(给了就由这里接管,游戏自己的降档停用) */
+function ratio(v,px,max,min){v=+v;if(!(v>0)||mute)return v;var d=W.devicePixelRatio||1,m=max||d,k=m/d;
+ var T=Math.min(m,TOP*k*lost(),k*Math.sqrt(2.4e6/(innerWidth*innerHeight)));if(!used){used=1;cool=5}
+ o=v;low=min||0;full=Math.max(v,T);return Math.max(low||v,full*res)}
+function set(v){v=Math.min(1,Math.max(lo(),v));if(Math.abs(v-res)<.004)return;res=v;changed=acc=0;L=[];cool=Math.max(cool,.6);log.push([Math.round(last),+(full*res).toFixed(2)]);F.forEach(function(f){try{f()}catch(e){console.warn(e)}})}
+var log=[];
+function tick(t){requestAnimationFrame(tick);var d=t-last;last=t;if(!used||mute||document.hidden||d<=0||d>400){L=[];acc=0;return}
+ var s=d/1000;changed+=s;age+=s;hold-=s;capT-=s;if(cool>0){cool-=s;return}
+ L.push(d);acc+=d;if(acc<1500)return;
+ L.sort(function(a,b){return a-b});var n=Math.max(1,Math.ceil(L.length*.85)),m=0,i;for(i=0;i<n;i++)m+=L[i];m/=n;
+ var flat=L[L.length*.9|0]-L[L.length*.1|0]<5&&m>31&&m<36,l=lo();L=[];acc=0;avg=m;
+ if(steps.length){ /* 正在往下试 */
+  var p=steps[steps.length-1],gain=m<p.m*.92;
+  if(m<=24){cap=1;steps.forEach(function(x){cap=Math.min(cap,x.r*.97)});cap=Math.max(cap,res);capT=age<30?12:rest;steps=[];slow=0;return}
+  steps.push({m:m,r:res});
+  if(res>l+.004&&(gain||!deep)){if(!gain)deep=1;return set(res*(gain?Math.max(.6,Math.min(.88,Math.sqrt(16/m))):.7))}
+  /* 到底了,或降了两回都没快:回到「一样快里最清楚」的那一档,很久不再试 */
+  var best=res;steps.forEach(function(x){if(x.m<=m*1.08)best=Math.max(best,x.r)});var t=best>=steps[0].r-.004;
+  steps=[];slow=0;fails++;locked=t&&flat?1:0;hold=locked?600:Math.min(900,120*Math.pow(2,fails-1));return set(best)}
+ if(m>24){calm=0;if(++slow<2&&!up)return;
+  if(up){up=0;slow=0;cap=good;rest=Math.min(900,rest*2);capT=rest;wait=Math.min(60,wait*1.5);return set(good)} /* 刚升的这一档带不动:退回上一档,更久才再试 */
+  if(hold>0||res<=l+.004)return;
+  steps=[{m:m,r:res}];deep=0;set(res*Math.max(.6,Math.min(.88,Math.sqrt(16/m))))}
+ else{slow=0;if(m<18.6){locked=0;calm+=1.5;if(capT<=0)cap=1;if(calm>=wait){up=0;if(res<cap-.004){calm=0;good=res;set(Math.min(cap,res*1.16));up=1}}}else calm=0}}
+var avg=16;
+W.__ps={ratio:ratio,on:function(f){F.push(f)},log:log,
+ get res(){return res},get avg(){return avg},get now(){return full*res},get lo(){return lo()},get old(){return Math.min(1,o/full)},
+ set mute(v){mute=v;cool=5},pin:function(v){hold=1e9;cap=v;res=-1;set(v)},
+ /* 真:清晰度还没降到头,或刚改过、或锁 30 帧。顺了二十秒以上也放开,好让游戏自己升回别的画质 */
+ /* 游戏在手机上关掉的抗锯齿:清晰度还没降到底时开着,到了底(最弱的手机)就跟线上一样不开 */
+ get aa(){return res>=1||res>lo()+.01},
+ get room(){return !!used&&(changed<4||locked>0&&hold>0||(res>lo()+.004&&!(hold>0)&&calm<20))}};
+if(C){var on=C.on;C.ratio=ratio;C.on=function(f){F.push(f);on&&on(f)};Object.defineProperty(C,'res',{configurable:true,get:function(){return res}})}
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)});
+})()</script><!--/ps-->
 <script>/* 没存过语言:浏览器语言列表里有任何一项中文就用中文,一项都没有才用英文 */
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.getItem('qt-full'+(+localStorage.getItem('qt-current')||1)))?.en}catch{}

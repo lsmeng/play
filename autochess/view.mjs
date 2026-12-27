@@ -57,7 +57,7 @@ export function settings(opt){
 }
 function resize(){
  const W=innerWidth,H=innerHeight
- render.setPixelRatio(opts.quality===0?Math.min(devicePixelRatio,.8):crisp.ratio(Math.min(devicePixelRatio,opts.quality===1?adaptive:1.7)))
+ render.setPixelRatio(opts.quality===0/*ps+*/&&!self.__ps/*ps-*/?Math.min(devicePixelRatio,.8):crisp.ratio(Math.min(devicePixelRatio,opts.quality===1?adaptive:1.7)/*ps+*/,...(self.__ps?[0,0,.8]:[])/*ps-*/))
  render.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()
 }
 const waterNormal=texture(256,(ctx,n)=>{
@@ -312,7 +312,7 @@ function arrows(){
  $('arrows').innerHTML=html
 }
 export function draw(t,real=0){
- if(crisp.touch&&opts.quality===1&&adaptive>.72&&t-clock<.09&&t>clock){
+ if(crisp.touch/*ps+*/&&!self.__ps/*ps-*/&&opts.quality===1&&adaptive>.72&&t-clock<.09&&t>clock){
   sample+=t-clock;ticks++
   if(sample>=4.5){
    if(ticks/sample<37){adaptive=Math.max(.72,adaptive-.14);resize();dirty=true}

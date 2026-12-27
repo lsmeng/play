@@ -89,7 +89,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"mahjong3d","v":"bd3961dbf3"})</script><script type="importmap">{"imports":{"./phone.js":"./phone.js?ver=b1b915ef","./serve.mjs":"./serve.mjs?ver=51d1705e","./src/ui/app-tc26-savefba3da163d.js":"./src/ui/app-tc26-savefba3da163d.js?ver=05b21362"}}</script><script>(function(){
+})({"id":"mahjong3d","v":"bd3961dbf3pb0cf00"})</script><script type="importmap">{"imports":{"./phone.js":"./phone.js?ver=b1b915ef","./serve.mjs":"./serve.mjs?ver=51d1705e","./src/ui/app-tc26-savefba3da163d.js":"./src/ui/app-tc26-savefba3da163d.js?ver=39b4aef8"}}</script><script>(function(){
 /* 雀定三国:教学打完后每一步都存在自动档,点「继续前局」回来;教学里还没有存档,就跳过序章、从这一关开头重来 */
 var G={id:'mahjong3d',where:function(){if($('#screen-title'))return null;if(!$('#screen-table'))return undefined;var s=window.__game&&window.__game.state;return s&&s.war?{w:1}:1},
 back:function(w,m){if(m.n&&$('#screen-story'))return void tap('#btn-story-skip');if($('#screen-table'))return true;if(m.n||!$('#screen-title'))return false;if(tap('#btn-continue'))return false;

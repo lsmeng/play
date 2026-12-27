@@ -13,7 +13,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 let scaleFactor=1,seconds=0,rendered=0,headroom=0,lastWall=-1
 crisp.on(()=>{if(s&&ren)resize()})
 function regulation(delta){
- if(!crisp.touch||!s.save.adaptive||s.save.low||delta<=0||document.hidden||window.freeze)return
+ if(!crisp.touch/*ps+*/||self.__ps/*ps-*/||!s.save.adaptive||s.save.low||delta<=0||document.hidden||window.freeze)return
  seconds+=delta;rendered++
  if(seconds<1.35)return
  let rate=rendered/seconds,prior=scaleFactor
@@ -28,7 +28,7 @@ function resize(){
  cam.aspect=innerWidth/innerHeight
  const ref=Math.min(phone?1.25:1.5,devicePixelRatio)
  if(s.save.low||!s.save.adaptive){scaleFactor=1;seconds=rendered=headroom=0}
- const ratio=s.save.low?.72:crisp.touch?ref*scaleFactor:crisp.ratio(ref)
+ const ratio=s.save.low/*ps+*/&&!self.__ps/*ps-*/?.72:crisp.touch?/*ps+*/(self.__ps?v=>__ps.ratio(v,0,0,0.75):Number)(/*ps-*/ref*scaleFactor/*ps+*/)/*ps-*/:crisp.ratio(ref)
  if(ren.getPixelRatio()!==ratio)ren.setPixelRatio(ratio)
  if(ren.domElement.width!==Math.floor(innerWidth*ratio)||ren.domElement.height!==Math.floor(innerHeight*ratio))ren.setSize(innerWidth,innerHeight,false)
 }

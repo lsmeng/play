@@ -118,7 +118,7 @@ export async function lighting(scene,mobile){
  ;[grain,surf,coast,dawn,storm,star,dropsTex]=await Promise.all(['grain.webp','surf.webp','lagoon.webp','dawn.webp','rain.webp','star.png','drops.png'].map(async path=>{
   let a=await loader.loadAsync(path);a.flipY=false;a.wrapS=a.wrapT=THREE.RepeatWrapping;return a
  }))
- shade=makeShadow(low?1024:3072,low?1024:3072);mirror=rtOf();rt=rtOf(1,1,low?0:4);bloom=rtOf()
+ shade=makeShadow(low?1024:3072,low?1024:3072);mirror=rtOf();rt=rtOf(1,1,low/*ps+*/&&!self.__ps/*ps-*/?0:4);bloom=rtOf()
  paint=mat(surface,{side:THREE.DoubleSide})
  sky=new THREE.Mesh(new THREE.SphereGeometry(3400,48,24),mat(()=>vec4(skyColor(normalize(P.sub(C))),1),{side:THREE.BackSide,depthWrite:false}))
  sky.renderOrder=999

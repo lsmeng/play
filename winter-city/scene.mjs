@@ -271,7 +271,7 @@ export async function setup(el,opt,par){
  if(quality!==opt.q||innerWidth!==r.domElement.clientWidth||innerHeight!==r.domElement.clientHeight||!frame){
  quality=opt.q;r.shadowMap.enabled=!!quality
  if(quality&&!gpu&&!grade){water.material=watermat;grade=film(r,water,scene,cam);watermat.needsUpdate=true}
- r.setPixelRatio(opt.q?crisp.ratio(1):.72);r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ r.setPixelRatio(opt.q/*ps+*/||self.__ps/*ps-*/?crisp.ratio(1/*ps+*/,...(self.__ps?[0,0,0.72]:[])/*ps-*/):.72);r.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
  }
  let w=weather(s)
  marker.position.copy(ward[w.flag]);marker.position.x-=4.5

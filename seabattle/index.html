@@ -89,7 +89,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"seabattle","v":"a4248137a6","own":1})</script><script type="importmap">{"imports":{"./playlog.js":"./playlog.js?ver=8af34516"}}</script><script>(function(){
+})({"id":"seabattle","v":"a4248137a6p32a596","own":1})</script><script type="importmap">{"imports":{"./playlog.js":"./playlog.js?ver=8af34516"}}</script><script>(function(){
 /* 暴风海战:替玩家按下它自己的「重开画面」 */
 var G={id:'seabattle',press:'.cardout button'};
 /* 画面丢了自己回来(relost,1225)。显卡把画布收走时:盖一句话 → 自动重开 → 接回刚才那一关。
@@ -175,7 +175,50 @@ W.crisp={touch:touch,on:function(f){fns.push(f)},ratio:function(o,px,top){var d=
  get res(){return res||1},get gpu(){return name()},get m1(){return m1()},
  get strong(){return !touch&&!(navigator.deviceMemory<=4)&&!m1()&&/apple m\d|nvidia|geforce|quadro|rtx|gtx|radeon (rx|pro)|\brx \d|\barc\b/i.test(name())},
  pin:function(v){hold=v?1e9:0;cap=1;from=null;v&&set(v)},get lo(){return lo(0)},get avg(){return avg}};
-requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script>
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)})})();</script><!--ps--><script>(function(){/* 手机清晰度(1227)。只在触屏设备上起作用,电脑上第一句就退出。
+   起步画 1.7 倍屏幕点数(屏幕自己不到就用满),真带不动才降;降了没变快就退回,过很久才再试(省电模式锁 30 帧就是这样);顺了自己升回去。
+   最低不低于游戏原来给手机的倍数 o。游戏自己的降档看 __ps.room:清晰度还有得降、或降了也没用时,先别动别的画质。 */
+var W=window;if(!matchMedia('(pointer:coarse)').matches)return;
+var TOP=1.7,C=W.crisp,F=[],o=1,low=0,full=1,used=0,res=1,mute=0,
+ L=[],acc=0,last=0,t0=0,cool=5,hold=0,wait=8,slow=0,calm=0,steps=[],deep=0,good=1,up=0,cap=1,capT=0,rest=120,changed=0,locked=0,fails=0,age=0;
+/* 画面丢过一次,自救脚本会把 devicePixelRatio 按 0.7 一档档报小:这里跟着少画 */
+function lost(){var d=W.devicePixelRatio||1,n=0;for(var i=1;i<4;i++)if(matchMedia('(min-resolution:'+(d/Math.pow(.7,i)-.02)+'dppx)').matches)n=i;return Math.pow(.7,n)}
+function lo(){return Math.min(1,(low||o)/full)}
+/* v 游戏原来要画的倍数;max 这块画布的「满倍数」(不是按屏幕点数算的才给);min 游戏原来自己最低会降到多少(给了就由这里接管,游戏自己的降档停用) */
+function ratio(v,px,max,min){v=+v;if(!(v>0)||mute)return v;var d=W.devicePixelRatio||1,m=max||d,k=m/d;
+ var T=Math.min(m,TOP*k*lost(),k*Math.sqrt(2.4e6/(innerWidth*innerHeight)));if(!used){used=1;cool=5}
+ o=v;low=min||0;full=Math.max(v,T);return Math.max(low||v,full*res)}
+function set(v){v=Math.min(1,Math.max(lo(),v));if(Math.abs(v-res)<.004)return;res=v;changed=acc=0;L=[];cool=Math.max(cool,.6);log.push([Math.round(last),+(full*res).toFixed(2)]);F.forEach(function(f){try{f()}catch(e){console.warn(e)}})}
+var log=[];
+function tick(t){requestAnimationFrame(tick);var d=t-last;last=t;if(!used||mute||document.hidden||d<=0||d>400){L=[];acc=0;return}
+ var s=d/1000;changed+=s;age+=s;hold-=s;capT-=s;if(cool>0){cool-=s;return}
+ L.push(d);acc+=d;if(acc<1500)return;
+ L.sort(function(a,b){return a-b});var n=Math.max(1,Math.ceil(L.length*.85)),m=0,i;for(i=0;i<n;i++)m+=L[i];m/=n;
+ var flat=L[L.length*.9|0]-L[L.length*.1|0]<5&&m>31&&m<36,l=lo();L=[];acc=0;avg=m;
+ if(steps.length){ /* 正在往下试 */
+  var p=steps[steps.length-1],gain=m<p.m*.92;
+  if(m<=24){cap=1;steps.forEach(function(x){cap=Math.min(cap,x.r*.97)});cap=Math.max(cap,res);capT=age<30?12:rest;steps=[];slow=0;return}
+  steps.push({m:m,r:res});
+  if(res>l+.004&&(gain||!deep)){if(!gain)deep=1;return set(res*(gain?Math.max(.6,Math.min(.88,Math.sqrt(16/m))):.7))}
+  /* 到底了,或降了两回都没快:回到「一样快里最清楚」的那一档,很久不再试 */
+  var best=res;steps.forEach(function(x){if(x.m<=m*1.08)best=Math.max(best,x.r)});var t=best>=steps[0].r-.004;
+  steps=[];slow=0;fails++;locked=t&&flat?1:0;hold=locked?600:Math.min(900,120*Math.pow(2,fails-1));return set(best)}
+ if(m>24){calm=0;if(++slow<2&&!up)return;
+  if(up){up=0;slow=0;cap=good;rest=Math.min(900,rest*2);capT=rest;wait=Math.min(60,wait*1.5);return set(good)} /* 刚升的这一档带不动:退回上一档,更久才再试 */
+  if(hold>0||res<=l+.004)return;
+  steps=[{m:m,r:res}];deep=0;set(res*Math.max(.6,Math.min(.88,Math.sqrt(16/m))))}
+ else{slow=0;if(m<18.6){locked=0;calm+=1.5;if(capT<=0)cap=1;if(calm>=wait){up=0;if(res<cap-.004){calm=0;good=res;set(Math.min(cap,res*1.16));up=1}}}else calm=0}}
+var avg=16;
+W.__ps={ratio:ratio,on:function(f){F.push(f)},log:log,
+ get res(){return res},get avg(){return avg},get now(){return full*res},get lo(){return lo()},get old(){return Math.min(1,o/full)},
+ set mute(v){mute=v;cool=5},pin:function(v){hold=1e9;cap=v;res=-1;set(v)},
+ /* 真:清晰度还没降到头,或刚改过、或锁 30 帧。顺了二十秒以上也放开,好让游戏自己升回别的画质 */
+ /* 游戏在手机上关掉的抗锯齿:清晰度还没降到底时开着,到了底(最弱的手机)就跟线上一样不开 */
+ get aa(){return res>=1||res>lo()+.01},
+ get room(){return !!used&&(changed<4||locked>0&&hold>0||(res>lo()+.004&&!(hold>0)&&calm<20))}};
+if(C){var on=C.on;C.ratio=ratio;C.on=function(f){F.push(f);on&&on(f)};Object.defineProperty(C,'res',{configurable:true,get:function(){return res}})}
+requestAnimationFrame(function(t){last=t;requestAnimationFrame(tick)});
+})()</script><!--/ps-->
 <script src="./playlog.js?ver=8af34516" data-game="暴风海战|Stormguns" data-ver="1226版|1226"></script>
 <script>(function(){var t=self.__web={done:0,raw:0,live:{},n:0,fail:0,up:!1,main:3296239},A=145e5,j=139e5,b=self.fetch.bind(self),E=new URLSearchParams(location.search);self.SG_BASE=new URL("./vfe630aec/",document.baseURI).href;var S={};try{S=JSON.parse(localStorage.getItem("sg.settings"))||{}}catch{}t.lang=(navigator.languages&&navigator.languages.length?[].slice.call(navigator.languages):[navigator.language||"zh"]).some(function(e){return/^zh/i.test(e)})?"zh":"en";var v=function(){var e=self.G&&G.ui&&G.ui.i18n;return e?e.lang:(E.get("lang")||S.lang||t.lang)==="en"?"en":"zh"},D={load:["正在载入","Loading"],rig:["正在起锚……","Weighing anchor…"],bad:["网断了,这一段没载下来。已经载好的不用重来。","The connection dropped, so this part did not load. What is already here stays."],go:["再试一次","Try again"],gl:["这台机器的浏览器画不了三维画面。换新版的 Chrome、Edge 或 Safari 打开,或者在浏览器设置里打开「图形加速」。","This browser cannot draw 3D pictures. Try a current Chrome, Edge or Safari, or turn on graphics acceleration in its settings."],err:["游戏没能打开。刷新一次多半就好,存档还在。","The game did not start. Reloading usually fixes it, and your save is safe."],re:["刷新","Reload"],turn:["手机横过来玩","Turn your phone sideways"],turn2:["横着放,船两边的炮和海面才看得全。","Held sideways, you can see the sea and the guns on both sides."],stay:["就这样玩","Play it upright"]},c=t.w=function(e){return D[e][v()==="en"?1:0].replace(/,/g,v()==="en"?",":"，")};document.documentElement.lang=v()==="en"?"en":"zh-CN",document.title=v()==="en"?"Stormguns":"暴风海战";var L=function(e){return new Promise(function(n){setTimeout(n,e)})},x=function(e){return(e/1048576).toFixed(1)+" MB"};function T(e,n,o,i){var a=document.createElement("div");a.className="wplate "+e,a.setAttribute("role","alertdialog");var u=document.createElement("div"),r=document.createElement("p");if(r.textContent=n,u.append(r),o){var s=document.createElement("small");s.textContent=o,u.append(s)}return new Promise(function(y){if(i){var l=document.createElement("button");l.type="button",l.textContent=i,l.onclick=function(f){f.stopPropagation(),a.remove(),y()},u.append(l),t.shut=l.onclick}["pointerdown","pointerup","touchstart","keydown","click"].forEach(function(f){a.addEventListener(f,function(C){C.stopPropagation()})}),a.append(u),(document.body||document.documentElement).append(a),l&&l.focus(),t.plate=a})}var p=null;function I(){if(p)return p;var e=function(){t.shut&&t.shut({stopPropagation:function(){}})};return addEventListener("online",e),p=T("bad",c("bad"),"",c("go")).then(function(){removeEventListener("online",e),p=null})}async function H(e,n,o){var i=new AbortController,a,u=function(){clearTimeout(a),a=setTimeout(function(){i.abort()},25e3)};u();try{var r=await b(e,Object.assign({},n,{signal:i.signal}));if(r.status>=500||r.status===429||r.status===404)throw new Error("http "+r.status);if(!r.ok)return r;var s=+r.headers.get("content-length")||0,y=r.headers.get("content-encoding"),l=r.headers.get("content-type")||"",f=y?s&&t.main?s/t.main:.3:1,C=t.live[o]={got:0,all:s},d=[],m=0;if(r.body)for(var $=r.body.getReader();;){var R=await $.read();if(R.done)break;d.push(R.value),m+=R.value.length,C.got=m*f,u()}else d=[new Uint8Array(await r.arrayBuffer())],m=d[0].length;if(s&&!y&&m<s)throw new Error("short");return t.done+=m*f,/\.bin$/.test(e)&&d[0]&&d[0][0]===31&&d[0][1]===139?new Response(await new Response(new Blob(d).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(),{status:200}):new Response(new Blob(d,{type:l}),{status:200,headers:{"content-type":l}})}finally{clearTimeout(a),delete t.live[o]}}async function g(e,n){for(var o=++t.n,i=0;;i++)try{return await H(e,n,o)}catch(a){t.fail++,t.why=e+" "+a.message,i%4===3?await I():await L([300,1200,3e3][i%4])}}t.get=g;var M;t.later=new Promise(function(e){M=e}),t.playing=function(){t.on=!0,setTimeout(M,4e3)},self.fetch=function(e,n){var o=typeof e=="string"?e:e instanceof URL?e.href:e.url,i=n&&n.method||typeof e=="object"&&e.method||"GET",a;try{a=new URL(o,document.baseURI)}catch{return b(e,n)}return i!=="GET"||a.href.indexOf(self.SG_BASE)!==0?b(e,n):/hand\.bin$/.test(a.pathname)?t.later.then(function(){return g(a.href)}):g(a.href,/\/audio\//.test(a.pathname)?{priority:"low"}:{priority:"high"})},t.bytes=function(){var e=0;for(var n in t.live)e+=t.live[n].got;return t.done+e};var w=0,_=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&Math.min(screen.width,screen.height)<820,N=_||/^(low|med)$/.test(E.get("q")||S.quality||""),B=N?j:A,P=0,U=-1,z=setInterval(function(){var e=document.getElementById("boot");if(!e||!e.dataset.w){t.up&&clearInterval(z);return}var n=t.bytes(),o=Math.min(97,n/B*97);w=Math.max(w,o),P=n===U?P+1:0,U=n,e.querySelector("i").style.width=w.toFixed(1)+"%",e.querySelector("p").textContent=P>4&&!Object.keys(t.live).length&&w>60?c("rig"):c("load")+"  "+x(n)+(n<B?" / "+x(B):"")},120),O=0,h=0;if(t.sea=function(e,n){n&&(O=t.bytes(),h=0);var o=0;for(var i in t.live)o+=Math.max(0,t.live[i].all-t.live[i].got);var a=t.bytes()-O;(o>0||h>0)&&(h=Math.max(h,Math.min(.97,a/(a+o+4e5))),e.progress(h,null))},t.boot=async function(e){var n=document.createElement("canvas").getContext("webgl2");if(!n){for(var o=0;o<3&&!n;o++)await L(1500),n=document.createElement("canvas").getContext("webgl2");if(!n){t.dead("gl");return}}var i=n.getExtension("WEBGL_lose_context");i&&i.loseContext(),["mincho","fangsong","gothic","oldstandard","oldstandard-bold"].forEach(function(r){g(self.SG_BASE+"assets/fonts/"+r+".woff2")});var a=self.SG_BASE+e;for(await g(a);;){var u=await new Promise(function(r){var s=document.createElement("script");s.type="module",s.src=a,s.onload=function(){r(!0)},s.onerror=function(){r(!1)},document.head.append(s)});if(u)return;await I(),location.reload(),await new Promise(function(){})}},t.dead=function(e){clearInterval(z);var n=document.getElementById("boot");n&&n.remove(),T("dead",c(e),"",e==="gl"?"":c("re")).then(function(){location.reload()})},_&&E.get("upright")!=="1"){var W=!1,k=function(){var e=innerHeight>innerWidth,n=document.querySelector(".wplate.turn");e&&!n&&!W?T("turn",c("turn"),c("turn2"),c("stay")).then(function(){W=!0}):!e&&n&&n.remove()};document.addEventListener("DOMContentLoaded",k),addEventListener("resize",k)}})();</script><style id="phone-1227">@media(pointer:coarse){.is-touch.is-phone:not(.is-portrait):not(:has(.hud.ctl-mortar)) .fm .cq{bottom:auto;top:78px;left:calc(50% + 26px);width:max-content;max-width:470px;transform:translateX(-50%) scale(.88);transform-origin:50% 0}.is-touch.is-phone:not(.is-portrait):not(:has(.hud.ctl-mortar)) .fm .cq p{max-width:210px;white-space:normal}.is-phone button.mi{text-shadow:0 0 2px #03100d,0 0 3px #03100d,0 1px 6px #03100d,0 0 14px #03100dcc}.is-phone:has(.screen.ask) .fm .cq{visibility:hidden}}</style>
 </head>

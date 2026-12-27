@@ -20,7 +20,7 @@ export async function init(q){
  let ratio
  function resize(){
  ratio=innerWidth/innerHeight;camera.aspect=ratio;camera.updateProjectionMatrix()
- renderer.setPixelRatio(low?min(1.45,devicePixelRatio):crisp.ratio(min(1.5,devicePixelRatio)))
+ renderer.setPixelRatio(low?/*ps+*/(self.__ps?v=>__ps.ratio(v):Number)(/*ps-*/min(1.45,devicePixelRatio)/*ps+*/)/*ps-*/:crisp.ratio(min(1.5,devicePixelRatio)))
  renderer.setSize(innerWidth,innerHeight)
  }
  window.addEventListener('resize',resize);crisp.on(resize);resize()

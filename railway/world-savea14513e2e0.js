@@ -136,7 +136,7 @@ crisp.on(()=>{width=0})
 export function draw(s,time,style,id,focus,preview,delta){
  if(width!==innerWidth||height!==innerHeight){
   width=innerWidth;height=innerHeight
-  let factor=low?Math.min(1.3,850/Math.max(width,height)):crisp.ratio(Math.min(devicePixelRatio,1920/width,1080/height))
+  let factor=low?/*ps+*/(self.__ps?v=>__ps.ratio(v):Number)(/*ps-*/Math.min(1.3,850/Math.max(width,height))/*ps+*/)/*ps-*/:crisp.ratio(Math.min(devicePixelRatio,1920/width,1080/height))
   R.setSize(Math.round(width*factor),Math.round(height*factor),false);resize(canvas.width,canvas.height)
   cam.aspect=width/height
  }

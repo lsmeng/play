@@ -75,7 +75,7 @@ const room=cabinet(scene),desk=setScene(scene,r,mobile),render=lens(r,mobile)
 const events=incidents(scene)
 let ox=0,oy=0,vw=0,vh=0
 let tall=false,travel=null,impact=-1,kick=0,stats
-function sharp(){let o=Math.min(db.quality===1?.68:devicePixelRatio,(mobile?1.5:2),Math.sqrt((db.quality===2?39e5:mobile?9e5:29e5)/(innerWidth*innerHeight)));r.setPixelRatio(db.quality===1||mobile?o:crisp.ratio(o))}
+function sharp(){let o=Math.min(db.quality===1?.68:devicePixelRatio,(mobile?1.5:2),Math.sqrt((db.quality===2?39e5:mobile?9e5:29e5)/(innerWidth*innerHeight)));r.setPixelRatio(db.quality===1||mobile?/*ps+*/(self.__ps?v=>__ps.ratio(v):Number)(/*ps-*/o/*ps+*/)/*ps-*/:crisp.ratio(o))}
 crisp.on(sharp)
 function resize(){
  let w=innerWidth,h=innerHeight;tall=w/h<1.13
