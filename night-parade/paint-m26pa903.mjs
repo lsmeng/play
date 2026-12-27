@@ -517,5 +517,5 @@ export function paint(q,v,g,W,H,time,title,settings,scene){
  }
  hint=s
  }
- lines(hint,W/2,H-(settings.touch?compact?118:102:3.78*clamp(min(W*.0142,H*.0246),14,28)*(settings.large?1.25:1)+16),24*B*F,pale,W-(settings.touch&&!compact?330:24))
+ lines(hint,W/2,H-(settings.touch?compact?118:H<540?50:102:3.78*clamp(min(W*.0142,H*.0246),14,28)*(settings.large?1.25:1)+16),24*B*F,pale,W-(settings.touch&&!compact?330:24))
 }

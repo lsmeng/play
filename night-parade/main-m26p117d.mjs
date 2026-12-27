@@ -1,8 +1,8 @@
 import {print as emblem,relic} from './prints.mjs'
-import {renderer} from './art-m26.mjs'
+import {renderer} from './art-m26pf33a.mjs'
 import {tick,start,choose,items,arts,fusions,dt,clamp,brief,fuse,foes,odds,plan} from './core-m26.mjs'
 import {portal} from './portal-m26.mjs'
-import {paint} from './paint-m26.mjs'
+import {paint} from './paint-m26pa903.mjs'
 import {pilot} from './pilot-m26.mjs'
 import {nights,trophies,fieldNotes} from './book-m26.mjs'
 import {audio} from './sound.mjs'
@@ -15,7 +15,8 @@ function write(k,o){try{portal.save('np2'+k,JSON.stringify(o))}catch{storage=fal
 // Any Chinese entry in the browser's list means Chinese. A saved choice always wins.
 const chinese=(navigator.languages?.length?navigator.languages:[navigator.language||'']).some(l=>/^zh/i.test(l))
 const touch=matchMedia('(pointer:coarse)').matches
-let config={vol:6,low:touch,large:false,cb:false,quiet:false,en:!chinese,keys:['W','A','S','D','Space','J'],slot:0,touch,...read('prefs')}
+let config={vol:6,low:false,large:false,cb:false,quiet:false,en:!chinese,keys:['W','A','S','D','Space','J'],slot:0,touch,...read('prefs')}
+if(touch&&!config.hd){config.low=false;config.hd=1}   // 旧档里的「轻量」是以前替手机选的,改一次
 config.keys.forEach((k,i)=>{if(k.startsWith('Arrow'))config.keys[i]=['W','A','S','D','Space','J'].find(x=>!config.keys.includes(x))})
 let L=+config.en,T=(a,b)=>L?b:a,aud=audio(config,mute),save,g=start(),screen='title',back='title',night=0,kit=0,mode=0
 let v,W,H,queue=[],held={},stick={},aim={},mouse=null,shown=0,over=0,gain=0,slow=0,frames=0,trim=1,last=0,carry=0,focus=-1,bind=-1,folio=0,pad={},padState=[],page=0
@@ -135,7 +136,7 @@ function show(k){
  return B((config.touch?'':'<kbd>'+(i+1)+'</kbd>')+(suits?'<b class="suits">'+T('合','Fits')+'</b>':'')+relic(id)+'<h3>'+a[L]+' <em>'+'◆'.repeat(n+1)+'</em></h3><p'+(fused?' class="fuse"':'')+'>'+(fused?pair[2+L]+T(' ',': ')+fuse[f][L]:brief[id][L])+'</p>',()=>{choose(g,i);snap();show('game')},suits?'suited':'')
  }).join('')+'</div>')
  }else if(k==='pause'){
- h=panel(nights[g.n][L]+' '+clock(g.t),phrase(storage?T('已记下此刻','Checkpoint saved'):T('存档不可用','Storage unavailable'))+row(B(T('继续','Continue'),()=>show('game'),'main')+menu(T('调校','Settings'),'settings')+menu(T('法器谱','Relics'),'guide')+B(T('重开','Retry'),()=>begin(g.n,g.mode,g.kit))+titleBtn())+row(B(T('复制试玩记录','Copy playtest log'),()=>told('open')))+phrase(T('P 或 Esc 继续。手柄：左摇杆移动，A 冲刺，X 扇风','P or Esc to resume • Gamepad: stick, A dash, X fan')))
+ h=panel(nights[g.n][L]+' '+clock(g.t),phrase(storage?T('已记下此刻','Checkpoint saved'):T('存档不可用','Storage unavailable'))+row(B(T('继续','Continue'),()=>show('game'),'main')+menu(T('调校','Settings'),'settings')+menu(T('法器谱','Relics'),'guide')+B(T('重开','Retry'),()=>begin(g.n,g.mode,g.kit))+titleBtn())+row(B(T('复制试玩记录','Copy playtest log'),()=>told('open')))+(config.touch?'':phrase(T('P 或 Esc 继续。手柄：左摇杆移动，A 冲刺，X 扇风','P or Esc to resume • Gamepad: stick, A dash, X fan'))))
  }else if(k==='guide'){
  h=panel(T('法器谱','Relics'),phrase(g.art>=0?arts[g.art][L]+' · '+arts[g.art][L+2]:T('首融后，爆燃、传雷、碎玉、回响或引灯可破王甲八秒','After fusion, oil blasts, arcs, Shatter, Resonance or Wisp expose the last king for 8s'))+list(items.map((a,i)=>'<div class="entry win">'+relic(i)+a[L]+' '+g.bag[i]+'<br><small>'+a[L+2]+'</small></div>').join(''))+fusions.map(([i,j,...s])=>phrase(items[i][L]+' + '+items[j][L]+'  /  '+s[L]+'　'+s[L+2])).join('')+row(exit()))
  }else if(k==='result'){
@@ -155,7 +156,7 @@ function show(k){
  let update=fn=>()=>{fn();write('prefs',config);resize();show(k)}
  let toggle=(s,label,on=T('开','On'),off=T('关','Off'))=>B(label+' <small>'+(config[s]?on:off)+'</small>',update(()=>config[s]=!config[s]))
  h=panel(T('调校','Settings'),list(toggle('low',T('画质','Graphics'),T('轻量','Low'),T('精细','High'))+toggle('large',T('大字幕','Large text'))+toggle('cb',T('色弱警示','Contrast'))+toggle('quiet',T('减少晃动','Reduce shake'))+toggle('touch',T('触控','Touch'))+toggle('en','语言', 'English','中文'))+row(B('−',update(()=>config.vol=Math.max(0,config.vol-1)))+T('音量 ','Sound ')+config.vol+B('+',update(()=>config.vol=Math.min(10,config.vol+1))))+
- phrase(T('方向键固定移动，改键请用其他键','Arrow keys always move. Bind other keys.'))+row(config.keys.map((s,i)=>B((T(['上','左','下','右','踏','风'],['Up','Left','Down','Right','Dash','Fan'])[i])+' '+(bind===i?'…':s),()=>{bind=i;show(k)})).join(''))+row(exit()))
+ (config.touch?'':phrase(T('方向键固定移动，改键请用其他键','Arrow keys always move. Bind other keys.'))+row(config.keys.map((s,i)=>B((T(['上','左','下','右','踏','风'],['Up','Left','Down','Right','Dash','Fan'])[i])+' '+(bind===i?'…':s),()=>{bind=i;show(k)})).join('')))+row(exit()))
  }else if(k==='slots'){
  h=panel(T('灯簿','Slots'),[0,1,2].map(i=>{let a=read(i);return row(B('0'+(1+i)+'　'+(a?a.stars.filter(Boolean).length+'/12　'+(a.run?nights[a.run.n][L]+' '+clock(a.run.t):''):T('空白','Empty')),()=>{config.slot=i;write('prefs',config);load();kit=0;show('title')},config.slot===i?'main':''))}).join('')+row(exit()))
  }else if(k==='journal'){
@@ -175,7 +176,7 @@ function activate(btn){if(!btn||btn.disabled)return
  // A card or a button that has only just appeared is never what the player was aiming at.
  if((screen==='draft'||screen==='result')&&Date.now()-shown<320)return
  aud.wake();aud.tap();queue[btn.dataset.i]?.()}
-ui.onclick=e=>activate(e.target.closest('button'))
+ui.onclick=e=>{const b=e.target.closest('button');if(b&&b.classList.contains('touch')&&e.detail!==0&&Date.now()-tapped<900)return;activate(b)}
 function navigate(d){
  let all=[...ui.querySelectorAll('button:not(:disabled)')];if(!all.length)return
  all[focus]?.classList.remove('focus');focus=focus<0?0:(focus+d+all.length)%all.length
@@ -207,21 +208,28 @@ onkeyup=e=>delete held[keyName(e)]
 oncontextmenu=e=>e.preventDefault()
 onblur=()=>{held={};mouse=null}
 // Mouse: hold to walk towards the pointer, click to fan at it, right button to dash. Touch: drag is the stick.
+let tapped=0
 onpointerdown=e=>{
  aud.wake()
+ const pb=screen==='game'&&e.pointerType==='touch'&&e.target.closest?.('button');if(pb&&pb.classList.contains('touch')){tapped=Date.now();activate(pb);return}
+ if(pb&&stick.id!=null){activate(pb);return}   // 按着摇杆时点暂停
  if(e.pointerType==='touch'&&!config.touch){config.touch=true;if(screen==='game')show('game')}
  if(screen!=='game'||e.target.closest('button'))return
  if(e.button===2){held.tapDash=true;return}
- if(e.pointerType==='touch'||config.touch&&e.pointerType!=='mouse')stick={x:e.clientX,z:e.clientY,id:e.pointerId}
+ if(e.pointerType==='touch'||config.touch&&e.pointerType!=='mouse'){
+ if(stick.id!=null)return
+ stick={x:e.clientX,z:e.clientY,id:e.pointerId}
+ const j=ui.querySelector('.joy');if(j){j.style.left=clamp(e.clientX-34,4,W-72)+'px';j.style.bottom='auto';j.style.top=clamp(e.clientY-34,4,H-72)+'px';j.classList.add('on')}
+ }
  else mouse={x:e.clientX,z:e.clientY,id:e.pointerId,at:Date.now()}
 }
 onpointermove=e=>{
  if(mouse&&mouse.id===e.pointerId){mouse.x=e.clientX;mouse.z=e.clientY}
- if(stick.id===e.pointerId){let x=e.clientX-stick.x,z=e.clientY-stick.z;stick.ax=x/36;stick.az=z/36
+ if(stick.id===e.pointerId){let x=e.clientX-stick.x,z=e.clientY-stick.z;const far=Math.hypot(x,z);if(far>46){stick.x+=x*(1-46/far);stick.z+=z*(1-46/far);x*=46/far;z*=46/far}stick.ax=x/36;stick.az=z/36
  let el=ui.querySelector('.joy i');if(el)el.style.transform='translate('+clamp(x,-24,24)+'px,'+clamp(z,-24,24)+'px)'}
 }
 onpointerup=onpointercancel=e=>{
- if(stick.id===e.pointerId){stick={};let el=ui.querySelector('.joy i');if(el)el.style.transform=''}
+ if(stick.id===e.pointerId){stick={};let el=ui.querySelector('.joy i');if(el){el.style.transform='';const j=el.parentNode;j.style.cssText='';j.classList.remove('on')}}
  if(mouse&&mouse.id===e.pointerId&&e.button!==2){
  if(Date.now()-mouse.at<200){let [x,y]=v.project(g.x,0,g.z);aim={ax:e.clientX-x,az:(e.clientY-y)*1.39};held.tapFan=true}
  mouse=null
@@ -248,10 +256,11 @@ function input(){
 function resize(){
  W=innerWidth;H=innerHeight
  // Keep the 3D buffer native. The translucent effects are painted once per logic tick.
- const scale=config.low||crisp.touch?Math.min(1,(config.low?870:1200)/W):Math.max(Math.min(1,1200/W),Math.min(devicePixelRatio,2400/W)*crisp.res)
+ const hd=crisp.touch&&!config.low?Math.max(.69,Math.min(devicePixelRatio||1,1.7)*fit):0
+ const scale=hd?Math.min(1.5,Math.max(1,hd)):config.low||crisp.touch?Math.min(1,(config.low?870:1200)/W):Math.max(Math.min(1,1200/W),Math.min(devicePixelRatio,2400/W)*crisp.res)
  ink.width=Math.round(W*scale);ink.height=Math.round(H*scale)
  q.setTransform(ink.width/W,0,0,ink.height/H,0,0);paintFrame=-1
- v.resize(W,H,config.low||crisp.touch?(config.low?.69:1)*trim*(qa&&+params.get('px')||1):qa&&+params.get('px')||crisp.ratio(1))
+ v.resize(W,H,hd?(qa&&+params.get('px')||hd):config.low||crisp.touch?(config.low?.69:1)*trim*(qa&&+params.get('px')||1):qa&&+params.get('px')||crisp.ratio(1))
 }
 function render(t,title=['title','intro','map','slots','credits','feats','journal'].includes(screen)||screen==='settings'&&back==='title'){
  v.draw(g,t,title,!config.quiet&&g.hit?Math.sin(t*85)*g.hit*.46:0,config.cb)
@@ -289,7 +298,23 @@ function interpolate(time){
 let skills=[]
 let manual=false
 // Two slow seconds in a row on a weak laptop: draw the 3D layer a little smaller, twice at most.
+let fit=1,ph={L:[],t:0,hold:0,calm:0,wait:6,was:null,top:null,up:false}
+function phone(ms){
+ // 手机:每一秒半看一次帧时(最差的 15% 不算)
+ if(ms>250||document.hidden)return
+ const a=ph,lo=.69/Math.min(devicePixelRatio||1,1.7),back=s=>{fit=s;a.hold=60;a.top=null;resize()}
+ a.hold=Math.max(0,a.hold-ms*.001);a.t+=ms;a.L.push(ms);if(a.t<1500)return
+ const k=a.L.sort((x,y)=>x-y).slice(0,Math.max(1,Math.ceil(a.L.length*.85))),m=k.reduce((x,y)=>x+y,0)/k.length,w=a.was
+ a.L=[];a.t=0;a.was=null
+ if(w&&m>24&&m>w.m*.93)return back(w.s)
+ if(a.top&&m>24&&fit<=lo+.001&&m>a.top.m*.75)return back(a.top.s)
+ if(m>24){a.calm=0
+  if(a.hold<=0&&fit>lo+.001){a.was={m,s:fit};a.top??=a.was;if(a.up)a.wait=Math.min(90,a.wait*2);a.up=false;fit=Math.max(lo,fit*Math.max(.7,Math.min(.86,Math.sqrt(16.5/m))));resize()}
+ }else if(m<18.5&&fit<1){a.calm+=1.5;if(a.calm>=a.wait){a.calm=0;a.up=true;a.top=null;fit=Math.min(1,fit*1.16);resize()}}
+ else a.calm=0
+}
 function pace(ms){
+ if(crisp.touch&&!config.low)return phone(ms)
  if(!crisp.touch&&!config.low)return
  slow+=ms;frames++
  if(slow<2000)return
