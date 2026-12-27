@@ -1,0 +1,20 @@
+{
+ "description": "十夜华容",
+ "compileType": "game",
+ "appid": "",
+ "projectname": "shiye-huarong",
+ "libVersion": "3.7.0",
+ "setting": {
+  "urlCheck": true,
+  "es6": false,
+  "enhance": false,
+  "postcss": false,
+  "minified": false,
+  "uploadWithSourceMap": false,
+  "ignoreUploadUnusedFiles": false
+ },
+ "packOptions": {
+  "ignore": [],
+  "include": []
+ }
+}
