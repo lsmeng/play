@@ -98,7 +98,7 @@ function show(m,sel=0){
  lead=false;leadAt=0;seek=-1;grab=null
  if(m==='walk'){hud(true);return}
  if(m==='first'){
- ui.innerHTML='<div class=top><button data-act="skip">'+L('跳过|Skip')+'</button><button data-act="pause">Ⅱ</button></div><svg class=hand viewBox="0 0 40 48"><path d="M14 45 C8 38 3 31 2 27 C2 23 6 23 8 26 L12 31 V7 C12 2 18 2 18 7 V21 C18 17 24 17 24 21 V23 C24 19 30 20 30 24 V26 C30 22 36 23 36 27 V34 C36 40 33 42 32 45 Z"/></svg><div class=cue><span>'+L('拖动灯，让影子落进花心|Drag the lamp. Drop the shadow into the flower.')+'</span></div><h1>'+L('沙海藏经|The Hidden Archive')+'</h1>'
+ ui.innerHTML='<div class=top><button data-act="skip">'+L('跳过|Skip')+'</button><button data-act="pause">Ⅱ</button></div><svg class=hand viewBox="0 0 40 48"><path d="M14 45 C8 38 3 31 2 27 C2 23 6 23 8 26 L12 31 V7 C12 2 18 2 18 7 V21 C18 17 24 17 24 21 V23 C24 19 30 20 30 24 V26 C30 22 36 23 36 27 V34 C36 40 33 42 32 45 Z"/></svg><div class=cue><span>'+L('向右拖灯，让影子的圆头落在花心|Drag right. Put the round shadow tip in the flower.')+'</span></div><h1>'+L('沙海藏经|The Hidden Archive')+'</h1>'
  hand=ui.querySelector('.hand');if(g.first.t>=0)ui.classList.add('done');return}
  let html='',l=g.level,b=(label,fn,off=false)=>'<button data-i="'+(buttons.push(fn)-1)+'" '+(off?'disabled':'')+'>'+L(label)+'</button>',h=t=>'<h2>'+L(t)+'</h2>',p=t=>'<p>'+say(L(t))+'</p>',small=t=>'<small>'+say(L(t))+'</small>',ret=()=>b('返回|Back',back),menu=t=>()=>{dest=m;show(t)}
  if(m==='title'){

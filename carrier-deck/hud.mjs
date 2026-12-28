@@ -226,7 +226,7 @@ export function hud(cv,g,world){
   }
  }
  if(p&&tutor){
-  let txt=p.i===0?(p.loc==='bay'&&!p.job?'点 E，把 101 号升上来|Tap E to bring up 101':p.job?.kind==='launch'?'101 号离舰，下一架要落|101 is away. One more coming in':p.loc==='C'||p.loc==='D'?'指针进入亮段时点放飞|Hit Fire while the needle is in the green':['C','D'].includes(p.job?.to)?'正往弹射器去|On its way to the catapult':p.f||p.job?.kind==='fuel'?'点 C 或 D，去弹射器|Tap C or D for a catapult':p.job?'点 F 加油，不用等它停稳|Tap F for fuel. No need to wait':'点 F 加油|Tap F for fuel'):p.home?'点 E 入库|Tap E to send it below':p.extra?'急件要挂弹，再上轨放飞|Arm express cargo and launch':p.i<4?'点下方换机。油弹齐备才能放飞|Select below. Fuel and arm first':p.i<7?'冲突时点 H 让路，支援可延时|Use H as a buffer. Assist buys time':'用计划暂停下令，抢救低油机|Plan orders to save low fuel flights'
+  let txt=p.i===0?(p.loc==='bay'&&!p.job?'点甲板左下 E 升起 101|Tap deck lift E at lower left for 101':p.job?.kind==='launch'?'101 号离舰，下一架要落|101 is away. One more coming in':p.loc==='C'||p.loc==='D'?'指针进入亮段时点放飞|Hit Fire while the needle is in the green':['C','D'].includes(p.job?.to)?'正往弹射器去|On its way to the catapult':p.f||p.job?.kind==='fuel'?'点 C 或 D，去弹射器|Tap C or D for a catapult':p.job?'点 F 加油，不用等它停稳|Tap F for fuel. No need to wait':'点 F 加油|Tap F for fuel'):p.home?'点 E 入库|Tap E to send it below':p.extra?'急件要挂弹，再上轨放飞|Arm express cargo and launch':p.i<4?'下方选机，再点 F 加油、A 挂弹|Pick below. F fuel, A arms before launch':p.i<7?'冲突时点 H 让路，支援可延时|Use H as a buffer. Assist buys time':'用计划暂停下令，抢救低油机|Plan orders to save low fuel flights'
   if(p.home&&p.job?.to==='E')txt='正在入库，跑道空出来了|Going below. The strip is free'
   if(p.home&&p.job?.kind==='land')txt='点 E，落稳就送回机库|Tap E to send it below after landing'
   if(p.loc==='air'&&!p.job)txt='它的油在掉，点 R 让它降落|It is burning fuel. Tap R to land it'

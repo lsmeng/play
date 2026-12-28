@@ -428,7 +428,7 @@ connect(on=>{halted=on;sound.sleep(on);if(on&&page==='run')show('pause');if(!on)
 onblur=()=>{gest.release();if(page==='run'&&!test)show('pause')}
 function resize(){
  camera.aspect=innerWidth/innerHeight
- const k=scale===1&&!mobile?crisp.ratio(1):scale
+ const k=/*auto27+*/self.__pa?__pa.ratio(1):/*auto27-*/scale===1&&!mobile?crisp.ratio(1):scale
  renderer.setSize(Math.round(innerWidth*k),Math.round(innerHeight*k),false)
 }
 crisp.on(resize)
@@ -441,7 +441,7 @@ function frame(t){
  if(warm>0&&page==='run'){warm--;elapsed=0}
  advance(elapsed,buttons?p=>({...live(p),...buttons}):null);draw()
  if(++frames===100){
-  if(mobile&&!o.quality&&minT&&page==='run'){let ms=(t-minT)/100,b=before;before=null;hold--
+  if(mobile&&/*auto27+*/!self.__pa&&/*auto27-*/!o.quality&&minT&&page==='run'){let ms=(t-minT)/100,b=before;before=null;hold--
    window.__ms=ms
    if(b&&ms>b.ms*.93){scale=b.s;hold=14;resize()}   // 降了也没变快,说明不是画面太大,退回去
    else if(ms>24&&scale>.65&&hold<0){before={ms,s:scale};scale=Math.max(.62,scale*(ms>32?.72:.85));roomy=0;tried++;resize()}

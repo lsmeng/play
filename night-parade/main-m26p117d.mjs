@@ -256,7 +256,7 @@ function input(){
 function resize(){
  W=innerWidth;H=innerHeight
  // Keep the 3D buffer native. The translucent effects are painted once per logic tick.
- const hd=crisp.touch&&!config.low?Math.max(.69,Math.min(devicePixelRatio||1,1.7)*fit):0
+ const hd=/*auto27+*/self.__pa?__pa.ratio(1):/*auto27-*/crisp.touch&&!config.low?Math.max(.69,Math.min(devicePixelRatio||1,1.7)*fit):0
  const scale=hd?Math.min(1.5,Math.max(1,hd)):config.low||crisp.touch?Math.min(1,(config.low?870:1200)/W):Math.max(Math.min(1,1200/W),Math.min(devicePixelRatio,2400/W)*crisp.res)
  ink.width=Math.round(W*scale);ink.height=Math.round(H*scale)
  q.setTransform(ink.width/W,0,0,ink.height/H,0,0);paintFrame=-1
