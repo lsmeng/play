@@ -159,6 +159,13 @@ setInterval(function(){if(!gone&&(!was||!was.back||was.done))at=here()},1000);
 <link rel="stylesheet" href="./src/ui/styles.css?ver=73801de8">
 <link rel="stylesheet" href="./src/ui/court.css?ver=31d144c8">
 <link rel="stylesheet" href="./src/ui/chronicle.css?ver=21fb0eb3"><link rel="stylesheet" href="./src/ui/first.css?v=f60a&ver=90b5bda3"><link rel="stylesheet" href="phone.css?ver=63031aae" media="(pointer:coarse)">
+<style media="(pointer:coarse) and (orientation:landscape)">
+body.landscape #screen-table #skip-shot{top:4px;min-width:100px;min-height:80px;font-size:24px}
+body.landscape #screen-table #tech{min-width:80px;min-height:80px;font-size:23px}
+body.landscape #screen-table .btns .btn{min-height:80px}
+body.landscape :is(#cancelTech,#useTech).btn{font-size:24px!important;min-height:80px;min-width:112px}
+body.landscape :has(>#cancelTech)>p{font-size:22px;line-height:1.2}
+</style>
 </head>
 <body><!--share-img--><img src="../share/mahjong3d-s.jpg?v=cc62a8be" alt="" aria-hidden="true" width="400" height="400" fetchpriority="low" decoding="async" style="all:initial;position:absolute;left:-9999px;top:0;width:400px;height:400px;pointer-events:none"><!--/share-img-->
 <div id="stage">

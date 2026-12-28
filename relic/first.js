@@ -7,7 +7,7 @@ export function lines(i,won,L){
  if(i===0)return won?
   '<small>'+L('遗物监测局|RELIC BUREAU')+'</small><h2>'+L('回潮档案|The Returning Tide')+'</h2><p>'+L('今晚是我第一次值夜。<br>三年前的交班簿上，为什么有我的签名？|My first night here. Why is my name in a log signed three years ago?')+'</p>':
   '<p>'+L('转动外圈，让玉星对准金针|Turn the ring. Bring the star to the pointer.')+'</p>'
- return '<p>'+(won?L('匣子里是十三号值班牌。<br>三年前，它就是我的。|Badge 13.<br>Three years ago, it was mine.'):L('星盘底下还有三只咬住的轮子。<br>转一转，让三枚玉针都朝上。|Under the dial, three wheels.<br>Point every needle up.'))+'</p>'
+ return '<p>'+(won?L('匣子里是十三号值班牌。<br>三年前，它就是我的。|Badge 13.<br>Three years ago, it was mine.'):L('三轮一起动，三针都要朝上。<br>松手等一下，看怎么转一格。|Linked wheels. Aim all three up.<br>Pause for a drag hint.'))+'</p>'
 }
 
 // 头一件在暗处,对上才来灯:先冲亮一下再稳住
@@ -107,7 +107,7 @@ export function beacon(p,x,y,n,was,s){
 // 手势:沿着该走的弧线滑一遍,或在该点的地方点一下。人一动手就收
 let plan=null,key=''
 export function hand(svg,{s,i,d,root,xy,view,suggest,idle,on,back}){
- const wait=i===0?.5:i===6?s.moves?2:1:i===9?2.4:s.moves<2?2.6:7
+ const wait=i===0?.5:i===6&&s.first?0.8:i===6?(s.moves?2:1):i===9?2.4:s.moves<2?2.6:7
  if(!on||idle<wait){svg.style.opacity=0;return}
  const k=i+'/'+s.moves+'/'+s.v;if(k!==key){key=k;plan=suggest(s)}
  if(!plan){svg.style.opacity=0;return}
