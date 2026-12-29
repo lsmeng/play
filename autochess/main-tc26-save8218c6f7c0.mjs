@@ -449,7 +449,7 @@ function render(anim=false){
  V.frame(phase!=='home'&&phase!=='finish'&&folded(),phase==='prep'&&g?.mode!=='opening'?.09:0)
  V.show(shown,phase==='home',anim,schedule)
  if(g?.mode==='opening'&&phase==='prep'&&!menu)V.hint(hero,goal)
- else if(aim&&!menu&&folded()&&phase==='fight'){const p=thickest();V.hint(p<0?null:0,p);if(p>=0){V.close(p,.42);V.tint(-1,cells.filter(q=>inOrder(b.cfg,q,p)),0)}}
+ else if(aim&&!menu&&folded()&&phase==='fight'){const p=thickest();V.hint(p<0?null:0,p);if(p>=0){V.tint(-1,cells.filter(q=>inOrder(b.cfg,q,p)),0)}}
  else V.hint(null)
  if(phase==='home'||phase==='finish')$('board').innerHTML=''
  else board()
