@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"storm-rescue","v":"d52aff2bfape071ad"})</script><script type="importmap">{"imports":{"./phone.js":"./phone.js?ver=b1b915ef","./storm.js":"./storm.js?ver=9b49249e"}}</script><script>(function(){
+})({"id":"storm-rescue","v":"74a8618476p1bd93a"})</script><script type="importmap">{"imports":{"./phone.js":"./phone.js?ver=b1b915ef","./storm.js":"./storm.js?ver=8ae995c9"}}</script><script>(function(){
 /* 风暴救援:断的那一刻先存,接回来停在暂停页 */
 var G={id:'storm-rescue',where:function(){return document.querySelector('#menu.start')?null:$('#menu [data-id=start],#menu [data-id=select]')?undefined:$('#hud')&&!$('#menu button')?1:undefined},
 save:function(){window.dispatchEvent(new Event('blur'))},
@@ -330,4 +330,4 @@ if(!W.__pa)/*auto27-*/requestAnimationFrame(function(t){last=t;requestAnimationF
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.getItem('soundings.1'))?.set.en}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='Soundings · Storm Rescue';document.querySelector('.boot h1').textContent='SOUNDINGS';}}</script>
-<script src="storm.js?ver=9b49249e"></script></body></html>
+<script src="storm.js?ver=8ae995c9"></script></body></html>

@@ -34,7 +34,12 @@ export function sway(f){
  let u=((f.idle-(f.moved?5:.9))%2.9)/2.9
  return u<.12?0:u<.5?ease((u-.12)/.38):u<.62?1:u<.86?1-ease((u-.62)/.24):0
 }
-const lampX=f=>f.x+sway(f)*1.05
+// The hint slides the lamp the short way towards the answer, wherever it stands.
+export function drift(f){
+ let u=sway(f);if(!u)return [0,0]
+ let p=pinOf(),x=p.x+(p.x-p.tx)/p.k-f.x,y=p.y+(p.y-p.ty)/p.k-f.y,s=u*Math.min(1,1.05/(Math.hypot(x,y)||1))
+ return [x*s,y*s]
+}
 export function view(f,aspect,still){
  let tall=aspect<.8,t=f.t,k=ease((t-.45)/(HIT-.7)),e=ease((t-OVER+1.1)/1.1)
  let y=mix(tall?5.8:3.55,tall?6.4:5.7,k),z=mix(tall?12.8:8.9,tall?11.2:11,k),p=mix(tall?-.4:-.29,tall?.02:.015,k)
@@ -46,7 +51,7 @@ export function floorAt(cam,x,y){
  let v=ray.ray.intersectPlane(flat,new V());return v&&[v.x/PITCH+3,(v.z-ZC)/PITCH+2]
 }
 export function onScreen(cam,f){
- let v=new V(wx(lampX(f)),1.2,wz(f.y)).project(cam);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
+ let d=drift(f),v=new V(wx(f.x+d[0]),1.2,wz(f.y+d[1])).project(cam);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]
 }
 export function stage({scene,anims,mesh,group,mat,basic,map,oil,tex}){
  const pin=pinOf(),B=new T.Vector2(wx(pin.x),wz(pin.y)),F=new T.Vector2(wx(pin.tx),wz(pin.ty))
@@ -144,7 +149,7 @@ export function stage({scene,anims,mesh,group,mat,basic,map,oil,tex}){
  anims.push((t,g)=>{
  let f=g.first,tt=time(g),k=front(tt),on=tt>=0
  u.t.value=t;lamp.visible=rail.visible=halo.visible=!!f&&tt<OVER-.3
- let x=f?wx(lampX(f)):wx(5),z=f?wz(f.y):wz(2)
+ let d=f?drift(f):0,x=f?wx(f.x+d[0]):wx(5),z=f?wz(f.y+d[1]):wz(2)
  lamp.position.set(x,0,z);u.lamp.value.set(x,z);rail.position.set(x,.06,z)
  rail.material.opacity=on?0:.4+.35*Math.sin(t*3.4);rail.scale.setScalar(1+.06*Math.sin(t*3.4))
  let flick=1+.04*Math.sin(t*13)+.03*Math.sin(t*23);halo.scale.setScalar(3.1*flick)

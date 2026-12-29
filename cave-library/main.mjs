@@ -1,12 +1,12 @@
 import {leaf,extraRules,arts,rules as laws,clues,restore,undo,inspect,techniques} from './leaves.mjs'
 import {fresco} from './paint.mjs'
 import {cross,returnToHall,rule,routes,crossings,beginNight,tapNight,nightly,expeditions,rules} from './night.mjs'
-import {size,render,build,renderer,coords} from './world.mjs'
+import {size,render,build,renderer,coords} from './world.mjs?v=o1'
 import {rub,underpaint,spans,north,south,passage,beacon,rites,riteTick,start,move,focus,act,tick,solve,open,near,place,types,make,found,clamp,symbols,colors,match} from './logic.mjs'
 import {names,numerals,tale} from './book.mjs'
 import {fx,sound,music} from './music.mjs'
-import {begin,slide,aim,sway,floorAt,onScreen,HIT,NAME,OVER} from './first.mjs'
-import {cam} from './world.mjs'
+import {begin,slide,aim,drift,floorAt,onScreen,HIT,NAME,OVER} from './first.mjs?v=o1'
+import {cam} from './world.mjs?v=o1'
 import {bearing} from './night.mjs'
 const ui=document.querySelector('main'),touch=matchMedia('(pointer:coarse)').matches||innerWidth<700,params=new URLSearchParams(location.search)
 const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('dune.'+k))||f}catch{return f}}
@@ -98,7 +98,7 @@ function show(m,sel=0){
  lead=false;leadAt=0;seek=-1;grab=null
  if(m==='walk'){hud(true);return}
  if(m==='first'){
- ui.innerHTML='<div class=top><button data-act="skip">'+L('跳过|Skip')+'</button><button data-act="pause">Ⅱ</button></div><svg class=hand viewBox="0 0 40 48"><path d="M14 45 C8 38 3 31 2 27 C2 23 6 23 8 26 L12 31 V7 C12 2 18 2 18 7 V21 C18 17 24 17 24 21 V23 C24 19 30 20 30 24 V26 C30 22 36 23 36 27 V34 C36 40 33 42 32 45 Z"/></svg><div class=cue><span>'+L('向右拖灯，让影子的圆头落在花心|Drag right. Put the round shadow tip in the flower.')+'</span></div><h1>'+L('沙海藏经|The Hidden Archive')+'</h1>'
+ ui.innerHTML='<div class=top><button data-act="skip">'+L('跳过|Skip')+'</button><button data-act="pause">Ⅱ</button></div><svg class=hand viewBox="0 0 40 48"><path d="M14 45 C8 38 3 31 2 27 C2 23 6 23 8 26 L12 31 V7 C12 2 18 2 18 7 V21 C18 17 24 17 24 21 V23 C24 19 30 20 30 24 V26 C30 22 36 23 36 27 V34 C36 40 33 42 32 45 Z"/></svg><div class=cue><span>'+L('影子总在灯的对面。拖灯，让圆头落进花心|The shadow falls opposite the lamp. Drag the lamp until its round tip fills the flower.')+'</span></div><h1>'+L('沙海藏经|The Hidden Archive')+'</h1>'
  hand=ui.querySelector('.hand');if(g.first.t>=0)ui.classList.add('done');return}
  let html='',l=g.level,b=(label,fn,off=false)=>'<button data-i="'+(buttons.push(fn)-1)+'" '+(off?'disabled':'')+'>'+L(label)+'</button>',h=t=>'<h2>'+L(t)+'</h2>',p=t=>'<p>'+say(L(t))+'</p>',small=t=>'<small>'+say(L(t))+'</small>',ret=()=>b('返回|Back',back),menu=t=>()=>{dest=m;show(t)}
  if(m==='title'){
@@ -365,7 +365,7 @@ ui.onpointerdown=e=>{
  ui.setPointerCapture(e.pointerId);let v=floorAt(cam,e.clientX,e.clientY),[x,y]=onScreen(cam,f);if(!v)return
  // Take hold of the lamp where it stands, or call it to the finger.
  let held=Math.hypot(e.clientX-x,(e.clientY-y)*.7)<Math.max(56,innerHeight*.12)
- f.x+=sway(f);f.ax=f.x;grab={id:e.pointerId,x:held?f.x-v[0]:0,y:held?f.y-v[1]:0};aim(f,v[0]+grab.x,v[1]+grab.y);return}
+ let w=drift(f);f.x+=w[0];f.y+=w[1];f.ax=f.x;f.ay=f.y;grab={id:e.pointerId,x:held?f.x-v[0]:0,y:held?f.y-v[1]:0};aim(f,v[0]+grab.x,v[1]+grab.y);return}
  if(mode!=='walk'||e.target.closest('button'))return
  sound(opt.vol/10);ui.setPointerCapture(e.pointerId);pointer[e.pointerId]={x:e.clientX,y:e.clientY,joy:e.target.hasAttribute('data-joy'),sx:e.clientX,sy:e.clientY,at:clock}
  if(g.b){let hit=coords(e.clientX,e.clientY);if(hit)input(hit)}

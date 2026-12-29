@@ -85,7 +85,7 @@ if(!G.own&&F){
   Object.defineProperty(IM,'src',{configurable:true,enumerable:src.enumerable,get:src.get,set:function(v){hook(this);src.set.call(this,v)}});
   var dec=IM.decode;if(dec)IM.decode=function(){var el=this;return dec.call(el).catch(async function(e){await nap(30);var s=el.__try;if(!s)throw e;await wait(s);return dec.call(el)})}}
 }
-})({"id":"cave-library","v":"2d9596975fp7e79f6"})</script><script type="importmap">{"imports":{"./book.mjs":"./book.mjs?ver=3d89c18e","./first.mjs":"./first.mjs?ver=97b2e2d9","./leaves.mjs":"./leaves.mjs?ver=a62d8e46","./lib/Reflector.js":"./lib/Reflector.js?ver=6ab8b5f3","./lib/buffer.js":"./lib/buffer.js?ver=76a47368","./lib/three.core.js":"./lib/three.core.js?ver=d1b39908","./lib/three.module.js":"./lib/three.module.js?ver=39285d39","./logic.mjs":"./logic.mjs?ver=53c1b9a0","./main.mjs":"./main.mjs?ver=5e2d7a5f","./music.mjs":"./music.mjs?ver=637fb5ea","./night.mjs":"./night.mjs?ver=8c87585c","./paint.mjs":"./paint.mjs?ver=3447ca9e","./phone.js":"./phone.js?ver=b1b915ef","./world.mjs":"./world.mjs?ver=eee74637"}}</script><script>(function(){
+})({"id":"cave-library","v":"c47efed6aep31d029"})</script><script type="importmap">{"imports":{"./book.mjs":"./book.mjs?ver=3d89c18e","./first.mjs":"./first.mjs?ver=d2b13c18","./leaves.mjs":"./leaves.mjs?ver=a62d8e46","./lib/Reflector.js":"./lib/Reflector.js?ver=6ab8b5f3","./lib/buffer.js":"./lib/buffer.js?ver=76a47368","./lib/three.core.js":"./lib/three.core.js?ver=d1b39908","./lib/three.module.js":"./lib/three.module.js?ver=39285d39","./logic.mjs":"./logic.mjs?ver=53c1b9a0","./main.mjs":"./main.mjs?ver=eb8867b6","./music.mjs":"./music.mjs?ver=637fb5ea","./night.mjs":"./night.mjs?ver=8c87585c","./paint.mjs":"./paint.mjs?ver=3447ca9e","./phone.js":"./phone.js?ver=b1b915ef","./world.mjs":"./world.mjs?ver=afa8495a"}}</script><script>(function(){
 /* 沙海藏经:每 4 秒存一次。记住点的是哪一盏灯(存档),接回来停在暂停页 */
 var G={id:'cave-library',where:function(){if($('main.title'))return null;return $('[data-act=pause]')?{s:slot}:undefined},
 back:function(w,m){slot=w.s;if($('main.pause,main.intro,main.walk,main.first'))return true;if($('main.title'))tap('main.title [data-i="0"]');else if($('main.slots')&&!m.p)m.p=tap('main.slots [data-i="'+w.s+'"]')},
@@ -330,4 +330,4 @@ if(!W.__pa)/*auto27-*/requestAnimationFrame(function(t){last=t;requestAnimationF
 {const l=navigator.languages?.length?navigator.languages:[navigator.language||''];window.startEnglish=!l.some(x=>/^zh/i.test(x));
 let en;try{en=JSON.parse(localStorage.getItem('dune.opt'))?.en}catch{}
 if(en??startEnglish){document.documentElement.lang='en';document.title='The Hidden Archive';}}</script>
-<script type=module src="main.mjs?ver=5e2d7a5f"></script></body></html>
+<script type=module src="main.mjs?v=o1&ver=eb8867b6"></script></body></html>

@@ -3,7 +3,7 @@ import {patrol} from './night.mjs'
 import * as T from './lib/three.module.js'
 import {mergeGeometries} from './lib/buffer.js'
 import {fresco,canvas,pen,wheel,drawBoard} from './paint.mjs'
-import {stage,view,wake,brightness} from './first.mjs'
+import {stage,view,wake,brightness} from './first.mjs?v=o1'
 import {spans,beacon as lightState,floorY,types,rand,TAU,place,colors,open,clamp} from './logic.mjs'
 const V=T.Vector3,PI=Math.PI,loader=new T.TextureLoader(),tex={}
 for(let i of [1,3,4,5,7])for(let p of ['c','n']){
